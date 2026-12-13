@@ -1798,3 +1798,306 @@ body:has(.game-board.hide-hints [data-tooltip]:is(:hover, :focus)) .tooltip {
   clip-path: inset(50%);
 }
 .friend-invite input {
+  min-width: 0;
+  width: 100%;
+  padding: 6px;
+}
+.game-panel .friend-feedback {
+  margin: 0;
+  color: #fff7cd;
+  font-weight: 700;
+}
+.friend-feedback:empty {
+  display: none;
+}
+.friend-rail {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 5px;
+}
+.friend-scroll {
+  padding: 0;
+  height: 45px;
+  border-radius: 10px;
+  font: 900 28px / 1 var(--hud-font);
+  color: #663318;
+  border: 2px solid #773917;
+  background: linear-gradient(#fff6af, #ffb93f);
+  box-shadow: 0 2px #783511;
+  cursor: pointer;
+}
+.game-panel .friend-lists {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #ffc37f #904819;
+  scroll-snap-type: x mandatory;
+  list-style: none;
+  padding: 3px 0 5px;
+  gap: 8px;
+  margin: 0;
+}
+.game-panel .friend-plank .friend-lists li {
+  flex: 0 0 min(110px, 100%);
+  min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 5px 6px 7px;
+  border-radius: 10px;
+  border: 2px solid #82421b;
+  box-shadow:
+    inset 0 2px #fff9d2,
+    0 2px #672b11;
+  background: linear-gradient(#fffbd4, #ffd77c);
+  scroll-snap-align: start;
+  text-align: center;
+}
+.game-panel .friend-plank .friend-lists .friend-empty {
+  flex: 1 0 100%;
+  padding: 15px;
+  min-height: 118px;
+  font-weight: 700;
+}
+.game-panel .friend-card canvas {
+  width: 60px;
+  height: 60px;
+  border: 2px solid #aa692a;
+  border-radius: 50%;
+  background: linear-gradient(#7cdff4, #d8faff 68%, #a1d551 69%);
+}
+.friend-level {
+  margin-top: -16px;
+  padding: 1px 7px;
+  color: #fffdef;
+  background: #376882;
+  border: 1px solid #234968;
+  border-radius: 10px;
+  box-shadow: 0 1px #fff9bc;
+  font-weight: 850;
+}
+.friend-level::before {
+  content: "★ ";
+  color: #ffdf49;
+}
+.friend-lists b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.game-panel .friend-plank .friend-lists .button {
+  width: 100%;
+  padding: 3px;
+  min-height: 30px;
+  font-size: 0.83rem;
+}
+@media (max-width: 580px) {
+  .friend-plank {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .friend-start {
+    margin-right: 31px;
+  }
+  .friend-invite {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .friend-rail {
+    grid-template-columns: 25px minmax(0, 1fr) 25px;
+  }
+  .game-panel .friend-plank .friend-lists li {
+    flex-basis: min(104px, 100%);
+  }
+}
+@media (max-width: 780px) {
+  .game-page {
+    width: 100%;
+    margin: 0;
+  }
+  .game-board {
+    --hud-gap: 12px;
+    --hud-size: 48px;
+    height: calc(100dvh - 74px);
+    min-height: 375px;
+    border-radius: 0;
+    border-width: 1px 0;
+  }
+
+  .game-board dialog.game-panel {
+    width: min(360px, 56%);
+  }
+}
+@media (max-width: 600px) {
+  .game-board {
+    --hud-gap: 9px;
+    --hud-size: 44px;
+    height: calc(100dvh - 62px);
+  }
+  .hud-nameplate {
+    width: 126px;
+    padding-right: 7px;
+  }
+  .person-art {
+    width: 43px;
+    height: 43px;
+  }
+  .hud-nameplate {
+    min-height: 40px;
+  }
+  .connection {
+    font-size: 0.57rem;
+  }
+  .hud-balances {
+    gap: 5px;
+  }
+  .hud-wallet {
+    min-height: 30px;
+    font-size: 1rem;
+    padding-right: 2px;
+  }
+  .hud-library {
+    top: 52px;
+  }
+  .hud-tools {
+    gap: 10px;
+  }
+  .hud-library .hud-control {
+    width: 38px;
+    height: 38px;
+  }
+  .hud-hint {
+    max-width: 58%;
+    font-size: 0.66rem;
+  }
+  .game-board dialog.game-panel,
+  .game-board dialog.game-panel:is([data-panel="book"], [data-panel="seeds"]) {
+    --panel-top: 99px;
+    --panel-bottom: 78px;
+    right: 10px;
+    width: min(calc(100% - 20px), 385px);
+  }
+  .game-panel[data-panel="seeds"] .panel-body {
+    padding-inline: 7px;
+  }
+  .game-panel .wares,
+  .game-panel .seed-list {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 128px), 1fr));
+    column-gap: 6px;
+  }
+  .game-panel .offer {
+    font-size: 0.74rem;
+  }
+  .game-panel .offer canvas {
+    width: 59px;
+    height: 59px;
+  }
+}
+@media (max-width: 500px) {
+  .hud-market {
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+}
+@media (max-width: 410px) {
+  .game-board {
+    height: calc(100dvh - 94px);
+  }
+  .hud-nameplate {
+    width: 117px;
+  }
+  .hud-hint {
+    max-width: 53%;
+  }
+  .hud-main-action {
+    width: 53px;
+    height: 53px;
+  }
+  #friends .hud-caption {
+    font-size: 0.73rem;
+    padding-inline: 6px;
+  }
+  .game-board.visiting .hud-tools {
+    left: 45%;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .game-page {
+    width: 100%;
+    margin: 0;
+  }
+  .game-board {
+    --hud-gap: 10px;
+    --hud-size: 39px;
+    height: calc(100dvh - 42px);
+    min-height: 240px;
+    border-radius: 0;
+  }
+  .topbar-inner {
+    min-height: 40px;
+  }
+  .hud-profile .connection {
+    margin-left: 3px;
+  }
+  .hud-library {
+    top: calc(var(--hud-gap) + 42px);
+  }
+  .hud-library .hud-control {
+    width: 34px;
+    height: 34px;
+  }
+  .hud-wallet {
+    min-height: 28px;
+  }
+  .hud-tools {
+    gap: 14px;
+  }
+  .game-board dialog.game-panel,
+  .game-board dialog.game-panel:is([data-panel="book"], [data-panel="seeds"]) {
+    --panel-top: 8px;
+    --panel-bottom: 10px;
+    right: 9px;
+    width: min(370px, max(300px, 48%));
+  }
+  .game-board dialog.game-panel[data-panel="friends"] {
+    width: min(900px, 100% - 20px);
+    --panel-bottom: 10px;
+  }
+}
+@media (max-width: 365px) {
+  .hud-tools {
+    --hud-size: 36px;
+    gap: 9px;
+  }
+  .hud-tools .hud-caption:not(.sr-only) {
+    font-size: 0.57rem;
+    padding-inline: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-control {
+    transition: none;
+  }
+  .hud-control:is(:hover, :focus-visible, :active),
+  .hud-person:hover {
+    translate: none;
+  }
+}
+
+body:has(main.game-page) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+}
+body main.game-page {
+  min-height: 0;
+}
+main.game-page .game-board:not(:fullscreen) {
+  height: 100%;
+  max-height: 1150px;
+}
