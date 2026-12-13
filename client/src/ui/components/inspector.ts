@@ -1,8 +1,16 @@
+import { requiredElement } from "@platform/components/index";
+import type { EntitySelection, Tool } from "../../engine/scene/types.ts";
+import type { Plot, PublicFarm, WorldObject } from "../../entities/model.ts";
 import { harvestCoins, objectNames } from "../../entities/model.ts";
 import { renderWorldItem } from "../../rendering/camera/world.ts";
-import { drawCrop } from "../../rendering/environment/crops.js";
-import { crops, duration, stage } from "../../systems/farming/crops.js";
-import { interaction } from "../../systems/interaction/interaction.js";
+import { drawCrop } from "../../rendering/environment/crops.ts";
+import { crops, duration, stage } from "../../systems/farming/crops.ts";
+import { interaction } from "../../systems/interaction/interaction.ts";
+import type { gamePanels } from "./panels.ts";
+
+type EntityValue = Plot | WorldObject;
+type Production = Omit<NonNullable<WorldObject["production"]>, "product">;
+type Remove = (...selection: EntitySelection) => void;
 
 const phases = {
   depleted: "Solo esgotado",
@@ -25,39 +33,46 @@ const buildings = new Set([
   "poco",
 ]);
 
-export function isBuilding(value) {
+export function isBuilding(value: WorldObject) {
   return buildings.has(value.kind) && !value.production;
 }
 
-class Entidade {
-  constructor(value, name, category) {
+class Entity<T extends EntityValue> {
+  readonly value: T;
+  readonly name: string;
+  readonly category: string;
+  constructor(value: T, name: string, category: string) {
     this.value = value;
     this.name = name;
     this.category = category;
   }
-  info() {
-    const { col, row, quantity } = this.value;
+  phase(_now: number): string | undefined {
+    return undefined;
+  }
+  info(_now: number, _visiting: boolean) {
+    const { col, row } = this.value;
+    const quantity = "quantity" in this.value ? this.value.quantity : 1;
     return [
       this.category + (quantity > 1 ? ` · ${quantity} unidades` : ""),
       `Coluna ${col} · Linha ${row}`,
     ];
   }
-  draw(canvas) {
-    if (this.value.kind) renderWorldItem(canvas, this.value.kind);
+  draw(canvas: HTMLCanvasElement, _now: number) {
+    if ("kind" in this.value) renderWorldItem(canvas, this.value.kind);
     else canvas.hidden = true;
   }
 }
 
-class Solo extends Entidade {
-  constructor(plot) {
+class Soil extends Entity<Plot> {
+  constructor(plot: Plot) {
     super(plot, `Canteiro ${plot.id + 1}`, "Solo");
   }
-  phase(now) {
+  phase(now: number) {
     return stage(this.value, now);
   }
-  info(now, visiting) {
+  info(now: number, visiting: boolean) {
     const phase = this.phase(now);
-    const lines = [...super.info(), phases[phase]];
+    const lines = [...super.info(now, visiting), phases[phase]];
     if (phase === "depleted")
       lines.push(
         visiting
@@ -74,18 +89,24 @@ class Solo extends Entidade {
 }
 
 // Toda produção usa o relógio do servidor e a mesma ficha, inclusive em visitas.
-class EntidadeViva extends Entidade {
-  constructor(value, name, category, production) {
+class Producer<T extends EntityValue> extends Entity<T> {
+  readonly production: Production;
+  constructor(
+    value: T,
+    name: string,
+    category: string,
+    production: Production,
+  ) {
     super(value, name, category);
     this.production = production;
   }
-  phase(now) {
+  phase(now: number): keyof typeof phases | "growing" {
     return Date.parse(this.production.readyAt) <= now ? "ready" : "growing";
   }
-  info(now, visiting) {
+  info(now: number, visiting: boolean) {
     const p = this.production,
       phase = this.phase(now);
-    const lines = super.info();
+    const lines = super.info(now, visiting);
     if (phase === "rotten")
       return [
         ...lines,
@@ -99,18 +120,19 @@ class EntidadeViva extends Entidade {
     lines.push(
       ready
         ? phases.ready
-        : `${phases[phase] ?? p.label} em produção · Colheita em ${duration(Math.ceil((Date.parse(p.readyAt) - now) / 1000))}`,
+        : `${phase === "growing" ? p.label : phases[phase]} em produção · Colheita em ${duration(Math.ceil((Date.parse(p.readyAt) - now) / 1000))}`,
     );
     lines.push(
       `${p.label} × ${p.quantity} · Ciclo de ${duration(p.cooldownSeconds)}`,
     );
     lines.push(`Recompensa · ${p.coins} moedas · ${p.xp} XP`);
-    if (this.value.fertilized) lines.push(fertileSoil);
-    else if (this.value.crop && !ready && !visiting)
+    if ("fertilized" in this.value && this.value.fertilized)
+      lines.push(fertileSoil);
+    else if ("crop" in this.value && this.value.crop && !ready && !visiting)
       lines.push(
         `Com adubo, a colheita rende ${harvestCoins(p.coins, true)} moedas.`,
       );
-    if (this.value.rotAt)
+    if ("rotAt" in this.value && this.value.rotAt)
       lines.push(
         `Apodrece em ${duration(Math.ceil((Date.parse(this.value.rotAt) - now) / 1000))}`,
       );
@@ -124,8 +146,9 @@ class EntidadeViva extends Entidade {
   }
 }
 
-class Cultivo extends EntidadeViva {
-  constructor(plot) {
+type PlantedPlot = Plot & { crop: string; readyAt: string };
+class Plant extends Producer<PlantedPlot> {
+  constructor(plot: PlantedPlot) {
     const crop = crops[plot.crop];
     super(plot, crop.name, `Canteiro ${plot.id + 1}`, {
       label: crop.name,
@@ -136,46 +159,49 @@ class Cultivo extends EntidadeViva {
       xp: crop.xp,
     });
   }
-  phase(now) {
+  phase(now: number) {
     return stage(this.value, now);
   }
-  draw(canvas, now) {
-    drawCrop(
-      canvas.getContext("2d"),
-      this.value.crop,
-      56,
-      91,
-      100,
-      this.phase(now),
-    );
+  draw(canvas: HTMLCanvasElement, now: number) {
+    const ctx = canvas.getContext("2d");
+    if (ctx) drawCrop(ctx, this.value.crop, 56, 91, 100, this.phase(now));
   }
 }
 
-class Produtor extends EntidadeViva {
-  constructor(obj, name) {
+class ProducingObject extends Producer<WorldObject> {
+  constructor(obj: WorldObject, name: string, production: Production) {
     super(
       obj,
       name,
       animals.has(obj.kind)
         ? "Animal"
         : `Árvore frutífera · posição ${(obj.slot ?? 0) + 1} de 4`,
-      obj.production,
+      production,
     );
   }
-  draw(canvas, now) {
+  draw(canvas: HTMLCanvasElement, now: number) {
     renderWorldItem(canvas, this.value.kind, this.phase(now) === "ready");
   }
 }
 
-function entity(type, value) {
-  if (type === "plot") return value.crop ? new Cultivo(value) : new Solo(value);
+function isPlanted(plot: Plot): plot is PlantedPlot {
+  return Boolean(plot.crop && plot.readyAt);
+}
+function entity(value: EntityValue) {
+  if ("crop" in value)
+    return isPlanted(value) ? new Plant(value) : new Soil(value);
   const name = objectNames[value.kind] ?? "Objeto";
   return value.production
-    ? new Produtor(value, name)
-    : new Entidade(value, name, isBuilding(value) ? "Construção" : "Decoração");
+    ? new ProducingObject(value, name, value.production)
+    : new Entity(value, name, isBuilding(value) ? "Construção" : "Decoração");
 }
 
-function removal(body, type, value, remove) {
+function removal(
+  body: HTMLElement,
+  selection: EntitySelection,
+  remove: Remove,
+) {
+  const [type, value] = selection;
   if (type === "plot" && value.crop) return;
   const area = document.createElement("div");
   area.className = "entity-removal";
@@ -184,7 +210,7 @@ function removal(body, type, value, remove) {
   button.type = "button";
   button.className = "button";
   button.dataset.remove = type;
-  const submit = () => remove(type, value);
+  const submit = () => remove(...selection);
   button.onclick = submit;
   if (type === "plot") {
     button.textContent = "Remover canteiro";
@@ -227,23 +253,35 @@ function removal(body, type, value, remove) {
   body.append(area);
 }
 
-export function inspector(panels, seeds, act, remove) {
-  let selected;
-  function inspect(type, value, now, visiting) {
-    const item = entity(type, value);
+export function inspector(
+  panels: ReturnType<typeof gamePanels>,
+  seeds: (id: number) => void,
+  act: (tool: Tool, id: number) => void,
+  remove: Remove,
+) {
+  let selected: {
+    value: EntityValue;
+    lines: HTMLElement;
+    item: ReturnType<typeof entity>;
+    phase?: string;
+    visiting: boolean;
+  } | null;
+  function inspect(selection: EntitySelection, now: number, visiting: boolean) {
+    const [type, value] = selection;
+    const item = entity(value);
     const body = panels.open(
       "object",
       item.name,
       '<div class="entity-info"><canvas class="object-preview" width="112" height="96" aria-hidden="true"></canvas><div class="entity-lines"></div></div>',
     );
-    const canvas = body.querySelector("canvas"),
-      lines = body.querySelector(".entity-lines");
-    const phase = item.phase?.(now);
+    const canvas = requiredElement(body, "canvas"),
+      lines = requiredElement(body, ".entity-lines");
+    const phase = item.phase(now);
     if (phase) lines.dataset.phase = phase;
     if (type === "plot" && !visiting) {
       const controls = document.createElement("div");
       controls.className = "entity-actions";
-      const option = (label, click) => {
+      const option = (label: string, click: () => void) => {
         const button = document.createElement("button");
         button.type = "button";
         button.className = controls.childElementCount
@@ -254,21 +292,22 @@ export function inspector(panels, seeds, act, remove) {
         controls.append(button);
       };
       if (phase === "empty") option("Escolher semente", () => seeds(value.id));
-      const plow = interaction(value, null, "plow", visiting, now).left;
+      const plow = interaction(value, undefined, "plow", visiting, now).left;
       if (plow)
         option(plow === "clear" ? "Limpar com a pá" : "Arar com a pá", () =>
           act("plow", value.id),
         );
-      else if (interaction(value, null, "fertilize", visiting, now).left)
+      else if (interaction(value, undefined, "fertilize", visiting, now).left)
         option("Adubar · 1 saco", () => act("fertilize", value.id));
       if (controls.childElementCount) body.append(controls);
     }
-    if (!visiting) removal(body, type, value, remove);
+    if (!visiting) removal(body, selection, remove);
     item.draw(canvas, now);
-    selected = { type, value, lines, item, phase, visiting };
+    selected = { value, lines, item, phase, visiting };
     describe(now, visiting);
   }
-  function describe(now, visiting) {
+  function describe(now: number, visiting: boolean) {
+    if (!selected) return;
     const { lines, item } = selected;
     const details = item.info(now, visiting);
     details.forEach((detail, index) => {
@@ -277,23 +316,27 @@ export function inspector(panels, seeds, act, remove) {
       if (line.textContent !== detail) line.textContent = detail;
     });
   }
-  function update(world, now, visiting) {
+  function update(world: PublicFarm | null, now: number, visiting: boolean) {
     if (!selected?.lines.isConnected) {
       selected = null;
       return;
     }
-    const { type, value, item, phase } = selected;
-    const current = (type === "plot" ? world?.plots : world?.objects)?.find(
+    const { value, item, phase } = selected;
+    const current = ("crop" in value ? world?.plots : world?.objects)?.find(
       (v) => v.id === value.id,
     );
     if (!current) return panels.close();
     if (selected.visiting !== visiting) return panels.close();
-    if (current !== value || phase !== item.phase?.(now)) {
+    if (current !== value || phase !== item.phase(now)) {
       if (
         JSON.stringify(current) !== JSON.stringify(value) ||
-        phase !== item.phase?.(now)
+        phase !== item.phase(now)
       )
-        return inspect(type, current, now, visiting);
+        return inspect(
+          "crop" in current ? ["plot", current] : ["object", current],
+          now,
+          visiting,
+        );
       selected.value = current;
     }
     describe(now, visiting);

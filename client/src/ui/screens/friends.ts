@@ -2,7 +2,7 @@ import { api } from "@platform/api/index";
 import { requiredElement } from "@platform/components/index";
 import type { GameState } from "../../entities/model.ts";
 import type { Command, Friend, Friends } from "../../network/contracts";
-import { drawAvatar } from "../../rendering/characters/avatar.js";
+import { drawAvatar } from "../../rendering/characters/avatar.ts";
 import type { gamePanels } from "../components/panels.ts";
 
 interface Actions {

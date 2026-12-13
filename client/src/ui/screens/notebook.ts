@@ -13,8 +13,8 @@ import {
   walletName,
 } from "../../entities/model.ts";
 import { renderWorldItem } from "../../rendering/camera/world.ts";
-import { renderSeed } from "../../rendering/environment/crops.js";
-import { duration, stage } from "../../systems/farming/crops.js";
+import { renderSeed } from "../../rendering/environment/crops.ts";
+import { duration, stage } from "../../systems/farming/crops.ts";
 import { shopCatalog, shopCategory } from "../../systems/inventory/catalog.ts";
 import type { OpenPanel } from "../components/panels.ts";
 import { currencyIcon, noteStack } from "../hud/currency.ts";

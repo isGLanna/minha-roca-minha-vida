@@ -1,8 +1,11 @@
-import { notify } from "@platform/components/index";
+import { notify, requiredElement } from "@platform/components/index";
+import type { Avatar } from "../../entities/model.ts";
+import type { FarmActions } from "../../network/contracts.ts";
 import {
   avatarPalettes,
   drawAvatar,
-} from "../../rendering/characters/avatar.js";
+} from "../../rendering/characters/avatar.ts";
+import type { gamePanels } from "../components/panels.ts";
 
 const avatarOptions = {
   roupa: {
@@ -42,7 +45,12 @@ const faces = {
   piscada: "Piscada",
   oculos: "Óculos",
 };
-function picker(name, label, options, selected) {
+function picker(
+  name: "pele" | "rosto",
+  label: string,
+  options: Record<string, string>,
+  selected: string,
+) {
   return `<fieldset class="pick-${name}"><legend>${label}</legend>${Object.entries(
     options,
   )
@@ -53,8 +61,15 @@ function picker(name, label, options, selected) {
     )
     .join("")}</fieldset>`;
 }
-export function customize(avatar, send, guest, enter, panels) {
-  const fields = Object.entries(avatarOptions)
+export function customize(
+  avatar: Avatar,
+  send: FarmActions["send"],
+  guest: boolean,
+  enter: () => void,
+  panels: ReturnType<typeof gamePanels>,
+) {
+  const fields = (["roupa", "chapeu"] as const)
+    .map((key) => [key, avatarOptions[key]] as const)
     .map(
       ([key, field]) =>
         '<label class="form-field">' +
@@ -93,22 +108,39 @@ export function customize(avatar, send, guest, enter, panels) {
       (guest ? "Entrar para personalizar" : "Salvar personagem") +
       "</button></form>",
   );
-  const form = body.querySelector("form");
-  const hair = form.elements.cabelo;
+  const form = requiredElement(body, "form");
+  const hair = requiredElement<HTMLSelectElement>(form, "select[name=cabelo]");
+  const sexValue = () =>
+    new FormData(form).get("sexo") === "feminino" ? "feminino" : "masculino";
   const choices = { [avatar.sexo || "masculino"]: avatar.cabelo || "1" };
   function refreshHair() {
-    const sex = form.elements.sexo.value;
+    const sex = sexValue();
     hair.replaceChildren(
       ...hairstyles[sex].map((label, i) => new Option(label, String(i + 1))),
     );
     hair.value = choices[sex] || "1";
   }
   refreshHair();
-  const read = () => Object.fromEntries(new FormData(form));
+  const read = (): Avatar => {
+    const data = new FormData(form);
+    return {
+      sexo: sexValue(),
+      pele: String(data.get("pele")),
+      cabelo: hair.value,
+      roupa: String(data.get("roupa")),
+      chapeu: String(data.get("chapeu")),
+      rosto: String(data.get("rosto")),
+    };
+  };
   const paint = () => {
     const values = read();
-    drawAvatar(body.querySelector(".avatar-preview"), values);
-    for (const option of body.querySelectorAll("[data-face]"))
+    drawAvatar(
+      requiredElement<HTMLCanvasElement>(body, ".avatar-preview"),
+      values,
+    );
+    for (const option of body.querySelectorAll<HTMLCanvasElement>(
+      "[data-face]",
+    ))
       drawAvatar(option, {
         ...values,
         rosto: option.dataset.face,
@@ -117,8 +149,12 @@ export function customize(avatar, send, guest, enter, panels) {
   };
   paint();
   form.onchange = (event) => {
-    if (event.target.name === "sexo") refreshHair();
-    choices[form.elements.sexo.value] = hair.value;
+    if (
+      event.target instanceof HTMLInputElement &&
+      event.target.name === "sexo"
+    )
+      refreshHair();
+    choices[sexValue()] = hair.value;
     paint();
   };
   form.onsubmit = async (e) => {
@@ -127,14 +163,17 @@ export function customize(avatar, send, guest, enter, panels) {
       enter();
       return;
     }
-    const submit = form.querySelector("button");
+    const submit = requiredElement(form, "button");
     submit.disabled = true;
     try {
       await send({ type: "customize", avatar: read() });
       panels.close();
       notify("Personagem atualizado.");
     } catch (error) {
-      form.querySelector("[role=alert]").textContent = error.message;
+      requiredElement(form, "[role=alert]").textContent =
+        error instanceof Error
+          ? error.message
+          : "Falha ao atualizar o personagem.";
       submit.disabled = false;
     }
   };

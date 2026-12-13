@@ -1,6 +1,6 @@
 import { requiredElement } from "@platform/components/index";
 import { categoryNames } from "../../entities/model.ts";
-import { renderSeed } from "../../rendering/environment/crops.js";
+import { renderSeed } from "../../rendering/environment/crops.ts";
 
 const seedGroups = [
   {

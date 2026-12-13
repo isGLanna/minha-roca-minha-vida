@@ -1,6 +1,7 @@
+import type { Farm, GameState } from "../../entities/model.ts";
 import { levelOf } from "../../entities/model.ts";
-import { botany } from "../../rendering/environment/botany.js";
-import { stage } from "../../systems/farming/crops.js";
+import { botany } from "../../rendering/environment/botany.ts";
+import { stage } from "../../systems/farming/crops.ts";
 
 const portrait = new URL(
   "../../../../assets/characters/grandmother.webp",
@@ -11,7 +12,13 @@ const stamps = Object.values(botany);
 const pause = 72 * 60 * 60 * 1000;
 
 // Cada bilhete é uma lembrança que só se abre a pedido do jogador.
-export const letters = [
+interface Memory {
+  steps: string[];
+  read: number;
+  last: number;
+  muted: boolean;
+}
+export const letters: [number, string][] = [
   [2, "No fundo da lata de café, achei um saquinho azul."],
   [4, "Tem doze grãos de milho dentro. E uma data."],
   [7, "Foi o ano em que o rio levou a ponte."],
@@ -29,7 +36,11 @@ export const letters = [
   [100, "Quando der espiga, meu bem, você escolhe a próxima casa."],
 ];
 
-export function nextLetter(memory, level, now) {
+export function nextLetter(
+  memory: Pick<Memory, "read" | "last">,
+  level: number,
+  now: number,
+) {
   const next = letters[memory.read];
   if (!next || level < next[0] || (memory.read && now < memory.last + pause))
     return null;
@@ -45,7 +56,7 @@ const lessons = {
   done: "É isso, meu bem! Vou deixar bilhetes no Guia.",
 };
 
-function lesson(steps, plots, now) {
+function lesson(steps: string[], plots: Farm["plots"], now: number) {
   const phases = new Set(plots.map((p) => stage(p, now)));
   if (steps.length === 3) return "done";
   if (!steps.includes("harvest") && phases.has("ready")) return "harvest";
@@ -57,7 +68,7 @@ function lesson(steps, plots, now) {
   return "wait";
 }
 
-export function grandmother(board, state) {
+export function grandmother(board: HTMLElement, state: GameState) {
   const card = document.createElement("aside");
   card.className = "zefa";
   card.hidden = true;
@@ -67,7 +78,10 @@ export function grandmother(board, state) {
   board.append(card);
   const text = card.querySelector("p");
   const button = board.querySelector("#guide");
-  let owner, memory;
+  const dismiss = card.querySelector("button");
+  if (!text || !button || !dismiss)
+    throw new Error("Controles do guia ausentes.");
+  let owner: string | undefined, memory: Memory;
   // Preserve os bilhetes já lidos e as preferências gravadas antes da troca de nome.
   const key = () => `terreiro.zefa.1.${owner}`;
   const save = () => {
@@ -89,16 +103,26 @@ export function grandmother(board, state) {
       last: 0,
     };
     try {
-      const data = JSON.parse(localStorage.getItem(key()) ?? "null");
-      if (Array.isArray(data?.steps)) {
+      const data: unknown = JSON.parse(localStorage.getItem(key()) ?? "null");
+      if (
+        data &&
+        typeof data === "object" &&
+        "steps" in data &&
+        Array.isArray(data.steps)
+      ) {
+        const steps: unknown[] = data.steps;
         memory.steps = ["harvest", "till", "plant"].filter((s) =>
-          data.steps.includes(s),
+          steps.includes(s),
         );
-        memory.muted = data.muted === true;
+        memory.muted = "muted" in data && data.muted === true;
         if (
+          "read" in data &&
+          typeof data.read === "number" &&
           Number.isInteger(data.read) &&
           data.read >= 0 &&
           data.read <= letters.length &&
+          "last" in data &&
+          typeof data.last === "number" &&
           Number.isFinite(data.last)
         ) {
           memory.read = data.read;
@@ -109,14 +133,14 @@ export function grandmother(board, state) {
       /* Um registro inválido não impede o jogo. */
     }
   }
-  function sync(event) {
+  function sync(event: StorageEvent) {
     if (owner && event.key === key() && state.farm && !state.visiting) {
       load();
       update();
     }
   }
   window.addEventListener("storage", sync);
-  function update() {
+  const update = () => {
     if (!state.farm || state.visiting) {
       card.hidden = true;
       button.classList.remove("has-letter");
@@ -140,13 +164,13 @@ export function grandmother(board, state) {
       : (memory.steps.length ? "" : `${welcome} `) + lessons[step];
     if (text.textContent !== hint) text.textContent = hint;
     card.dataset.step = step;
-  }
-  card.querySelector("button").onclick = () => {
+  };
+  dismiss.onclick = () => {
     memory.muted = true;
     save();
     update();
   };
-  function action(kind) {
+  function action(kind: string) {
     if (
       !state.user ||
       state.user.id !== owner ||
@@ -163,7 +187,7 @@ export function grandmother(board, state) {
     save();
     update();
   }
-  function guide(body, close) {
+  function guide(body: HTMLElement, close: () => void) {
     const intro = document.createElement("section");
     intro.className = "zefa-guide";
     intro.innerHTML = `<div>${image}<div><h3>Vó Jandira</h3><p>Agora é você que vai tocar a vida na roça.</p></div></div>
@@ -192,6 +216,7 @@ export function grandmother(board, state) {
     box.className = "letters";
     intro.append(box);
     function show() {
+      if (!state.farm) return;
       const next = nextLetter(memory, levelOf(state.farm.xp), now());
       const summary = document.createElement("summary");
       summary.textContent =
@@ -205,14 +230,17 @@ export function grandmother(board, state) {
         open.textContent = "Ler bilhete da vó";
         open.onclick = () => {
           load();
-          if (next === nextLetter(memory, levelOf(state.farm.xp), now())) {
+          if (
+            state.farm &&
+            next === nextLetter(memory, levelOf(state.farm.xp), now())
+          ) {
             memory.read++;
             memory.last = now();
             save();
           }
           update();
           show();
-          box.querySelector("summary").focus({ preventScroll: true });
+          box.querySelector("summary")?.focus({ preventScroll: true });
         };
         box.append(open);
       } else if (!memory.read) {
@@ -227,9 +255,11 @@ export function grandmother(board, state) {
         const stamp = document.createElement("canvas");
         stamp.width = stamp.height = 100;
         stamp.setAttribute("aria-hidden", "true");
-        stamps[(memory.read - 1 - list.childElementCount) % stamps.length](
-          stamp.getContext("2d"),
-        );
+        const ctx = stamp.getContext("2d");
+        if (ctx)
+          stamps[(memory.read - 1 - list.childElementCount) % stamps.length](
+            ctx,
+          );
         note.append(stamp, line);
         list.append(note);
       }

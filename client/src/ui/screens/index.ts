@@ -1,36 +1,58 @@
+import type { SoundName } from "../../audio/sound.ts";
+import type {
+  Order,
+  PlotAction,
+  SceneActions,
+  Tool,
+} from "../../engine/scene/types.ts";
+import type {
+  Cell,
+  Farm,
+  FarmCommand,
+  GameState,
+} from "../../entities/model.ts";
+import type { FarmActions } from "../../network/contracts.ts";
+import { initialBounds } from "../../rendering/camera/world.ts";
 import "./farm.css";
 import "./market.css";
 
-import { createSounds } from "../../audio/sound.js";
-import { drawAvatar } from "../../rendering/characters/avatar.js";
-import { grandmother } from "../components/grandmother.js";
+import { createSounds } from "../../audio/sound.ts";
+import { drawAvatar } from "../../rendering/characters/avatar.ts";
+import { grandmother } from "../components/grandmother.ts";
 import "../components/grandmother.css";
-import { notify } from "@platform/components/index";
-import { createScene } from "../../engine/scene.js";
+import { notify, requiredElement } from "@platform/components/index";
+import { createScene } from "../../engine/scene.ts";
 import { levelOf } from "../../entities/model.ts";
-import { harvestGain } from "../../rendering/effects/gains.js";
+import { harvestGain } from "../../rendering/effects/gains.ts";
 import {
   crops,
   defaultAvatar,
   initialWorld,
-} from "../../systems/farming/crops.js";
-import { isMachine } from "../../systems/farming/mechanization.js";
-import { inspector, isBuilding } from "../components/inspector.js";
+} from "../../systems/farming/crops.ts";
+import { isMachine } from "../../systems/farming/mechanization.ts";
+import { inspector, isBuilding } from "../components/inspector.ts";
 import { gamePanels } from "../components/panels.ts";
-import { milestones } from "../components/rewards.js";
-import { chooseSeed, openGuide, settings } from "../components/tools.js";
+import { milestones } from "../components/rewards.ts";
+import { chooseSeed, openGuide, settings } from "../components/tools.ts";
 import { buildHUD, showProgress } from "../hud/hud.ts";
-import { customize } from "./character.js";
+import { customize } from "./character.ts";
 import { mountFriends } from "./friends.ts";
 import { fieldDesk } from "./notebook.ts";
 
-export function mountFarm(main, state, actions) {
+export function mountFarm(
+  main: HTMLElement,
+  state: GameState,
+  actions: FarmActions,
+) {
   buildHUD(main);
-  const el = (id) => main.querySelector(`#${id}`);
-  const board = main.querySelector(".game-board"),
-    scene = main.querySelector(".scene");
-  const toast = document.getElementById("aviso");
-  const accountDialog = document.getElementById("dialogo");
+  const el = (id: string) => requiredElement(main, `#${id}`);
+  const board = requiredElement(main, ".game-board"),
+    scene = requiredElement(main, ".scene");
+  const toast = requiredElement(document, "#aviso");
+  const accountDialog = requiredElement<HTMLDialogElement>(
+    document,
+    "#dialogo",
+  );
   board.append(accountDialog, toast);
   const rewards = milestones(board);
   const sounds = createSounds();
@@ -38,7 +60,7 @@ export function mountFarm(main, state, actions) {
   const wakeAudio = () => void sounds.start();
   board.addEventListener("pointerdown", wakeAudio, true);
   board.addEventListener("keydown", wakeAudio, true);
-  const soundFor = {
+  const soundFor: Partial<Record<FarmCommand["type"], SoundName>> = {
     harvest: "colher",
     collect: "colher",
     till: "arar",
@@ -50,7 +72,7 @@ export function mountFarm(main, state, actions) {
     place: "plantar",
     expand: "pronto",
   };
-  const farmActions = {
+  const farmActions: FarmActions = {
     ...actions,
     async send(cmd) {
       const id = state.user?.id;
@@ -69,8 +91,8 @@ export function mountFarm(main, state, actions) {
       return reply;
     },
   };
-  let soundState;
-  function updateSounds(farm) {
+  let soundState: { id: string; level: number } | undefined;
+  function updateSounds(farm: Farm | null) {
     if (!state.user || !farm || state.visiting) {
       soundState = undefined;
       return;
@@ -91,10 +113,11 @@ export function mountFarm(main, state, actions) {
         setTool(action);
         render.actOnPlot(id);
       },
-      (type, value) => {
+      (...selection) => {
+        const [type, value] = selection;
         if (state.visiting || !canFarm()) return;
         if (type === "object" && isBuilding(value)) setTool("storeBuildings");
-        render.removeEntity(type, value);
+        render.removeEntity(...selection);
       },
     ),
     desk = fieldDesk(
@@ -115,15 +138,15 @@ export function mountFarm(main, state, actions) {
   const serverNow = () =>
     Date.now() + (state.visiting ? state.visitOffset : state.offset);
   const status = () => (state.visiting ? state.visitStatus : state.status);
-  let lastVisit = null,
+  let lastVisit: string | undefined,
     focusOnArrival = false;
   let lastUser = state.user?.id,
     lastStatus = state.status;
   let giftOnly = false;
-  let tool = "walk",
+  let tool: Tool = "walk",
     whole = false,
     previousAvatar = "";
-  const pending = new Set();
+  const pending = new Set<string>();
 
   function canFarm() {
     if (!state.user) {
@@ -137,7 +160,12 @@ export function mountFarm(main, state, actions) {
     }
     return true;
   }
-  async function command(key, cmd, message, cell) {
+  async function command(
+    key: string,
+    cmd: FarmCommand,
+    message: string | null,
+    cell?: Cell,
+  ) {
     if (!canFarm() || pending.has(key)) return false;
     pending.add(key);
     try {
@@ -147,16 +175,18 @@ export function mountFarm(main, state, actions) {
       else if (message) notify(message);
       return true;
     } catch (error) {
-      notify(error.message);
+      notify(
+        error instanceof Error ? error.message : "Falha ao realizar ação.",
+      );
       return false;
     } finally {
       pending.delete(key);
     }
   }
-  function setTool(next) {
+  function setTool(next: Tool) {
     tool = next;
     el("release-tool").hidden = tool === "walk";
-    render.setTool(tool, tool === "select" ? state.selected : null);
+    render.setTool(tool, tool === "select" ? state.selected : undefined);
     for (const [id, value] of [
       ["tool-till", "plow"],
       ["seed-picker", "select"],
@@ -181,9 +211,9 @@ export function mountFarm(main, state, actions) {
     const qty = state.farm?.inventory.adubo ?? 0;
     return `Adubo · ${qty} ${qty === 1 ? "saco" : "sacos"} · +25% de ouro nesta safra`;
   }
-  function reserveFertilizer(count) {
+  function reserveFertilizer(count: number) {
     if (state.visiting || !canFarm()) return false;
-    const stock = state.farm.inventory.adubo ?? 0;
+    const stock = state.farm?.inventory.adubo ?? 0;
     if (stock > count) return true;
     if (!stock) {
       setTool("walk");
@@ -203,7 +233,7 @@ export function mountFarm(main, state, actions) {
       (tool.endsWith("-4") ? " ×4" : " ×9");
     return `${label} · ${fuel} ${fuel === 1 ? "galão" : "galões"} · ${fuel ? "Mínimo 4 canteiros · Esc para soltar" : "Abasteça na loja"}`;
   }
-  function pickMachine(id) {
+  function pickMachine(id: string) {
     if (state.visiting || !isMachine(id) || !state.farm?.inventory[id]) return;
     panels.close();
     setTool(id);
@@ -216,21 +246,21 @@ export function mountFarm(main, state, actions) {
       : `${crop.cost} ${crop.currency === "greenCoins" ? "notas" : "moedas"} por canteiro`;
     return `${crop.name} · ${cost} · Esc para soltar`;
   }
-  function pickSeed(id) {
+  function pickSeed(id: string) {
     if (state.visiting || !crops[id]) return;
     state.selected = id;
     giftOnly = crops[id].packSize > 1 || Boolean(state.farm?.inventory[id]);
     panels.close();
     setTool("select");
   }
-  function seeds(plotID) {
+  function seeds(plotID?: number) {
     chooseSeed(panels.open, state.farm, (id) => {
       pickSeed(id);
       if (plotID !== undefined) render.actOnPlot(plotID);
     });
   }
-  function prepareSeed(orders) {
-    if (!canFarm() || state.visiting) return;
+  function prepareSeed(orders: readonly Order[]) {
+    if (!canFarm() || state.visiting || !state.farm) return;
     const id = state.selected;
     const crop = crops[id];
     if (giftOnly) {
@@ -244,7 +274,8 @@ export function mountFarm(main, state, actions) {
     } else {
       if (levelOf(state.farm.xp) < crop.level) return;
       const reserved = orders.reduce((sum, o) => {
-        const seed = o.intent === "plant" && !o.giftOnly ? crops[o.crop] : null;
+        const seed =
+          o.intent === "plant" && !o.giftOnly && o.crop ? crops[o.crop] : null;
         return sum + (seed?.currency === crop.currency ? seed.cost : 0);
       }, 0);
       if (state.farm[crop.currency] < reserved + crop.cost) {
@@ -254,7 +285,7 @@ export function mountFarm(main, state, actions) {
     }
     return { crop: id, giftOnly };
   }
-  function onPlot(plot, intent, order) {
+  const onPlot: PlotAction = (plot, intent, order) => {
     const { id, col, row } = plot;
     const key = `plot-${id}`;
     if (intent === "harvest")
@@ -280,6 +311,7 @@ export function mountFarm(main, state, actions) {
           "Solo adubado · +25% de ouro nesta safra.",
         );
       case "plant":
+        if (!order?.crop) return;
         return command(
           key,
           {
@@ -295,14 +327,16 @@ export function mountFarm(main, state, actions) {
         if (canFarm()) seeds(id);
         break;
     }
-  }
-  const render = createScene(scene, onPlot, {
+  };
+  const sceneActions: SceneActions = {
     onWalk: () => sounds.play("andar"),
     onBlocked: notify,
     onMachine(item, { col, row }) {
       if (state.visiting || !canFarm()) return;
-      if (!state.farm.inventory.gasolina)
-        return notify("Sem gasolina. Compre um galão na loja.");
+      if (!state.farm?.inventory.gasolina) {
+        notify("Sem gasolina. Compre um galão na loja.");
+        return false;
+      }
       return command(
         "machine",
         { type: "machine", item, col, row },
@@ -318,7 +352,7 @@ export function mountFarm(main, state, actions) {
     visiting: () => Boolean(state.visiting),
     canMove: () =>
       Boolean(state.user && !state.visiting && state.status === "Sincronizado"),
-    onRemove(type, id) {
+    onRemove(...[type, id]) {
       if (state.visiting) return false;
       return type === "plot"
         ? command(
@@ -333,7 +367,7 @@ export function mountFarm(main, state, actions) {
           );
     },
     onMove(type, id, { col, row, slot }) {
-      const target = type === "plot" ? { plot: id } : { object: id };
+      const target = typeof id === "number" ? { plot: id } : { object: id };
       return command(
         `${type}-${id}`,
         { type: "move", ...target, col, row, slot },
@@ -355,7 +389,8 @@ export function mountFarm(main, state, actions) {
       return false;
     },
     onApproach: panels.close,
-    onInspect(type, value) {
+    onInspect(...selection) {
+      const [type, value] = selection;
       if (tool === "storeBuildings") {
         if (
           type === "object" &&
@@ -363,12 +398,12 @@ export function mountFarm(main, state, actions) {
           !state.visiting &&
           canFarm()
         ) {
-          render.removeEntity(type, value);
+          render.removeEntity(...selection);
           return;
         }
         setTool("walk");
       }
-      details.inspect(type, value, serverNow(), Boolean(state.visiting));
+      details.inspect(selection, serverNow(), Boolean(state.visiting));
     },
     onCell({ col, row }, intent) {
       if (intent === "place") {
@@ -395,7 +430,8 @@ export function mountFarm(main, state, actions) {
         obj,
       );
     },
-  });
+  };
+  const render = createScene(scene, onPlot, sceneActions);
   const openSettings = settings(board, render, sounds);
   el("settings").onclick = () => openSettings(panels, () => markView(false));
   el("guide").onclick = () =>
@@ -426,21 +462,21 @@ export function mountFarm(main, state, actions) {
     setTool("plow");
   };
   el("seed-picker").onclick = () => seeds();
-  function releaseHand(event) {
+  function releaseHand(event: KeyboardEvent) {
     if (event.key !== "Escape" || board.querySelector("dialog[open]")) return;
     render.cancelAction();
     if (tool !== "walk") setTool("walk");
   }
   document.addEventListener("keydown", releaseHand, true);
-  const map = main.querySelector(".map-toggle");
-  function markView(wide) {
+  const map = requiredElement(main, ".map-toggle");
+  function markView(wide: boolean) {
     whole = wide;
     board.classList.toggle("world-view", wide);
     map.setAttribute("aria-pressed", String(wide));
     const label = wide ? "Voltar aos canteiros" : "Visão inteira do terreno";
     map.setAttribute("aria-label", label);
 
-    map.querySelector(".hud-caption").textContent = label;
+    requiredElement(map, ".hud-caption").textContent = label;
   }
   map.onclick = () => {
     markView(!whole);
@@ -448,7 +484,7 @@ export function mountFarm(main, state, actions) {
     else render.focusPlayer();
   };
   setTool("walk");
-  let previousFarm;
+  let previousFarm: Farm | null | undefined;
   function update() {
     const farm = state.farm,
       world = landscape(),
@@ -503,7 +539,10 @@ export function mountFarm(main, state, actions) {
     showProgress(main, farm?.xp);
     const avatar = farm?.avatar ?? defaultAvatar;
     if (JSON.stringify(avatar) !== previousAvatar) {
-      drawAvatar(main.querySelector(".person-art"), avatar);
+      drawAvatar(
+        requiredElement<HTMLCanvasElement>(main, ".person-art"),
+        avatar,
+      );
       previousAvatar = JSON.stringify(avatar);
     }
     render(
@@ -512,7 +551,11 @@ export function mountFarm(main, state, actions) {
       farm?.inventory ?? {},
       world
         ? { ...world, avatar }
-        : { bounds: initialWorld.bounds, avatar, objects: [] },
+        : {
+            bounds: initialWorld?.bounds ?? initialBounds,
+            avatar,
+            objects: [],
+          },
     );
     if (focusOnArrival && world) {
       focusOnArrival = false;
