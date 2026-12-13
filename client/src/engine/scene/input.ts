@@ -1,0 +1,421 @@
+import type { Bounds, Cell } from "../../entities/model.ts";
+import type { FarmCamera } from "../../rendering/camera/farm-camera.ts";
+import type { Interaction } from "../../systems/interaction/interaction.ts";
+import type {
+  ActionTarget,
+  Gesture,
+  Intent,
+  Order,
+  OrderDetails,
+  SceneActions,
+  Target,
+  Tool,
+} from "./types.ts";
+
+interface InputControls {
+  read(): {
+    tool: Tool;
+    orders: readonly Order[];
+    player: Cell;
+    cursor: Cell;
+    bounds: Bounds;
+  };
+  setCursor(cell: Cell): void;
+  paint(force?: boolean): void;
+  announce(message: string): void;
+  describe(cell: Cell): string;
+  interactionAt(key: string): Interaction;
+  activate(cell: Cell, allowWalk?: boolean): void;
+  walkTo(cell: Cell): void;
+  moveCommand(cell: Cell | null): void;
+  actionAt(cell: Cell): ActionTarget;
+  targetAt(cell: Cell): Target | null;
+  dropAvailable(source: Target, cell: Cell | null): boolean;
+  requestOrder(
+    cell: Cell,
+    target: ActionTarget,
+    intent: Intent,
+    details: OrderDetails,
+  ): void;
+  stop(): void;
+  actions: SceneActions;
+  expansion: { close(): void };
+}
+
+import { isTree } from "../../rendering/camera/world.ts";
+import { seedCursor } from "../../rendering/effects/work.ts";
+import { machineCursor } from "../../rendering/environment/machines.ts";
+import { cursorFor } from "../../rendering/environment/soil.ts";
+import { isMachine } from "../../systems/farming/mechanization.ts";
+import { isInside as inside } from "../../systems/navigation/navigation.ts";
+import { buttonCell, cellKey } from "./cells.ts";
+
+function targetButton(target: EventTarget | null) {
+  const button =
+    target instanceof Element ? target.closest("button[data-cell]") : null;
+  return button instanceof HTMLButtonElement ? button : null;
+}
+
+function pointerType(event: MouseEvent) {
+  return event instanceof PointerEvent ? event.pointerType : undefined;
+}
+
+const directions: Readonly<Record<string, readonly [number, number]>> = {
+  ArrowUp: [0, -1],
+  w: [0, -1],
+  ArrowDown: [0, 1],
+  s: [0, 1],
+  ArrowLeft: [-1, 0],
+  a: [-1, 0],
+  ArrowRight: [1, 0],
+  d: [1, 0],
+};
+
+export function bindSceneInput(
+  scene: HTMLElement,
+  overlay: HTMLElement,
+  cameraController: FarmCamera,
+  signal: AbortSignal,
+  {
+    read,
+    setCursor,
+    paint,
+    announce,
+    describe,
+    interactionAt,
+    activate,
+    walkTo,
+    moveCommand,
+    actionAt,
+    targetAt,
+    dropAvailable,
+    requestOrder,
+    stop,
+    actions,
+    expansion,
+  }: InputControls,
+) {
+  let hover: string | null = null;
+  let gesture: Gesture | null = null;
+  let ignoreClick = false;
+  let lastPointer = "";
+  let handCursor = "";
+  function zoomAt(factor: number, x: number, y: number) {
+    cameraController.zoomAt(factor, x, y, read().bounds, () => {
+      hover = null;
+    });
+  }
+  function eventCell(event: MouseEvent | KeyboardEvent) {
+    const btn = targetButton(event.target);
+    if (btn) return buttonCell(btn);
+    return event instanceof MouseEvent
+      ? cameraController.pointerCell(event, overlay)
+      : null;
+  }
+  const listen = <K extends keyof HTMLElementEventMap>(
+    name: K,
+    fn: (event: HTMLElementEventMap[K]) => void,
+  ) => overlay.addEventListener(name, fn, { signal });
+  overlay.addEventListener(
+    "wheel",
+    (event) => {
+      if (
+        event.ctrlKey ||
+        event.metaKey ||
+        !cameraController.view ||
+        !event.deltaY ||
+        gesture?.dragged
+      )
+        return;
+      event.preventDefault();
+      expansion.close();
+      const unit =
+        event.deltaMode === 1
+          ? 16
+          : event.deltaMode === 2
+            ? scene.clientHeight
+            : 1;
+      const delta = Math.min(180, Math.max(-180, event.deltaY * unit));
+      const rect = overlay.getBoundingClientRect();
+      zoomAt(
+        Math.exp(-delta * 0.002),
+        event.clientX - rect.left,
+        event.clientY - rect.top,
+      );
+    },
+    { signal: signal, passive: false },
+  );
+  function dragTo(event: PointerEvent): Cell | null {
+    const rect = overlay.getBoundingClientRect();
+    if (
+      event.clientX < rect.left ||
+      event.clientX >= rect.right ||
+      event.clientY < rect.top ||
+      event.clientY >= rect.bottom
+    )
+      return null;
+    return cameraController.pointerCell(
+      event,
+      overlay,
+      isTree(gesture?.source?.value),
+    );
+  }
+  function updatePointer() {
+    const { tool } = read();
+    const moving = gesture?.dragged && gesture.source;
+    const action = gesture?.dragged
+      ? moving
+        ? "move"
+        : "pan"
+      : hover
+        ? interactionAt(hover).cursor
+        : "";
+    if (overlay.dataset.cursor !== action) {
+      overlay.dataset.cursor = action;
+      overlay.style.cursor =
+        action === "pan"
+          ? "grabbing"
+          : handCursor && (isMachine(tool) || !action || action === "seed")
+            ? handCursor
+            : cursorFor(action);
+    }
+  }
+  function releaseGesture() {
+    if (!gesture) return;
+    clearTimeout(gesture.timer);
+    if (overlay.hasPointerCapture(gesture.id))
+      overlay.releasePointerCapture(gesture.id);
+    gesture = null;
+    updatePointer();
+  }
+  listen("pointerdown", (event) => {
+    const { tool } = read();
+    const camera = cameraController.view;
+    if (
+      !camera ||
+      !event.isPrimary ||
+      (event.button !== 0 && event.button !== 1)
+    )
+      return;
+    releaseGesture();
+    ignoreClick = false;
+    lastPointer = event.pointerType;
+    if (event.isTrusted && event.target instanceof Element)
+      event.target.setPointerCapture(event.pointerId);
+    const cell = eventCell(event);
+    gesture = {
+      id: event.pointerId,
+      source:
+        event.button === 0 &&
+        !isMachine(tool) &&
+        tool !== "storeBuildings" &&
+        cell &&
+        actions.canMove()
+          ? targetAt(cell)
+          : null,
+      destination: null,
+      startX: event.clientX,
+      startY: event.clientY,
+      centerX: (scene.clientWidth / 2 - camera.x) / camera.scale,
+      centerY: (scene.clientHeight / 2 - camera.y) / camera.scale,
+      scale: camera.scale,
+      dragged: false,
+      longPressed: false,
+      timer: 0,
+    };
+    if (event.pointerType === "touch")
+      gesture.timer = setTimeout(() => {
+        if (!gesture || gesture.dragged) return;
+        gesture.longPressed = true;
+        ignoreClick = true;
+        moveCommand(cell);
+      }, 530);
+  });
+  listen("pointerup", (event) => {
+    if (!gesture || gesture.id !== event.pointerId) return;
+    ignoreClick = gesture.dragged || gesture.longPressed;
+    if (gesture.dragged && gesture.source) {
+      const { source } = gesture;
+      const cell = dragTo(event);
+      releaseGesture();
+      if (actions.canMove() && cell && cellKey(cell) !== source.key) {
+        if (dropAvailable(source, cell))
+          requestOrder(cell, actionAt(cell), "move", {
+            source,
+          });
+        else
+          actions.onBlocked?.(
+            isTree(source.value)
+              ? "Escolha um quarto livre do quadrado para a árvore."
+              : "Escolha um quadrado livre dentro da sua fazenda.",
+          );
+      }
+      paint(true);
+      return;
+    }
+    releaseGesture();
+    cameraController.flushPan();
+  });
+  listen("pointercancel", () => {
+    ignoreClick = true;
+    releaseGesture();
+    paint(true);
+  });
+  listen("contextmenu", (event) => {
+    event.preventDefault();
+    if (pointerType(event) === "touch" || gesture?.longPressed) return;
+    const cell =
+      pointerType(event) === "" && !event.clientX && !event.clientY
+        ? read().cursor
+        : eventCell(event);
+    overlay.focus({ preventScroll: true });
+    moveCommand(cell);
+  });
+  listen("click", (event) => {
+    if (event.button !== 0 || (ignoreClick && event.detail !== 0)) return;
+    const cell = eventCell(event);
+    if (!(event.target instanceof Element && event.target.closest("button")))
+      overlay.focus({ preventScroll: true });
+    if (cell)
+      activate(
+        cell,
+        event.detail === 0 ||
+          (pointerType(event) || lastPointer) === "touch" ||
+          (pointerType(event) || lastPointer) === "pen",
+      );
+  });
+  listen("pointermove", (event) => {
+    if (gesture?.id === event.pointerId) {
+      const dx = event.clientX - gesture.startX,
+        dy = event.clientY - gesture.startY;
+      if (!gesture.dragged && !gesture.longPressed && Math.hypot(dx, dy) > 7) {
+        gesture.dragged = true;
+        clearTimeout(gesture.timer);
+        if (event.isTrusted) overlay.setPointerCapture(event.pointerId);
+        hover = null;
+        if (gesture.source) {
+          actions.onApproach?.();
+        }
+        updatePointer();
+      }
+      if (gesture.dragged) {
+        if (gesture.source) {
+          const cell = dragTo(event);
+          if (
+            cell?.col !== gesture.destination?.col ||
+            cell?.row !== gesture.destination?.row ||
+            cell?.slot !== gesture.destination?.slot
+          ) {
+            gesture.destination = cell;
+            paint(true);
+          }
+          return;
+        }
+        cameraController.panTo(
+          [
+            gesture.centerX - dx / gesture.scale,
+            gesture.centerY - dy / gesture.scale,
+          ],
+          read().bounds,
+        );
+        return;
+      }
+    }
+    if (event.pointerType === "touch") return;
+    const cell = eventCell(event),
+      key = cell && inside(cell, read().bounds) ? cellKey(cell) : null;
+    if (hover === key) return;
+    hover = key;
+    paint(true);
+  });
+  listen("pointerleave", () => {
+    hover = null;
+    paint(true);
+  });
+  listen("focusin", (event) => {
+    const btn = targetButton(event.target);
+    if (btn) setCursor(buttonCell(btn));
+    paint(true);
+  });
+  listen("keydown", (event) => {
+    const { tool, orders, player, cursor, bounds } = read();
+    if (
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      document.querySelector("dialog:modal")
+    )
+      return;
+    if (event.key === "Escape") {
+      if (gesture) {
+        ignoreClick = true;
+        releaseGesture();
+      }
+      stop();
+      paint(true);
+      return;
+    }
+    if (event.key === "+" || event.key === "-") {
+      event.preventDefault();
+      zoomAt(
+        event.key === "+" ? 1.2 : 1 / 1.2,
+        scene.clientWidth / 2,
+        scene.clientHeight / 2,
+      );
+      return;
+    }
+    const direction =
+      directions[event.key] ?? directions[event.key.toLowerCase()];
+    if (direction) {
+      event.preventDefault();
+      const source = tool === "walk" ? (orders.at(-1)?.cell ?? player) : cursor;
+      const next = {
+        col: source.col + direction[0],
+        row: source.row + direction[1],
+      };
+      if (!inside(next, bounds)) return;
+      if (tool === "walk") walkTo(next);
+      else {
+        setCursor(next);
+        overlay.focus({ preventScroll: true });
+        cameraController.follow(next, true);
+        announce(describe(next));
+        paint(true);
+      }
+    } else if (
+      (event.key === "Enter" || event.key === " ") &&
+      (event.target === overlay || event.shiftKey)
+    ) {
+      event.preventDefault();
+      if (event.shiftKey)
+        moveCommand(event.target === overlay ? cursor : eventCell(event));
+      else activate(cursor);
+    }
+  });
+  // Em um pomar denso, cada copa mantém uma região clicável mesmo atrás de outra.
+
+  return {
+    get hover() {
+      return hover;
+    },
+    get gesture() {
+      return gesture;
+    },
+    releaseGesture,
+    updatePointer,
+    cancelGesture() {
+      if (!gesture) return;
+      ignoreClick = true;
+      releaseGesture();
+    },
+    setTool(tool: Tool, seed?: string) {
+      handCursor = isMachine(tool)
+        ? machineCursor(tool)
+        : seed
+          ? seedCursor(seed)
+          : "";
+      overlay.dataset.hand = isMachine(tool) ? tool : seed || "";
+      delete overlay.dataset.cursor;
+    },
+  };
+}

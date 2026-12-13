@@ -4,7 +4,7 @@ const monthInBrazil = new Intl.DateTimeFormat("en-US", {
   month: "numeric",
 });
 
-export function seasonAt(ms) {
+export function seasonAt(ms: number): keyof typeof names {
   switch (Number(monthInBrazil.format(ms)) % 4) {
     case 1:
       return "autumn";
@@ -17,10 +17,10 @@ export function seasonAt(ms) {
   }
 }
 
-let minute;
+let minute: number | undefined;
 let current = seasonAt(Date.now());
 
-export function updateSeason(ms) {
+export function updateSeason(ms: number) {
   const key = Math.floor(ms / 60000);
   if (key !== minute) {
     minute = key;
@@ -41,14 +41,14 @@ export const seasonName = () => names[current];
 
 // Pequenos elementos independentes do canvas do terreno. O navegador anima
 // apenas posição e opacidade, sem repintar centenas de objetos na fazenda.
-export function weatherLayer(scene, signal) {
+export function weatherLayer(scene: HTMLElement, signal: AbortSignal) {
   const layer = document.createElement("div");
   layer.className = "weather";
   layer.setAttribute("aria-hidden", "true");
   scene.append(layer);
   signal.addEventListener("abort", () => layer.remove(), { once: true });
-  let previous;
-  return (motion) => {
+  let previous: string | undefined;
+  return (motion: boolean) => {
     const key = motion ? current : "";
     if (previous === key) return;
     previous = key;

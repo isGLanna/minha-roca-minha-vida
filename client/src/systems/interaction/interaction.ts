@@ -1,14 +1,25 @@
-import { stage } from "../farming/crops.js";
+import type { Cursor, Intent, Tool } from "../../engine/scene/types.ts";
+import type { Plot, WorldObject } from "../../entities/model.ts";
 
-export function producerReady(object, now) {
+export type Interaction = { cursor: Cursor; left?: Intent; right?: Intent };
+
+import { stage } from "../farming/crops.ts";
+
+export function producerReady(object: WorldObject | undefined, now: number) {
   return Boolean(
     object?.production && Date.parse(object.production.readyAt) <= now,
   );
 }
 
 // A dica do ponteiro e a ação contextual precisam consultar o mesmo estágio.
-export function interaction(plot, object, tool, visiting, now) {
-  const inspect = { cursor: "inspect" };
+export function interaction(
+  plot: Plot | undefined,
+  object: WorldObject | undefined,
+  tool: Tool,
+  visiting: boolean,
+  now: number,
+): Interaction {
+  const inspect: Interaction = { cursor: "inspect" };
   if (object) {
     if (producerReady(object, now))
       return { cursor: "harvest", right: "harvest" };

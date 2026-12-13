@@ -1,5 +1,12 @@
 import type { Mutation } from "@platform/types/api";
-import type { Catalog, Farm, GameState, Wallet } from "../entities/model";
+import type {
+  Catalog,
+  Farm,
+  FarmCommand,
+  GameState,
+  PublicFarm,
+  Wallet,
+} from "../entities/model";
 export type Friend = Pick<NonNullable<GameState["user"]>, "id" | "name"> & {
   avatar?: Farm["avatar"];
   level?: number;
@@ -22,7 +29,7 @@ interface Pack {
   amount: number;
 }
 
-interface Seed {
+export interface Seed {
   id: string;
   cost: number;
   tier: number;
@@ -33,7 +40,7 @@ interface Seed {
   level: number;
   currency: Wallet;
 }
-interface CropResponse {
+export interface CropResponse {
   crops: Seed[];
   retiredCrops: Seed[];
   world: Pick<Farm, "bounds" | "objects"> & {
@@ -55,3 +62,19 @@ declare module "@platform/types/api" {
     checkout: Mutation<{ pack: string }, { url: string }>;
   }
 }
+
+export interface FarmSnapshot<T extends PublicFarm = Farm | PublicFarm> {
+  type: "snapshot";
+  farm: T;
+  serverTime: string;
+  requestId?: string;
+  helperXP?: number;
+  owner?: Friend;
+}
+export type FarmActions = {
+  account(): void;
+  enter(): void;
+  visit(friend: Friend): void;
+  home(): void;
+  send(command: FarmCommand): Promise<FarmSnapshot>;
+};

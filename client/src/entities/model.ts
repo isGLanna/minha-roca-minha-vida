@@ -94,7 +94,11 @@ export interface GameState {
   selected: string;
   offset: number;
   status: string;
-  visiting?: { id: string; name: string } | null;
+  visiting: { id: string; name: string } | null;
+  visitFarm: PublicFarm | null;
+  visitStatus: string;
+  visitOffset: number;
+  welcome?: boolean;
 }
 export const categoryNames: Record<string, string> = {
   sementes: "Sementes",
@@ -165,4 +169,47 @@ export const objectNames: Record<string, string> = {
   feno: "Fardo de feno",
   fogueira: "Fogueira",
   lagoa: "Lagoa",
+};
+
+export type Cell = { col: number; row: number; slot?: number };
+export type Plot = Farm["plots"][number];
+export type WorldObject = Farm["objects"][number];
+export type Avatar = Farm["avatar"];
+export type Bounds = Farm["bounds"];
+export type PublicFarm = Pick<
+  Farm,
+  "bounds" | "objects" | "plots" | "avatar" | "version"
+>;
+export type ExpansionDirection = "south" | "east";
+export type MachineTool =
+  | "arador"
+  | "colheitadeira"
+  | "fertilizador"
+  | "arador-4"
+  | "colheitadeira-4"
+  | "fertilizador-4";
+export type FarmCommand =
+  | { type: "buy"; item: string; col?: number; row?: number }
+  | {
+      type: "place" | "sell";
+      item: string;
+      col?: number;
+      row?: number;
+      slot?: number;
+    }
+  | ({ type: "move" } & Cell &
+      ({ plot: number; object?: never } | { object: string; plot?: never }))
+  | { type: "harvest" | "clear" | "fertilize" | "removePlot"; plot: number }
+  | { type: "plant"; plot: number; crop: string; giftOnly?: boolean }
+  | ({ type: "till" } & Cell)
+  | { type: "collect" | "removeObject"; object: string }
+  | ({ type: "machine"; item: MachineTool } & Cell)
+  | { type: "customize"; avatar: Avatar }
+  | { type: "expand"; direction: ExpansionDirection };
+
+export const initialBounds: Bounds = {
+  minCol: -2,
+  maxCol: 5,
+  minRow: -2,
+  maxRow: 5,
 };
