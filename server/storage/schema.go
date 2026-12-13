@@ -1,0 +1,33 @@
+package storage
+
+import _ "embed"
+
+//go:embed migrations/002_terreno.sql
+var WorldSQL string
+
+//go:embed migrations/003_producao.sql
+var ProductionSQL string
+
+//go:embed migrations/005_solo.sql
+var SoilSQL string
+
+//go:embed migrations/007_premios.sql
+var PrizesSQL string
+
+//go:embed migrations/008_terreno.sql
+var CompactWorldSQL string
+
+//go:embed migrations/009_progressao.sql
+var ProgressionSQL string
+
+//go:embed migrations/010_remocao.sql
+var RemovalSQL string
+
+//go:embed migrations/011_pomar.sql
+var OrchardSQL string
+
+//go:embed migrations/012_quadrantes.sql
+var TreeSlotsSQL string
+
+//go:embed migrations/013_progressao.sql
+var HarderLevelsSQL string
