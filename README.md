@@ -15,6 +15,8 @@ docker compose up --build -d
 
 Abra [Minha fazenda](http://127.0.0.1:8187/#fazenda). Consulte o [plano AWS](https://github.com/isGLanna/terreno-game/blob/main/documentacao/aws.md) para a implantação da versão integrada.
 
+Para validar o jogo localmente, execute `npm test` em `client/` e `go test ./...` em cada um dos módulos `server/` e `shared/`. O cliente integrado é compilado em `Terreno Games/apps/frontend/`.
+
 - [Organização do projeto](docs/architecture/README.md)
 - [Manual do jogador](MANUAL.md)
 - [Planejamento e progressão](docs/game-design/README.md)

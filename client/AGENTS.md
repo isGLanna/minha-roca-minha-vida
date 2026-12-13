@@ -16,6 +16,8 @@ Use os dados recebidos do servidor para saldos, experiência, estoque e prazos. 
 
 ## Recursos e validação
 
+Use `client/` como diretório de trabalho para npm e Biome. Rode `npm test` para verificar navegação, integração com o catálogo e desempenho. Para validar a montagem no portal, execute `npm run check`, `npm run build` e `npm run test:e2e` em `Terreno Games/apps/frontend/`.
+
 Conserve em `../assets/` as imagens consumidas pela partida e pela exportação de arte. Verifique referências em CSS, URLs relativas a `import.meta.url`, importações dinâmicas, scripts de exportação e testes antes de remover um arquivo. Registre autoria, licença e versões anteriores no acervo de arte em `../docs/art/`.
 
 Ao mudar caminhos, valide os módulos usados diretamente pelo Node e a compilação Vite. Ao alterar o terreno, teste a correspondência entre a célula desenhada e a selecionada com zoom e deslocamento. Para o pomar, confira os quatro quadrantes e a coleta independente. Para componentes, confira foco, Escape, teclado e toque em tela estreita.

@@ -6,4 +6,4 @@ Mantenha as regras e os testes Go em `server/game/`, o acesso ao PostgreSQL em `
 
 O cliente fica em `client/src/`. Siga `client/AGENTS.md`. Centralize dados de catálogo, contratos e validações em `shared/`. Use `assets/` para arquivos do jogo e `docs/art/` para referências e exportações. Consulte [a organização do projeto](docs/architecture/README.md) ao mover módulos.
 
-Execute `npm test` e `go test ./...` na raiz do jogo. Para validar a integração, siga o [guia da plataforma](../Terreno%20Games/documentacao/integracao.md). Não copie o projeto para dentro da plataforma.
+Execute `npm test` em `client/`, onde ficam o manifesto npm e a configuração do Biome. Execute `go test ./...` em `server/` e repita em `shared/`. Os módulos Go são `terreno/farm/server` e `terreno/farm/shared`. Para validar a integração, siga o [guia da plataforma](../Terreno%20Games/documentacao/integracao.md). Não copie o projeto para dentro da plataforma.

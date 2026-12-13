@@ -5,7 +5,7 @@ import { wav } from "../generators/wav.mjs";
 import { validateAtlas } from "../validators/atlas.mjs";
 
 const requirePlatform = createRequire(
-  new URL("../../../Terreno Games/package.json", import.meta.url),
+  new URL("../../../Terreno Games/apps/frontend/package.json", import.meta.url),
 );
 const { chromium } = requirePlatform("@playwright/test");
 const { createServer } = await import(
@@ -166,7 +166,10 @@ async function generate(page) {
 }
 const vite = await createServer({
   configFile: fileURLToPath(
-    new URL("../../../Terreno Games/vite.config.js", import.meta.url),
+    new URL(
+      "../../../Terreno Games/apps/frontend/vite.config.js",
+      import.meta.url,
+    ),
   ),
   server: { host: "127.0.0.1", port: 0, hmr: false },
   logLevel: "error",

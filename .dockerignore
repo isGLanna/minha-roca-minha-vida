@@ -1,6 +1,4 @@
 **
-!go.mod
-!go.sum
 !client/src/**
 !assets/**
 !server/**

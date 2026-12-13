@@ -2,7 +2,7 @@
 
 ## Domínio
 
-O pacote `farm` em `server/game` coordena as mudanças de estado do jogador. Mantenha sua suíte executável com `go test -count=1 ./server/game/...` na raiz do jogo, sem rede, banco ou navegador. Receba o instante de referência como argumento. Use os tipos de erro e os geradores de identificadores compartilhados da plataforma.
+O pacote `farm` em `server/game` coordena as mudanças de estado do jogador. Mantenha sua suíte executável com `go test -count=1 ./game/...` em `server/`, no módulo `terreno/farm/server`, sem rede, banco ou navegador. Receba o instante de referência como argumento. Use os tipos de erro e os geradores de identificadores compartilhados da plataforma.
 
 Separe os cálculos por assunto. Em `farming`, mantenha prazos e estágios. Use `economy` para bônus, `progression` para XP e probabilidades, `inventory` para consumo de estoque, `production` para ciclos de animais e árvores, `machines` para áreas de trabalho e `terrain` para limites e expansão. Cada subpacote recebe só os dados necessários e pode ser usado sem importar o pacote pai.
 

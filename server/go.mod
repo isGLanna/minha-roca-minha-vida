@@ -1,4 +1,4 @@
-module terreno/farm
+module terreno/farm/server
 
 go 1.26.0
 
@@ -6,7 +6,8 @@ toolchain go1.27.5
 
 require (
 	github.com/jackc/pgx/v5 v5.13.0
-	terreno v0.0.0
+	terreno/apps/backend v0.0.0
+	terreno/farm/shared v0.0.0
 )
 
 require (
@@ -15,4 +16,6 @@ require (
 	golang.org/x/text v0.41.0 // indirect
 )
 
-replace terreno => "../Terreno Games"
+replace terreno/apps/backend => "../../Terreno Games/apps/backend"
+
+replace terreno/farm/shared => ../shared

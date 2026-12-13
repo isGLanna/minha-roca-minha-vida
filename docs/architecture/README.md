@@ -19,6 +19,8 @@ Os desenhos procedurais ficam em `client/src/rendering/`. Guarde imagens e sons 
 
 ## Verificação
 
-Na raiz do jogo, execute `npm test` para navegação do cliente, integração com o catálogo e medição de trajetos. Execute `go test ./...` para as regras do servidor. Mantenha os testes unitários Go junto ao pacote que exercitam.
+Em `client/`, execute `npm test` para navegação do cliente, integração com o catálogo e medição de trajetos. Essa pasta reúne o [manifesto npm](../../client/package.json) e a [configuração do Biome](../../client/biome.json).
 
-Na raiz de Terreno Games, execute `npm run check`, `npm run build` e `npm run test:e2e`. O Playwright usa os cenários de `tests/e2e/` do jogo e a configuração da plataforma. Consulte o [guia integrado](../../../Terreno%20Games/documentacao/integracao.md) para o ambiente de banco e navegador.
+Execute `go test ./...` separadamente em [server/](../../server/go.mod) e [shared/](../../shared/go.mod). O módulo `terreno/farm/server` usa contratos e dados de `terreno/farm/shared` e os utilitários da plataforma em `terreno/apps/backend`. Mantenha os testes unitários Go junto ao pacote que exercitam.
+
+Em `Terreno Games/apps/frontend/`, execute `npm run check`, `npm test`, `npm run build` e `npm run test:e2e`. O Playwright usa os cenários de `tests/e2e/` do jogo e a configuração da plataforma. Consulte o [guia integrado](../../../Terreno%20Games/documentacao/integracao.md) para o ambiente de banco e navegador.

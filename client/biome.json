@@ -1,8 +1,6 @@
 {
   "files": {
-    "includes": [
-      "client/**", "tests/**", "tools/**"
-    ]
+    "includes": ["**"]
   },
   "formatter": {
     "enabled": true,
