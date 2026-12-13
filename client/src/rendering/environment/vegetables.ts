@@ -1,31 +1,28 @@
-import { line, oval, shape } from "./shapes.js";
+import { icon } from "../canvas.ts";
+import { line, oval, shape } from "./shapes.ts";
 
-const tinta = "#55341f";
-const verde = "#394123";
+const outline = "#55341f";
+const leafColor = "#394123";
 
 // As ilustrações partilham a área de 100 × 100 do catálogo.
-function icone(desenhar) {
-  return (ctx) => {
-    ctx.save();
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    desenhar(ctx);
-    ctx.restore();
-  };
+function drawShape(
+  c: CanvasRenderingContext2D,
+  d: string,
+  color: string,
+  border = outline,
+  width = 3.2,
+) {
+  shape(c, d, color);
+  line(c, d, border, width);
 }
 
-function forma(c, d, cor, borda = tinta, largura = 3.2) {
-  shape(c, d, cor);
-  line(c, d, borda, largura);
-}
-
-const milho = icone((c) => {
+const milho = icon((c) => {
   c.translate(50, 48);
   c.rotate(0.64);
-  forma(c, "M-4 29L-5 46Q0 49 6 46L5 29Z", "#d1a45a");
-  const espiga =
+  drawShape(c, "M-4 29L-5 46Q0 49 6 46L5 29Z", "#d1a45a");
+  const cob =
     "M-20 16C-23-14-16-44 0-44C15-44 23-14 20 16Q18 33 0 34Q-17 33-20 16Z";
-  shape(c, espiga, "#eb8b16");
+  shape(c, cob, "#eb8b16");
   shape(c, "M-20 9Q-21-41-1-44Q12-42 12-4L10 20L-16 24Z", "#ffcb29");
   shape(c, "M-17-11Q-14-37-2-40Q-9-25-8-12L-10 7L-18 5Z", "#ffe868");
   line(
@@ -40,21 +37,31 @@ const milho = icone((c) => {
     "#fff5a0",
     3,
   );
-  line(c, espiga, tinta, 3.3);
-  forma(c, "M0 39C-26 39-26 15-36-7Q-8 4 2 23L12 35Z", "#75ae30", verde);
+  line(c, cob, outline, 3.3);
+  drawShape(
+    c,
+    "M0 39C-26 39-26 15-36-7Q-8 4 2 23L12 35Z",
+    "#75ae30",
+    leafColor,
+  );
   shape(c, "M-31-2Q-13 6-3 24Q-15 10-25 9Z", "#ccea5b");
   line(c, "M-23 10Q-18 24-5 32", "#47732d", 2.5);
-  forma(c, "M-9 37Q-7 17 19 3Q29-3 31-14C38 14 24 42-9 37Z", "#91c83a", verde);
+  drawShape(
+    c,
+    "M-9 37Q-7 17 19 3Q29-3 31-14C38 14 24 42-9 37Z",
+    "#91c83a",
+    leafColor,
+  );
   shape(c, "M-4 35Q23 27 30 1Q29 32-4 35Z", "#478133");
   line(c, "M-2 27Q3 19 16 11", "#dafa72", 3);
 });
 
-const cenoura = icone((c) => {
-  forma(
+const cenoura = icon((c) => {
+  drawShape(
     c,
     "M53 40Q55 32 48 24Q42 14 51 15C50 5 64 5 64 16Q68 22 61 34Q64 23 72 20Q72 11 82 13Q91 15 85 24Q85 32 74 30L65 38Q81 29 86 35C96 37 92 48 84 47Q77 54 69 46L60 46Z",
     "#72bc36",
-    verde,
+    leafColor,
   );
   shape(
     c,
@@ -62,9 +69,9 @@ const cenoura = icone((c) => {
     "#c5ee5b",
   );
   line(c, "M60 43L76 24M59 38L56 26M65 43L77 42", "#387236", 3.2);
-  const raiz =
+  const root =
     "M10 86Q17 76 25 55C33 33 42 24 55 29C68 32 80 48 70 60Q61 71 34 80L14 90Q7 93 10 86Z";
-  shape(c, raiz, "#fc8520");
+  shape(c, root, "#fc8520");
   shape(c, "M11 88Q71 51 64 35Q86 56 58 69L14 90Z", "#df5116");
   shape(c, "M20 74Q38 24 54 31Q42 36 32 61Z", "#ffb62f");
   line(
@@ -74,15 +81,21 @@ const cenoura = icone((c) => {
     2.8,
   );
   line(c, "M41 38Q45 33 51 34M32 54L30 57", "#ffec8a", 4);
-  line(c, raiz, tinta, 3.4);
+  line(c, root, outline, 3.4);
 });
 
-function graoFeijao(c, x, y, angulo, escala) {
+function drawBean(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  angle: number,
+  scale: number,
+) {
   c.save();
   c.translate(x, y);
-  c.rotate(angulo);
-  c.scale(escala, escala);
-  forma(
+  c.rotate(angle);
+  c.scale(scale, scale);
+  drawShape(
     c,
     "M-15 1C-14-15 14-15 15 0C16 11 6 13 2 7Q0 4-3 7C-9 13-16 9-15 1Z",
     "#b13437",
@@ -95,70 +108,76 @@ function graoFeijao(c, x, y, angulo, escala) {
   c.restore();
 }
 
-const feijao = icone((c) => {
-  forma(c, "M69 23L80 11Q88 7 90 13L77 29Z", "#89af32", verde);
-  forma(
+const feijao = icon((c) => {
+  drawShape(c, "M69 23L80 11Q88 7 90 13L77 29Z", "#89af32", leafColor);
+  drawShape(
     c,
     "M9 83Q15 75 16 59Q14 47 26 38Q30 23 45 21Q57 10 75 20Q79 33 66 38L26 71Z",
     "#9bca40",
-    verde,
+    leafColor,
   );
   line(c, "M24 52Q38 23 63 22", "#dff77a", 4);
-  forma(
+  drawShape(
     c,
     "M9 83Q16 77 22 55Q26 40 44 31Q56 21 75 20C80 40 68 50 57 51Q52 63 41 65Q35 79 9 83Z",
     "#55a342",
-    verde,
+    leafColor,
   );
   shape(
     c,
     "M15 79Q22 72 23 58Q32 30 72 22Q66 38 47 48Q36 66 15 79Z",
     "#e3ee88",
   );
-  graoFeijao(c, 58, 33, -0.42, 0.87);
-  graoFeijao(c, 39, 48, -0.91, 0.84);
-  graoFeijao(c, 25, 66, -0.93, 0.67);
+  drawBean(c, 58, 33, -0.42, 0.87);
+  drawBean(c, 39, 48, -0.91, 0.84);
+  drawBean(c, 25, 66, -0.93, 0.67);
   line(c, "M18 79Q38 66 46 51Q65 42 72 29", "#a4d748", 3);
-  graoFeijao(c, 71, 73, -0.45, 1.28);
+  drawBean(c, 71, 73, -0.45, 1.28);
 });
 
-const espinafre = icone((c) => {
-  forma(
+const espinafre = icon((c) => {
+  drawShape(
     c,
     "M51 81Q43 70 31 65C10 66 7 50 10 34Q11 16 25 20Q48 26 44 57L56 77Z",
     "#4d9b44",
-    verde,
+    leafColor,
   );
   shape(c, "M14 44Q11 16 28 25Q38 29 40 44Q25 22 14 44Z", "#99d942");
   line(c, "M45 70Q26 53 20 34M32 54L21 51M31 52L31 40", "#c5e767", 3.3);
-  forma(
+  drawShape(
     c,
     "M45 80Q68 63 57 40C58 27 74 19 84 23Q95 33 88 50Q84 65 65 67L51 86Z",
     "#398446",
-    verde,
+    leafColor,
   );
   shape(c, "M62 49Q58 31 81 26Q90 44 70 50Z", "#76bb36");
   line(c, "M51 76Q72 56 80 34M71 52L70 41M67 58L79 53", "#b9e968", 3);
-  forma(
+  drawShape(
     c,
     "M45 91L45 59Q27 53 32 37C28 23 40 8 51 9C65 10 73 33 67 41Q68 57 54 60L53 91Z",
     "#80c837",
-    verde,
+    leafColor,
   );
   shape(c, "M50 57L51 13Q70 30 63 43Q62 55 50 57Z", "#419d40");
   line(c, "M49 82L51 24M50 51L39 41M51 43L61 33M51 34L44 28", "#dbf774", 3.4);
   line(c, "M38 32Q38 23 46 18", "#e7ff95", 4);
-  forma(c, "M38 74Q50 78 61 74L60 82Q49 86 39 82Z", "#e76643", tinta, 2.7);
+  drawShape(
+    c,
+    "M38 74Q50 78 61 74L60 82Q49 86 39 82Z",
+    "#e76643",
+    outline,
+    2.7,
+  );
   line(c, "M43 79L49 80", "#ffba59", 2.6);
 });
 
-const amendoim = icone((c) => {
+const amendoim = icon((c) => {
   c.save();
   c.translate(45, 47);
   c.rotate(0.75);
-  const casca =
+  const shell =
     "M-17-4C-38-52 33-57 18-8Q15 0 20 8C38 57-36 54-18 8Q-14 1-17-4Z";
-  shape(c, casca, "#e7a552");
+  shape(c, shell, "#e7a552");
   shape(
     c,
     "M-15-5Q-28-39-3-41C15-40 16-27 8-6Q4 3 10 13Q13 33-3 39Q-26 34-16 9Z",
@@ -176,30 +195,35 @@ const amendoim = icone((c) => {
     2.2,
   );
   line(c, "M-13-26Q-12-33-6-35M-13 22L-12 16", "#fff2a5", 4.2);
-  line(c, casca, tinta, 3.3);
+  line(c, shell, outline, 3.3);
   c.restore();
-  forma(c, "M68 61Q76 50 89 55C93 72 82 78 72 76Z", "#dc8244");
+  drawShape(c, "M68 61Q76 50 89 55C93 72 82 78 72 76Z", "#dc8244");
   line(c, "M76 62L83 58", "#ffd88c", 3.5);
-  forma(c, "M51 84C54 68 73 58 81 73C88 87 67 96 51 84Z", "#ba5031");
+  drawShape(c, "M51 84C54 68 73 58 81 73C88 87 67 96 51 84Z", "#ba5031");
   shape(c, "M54 83Q78 83 79 71Q89 90 54 83Z", "#933224");
   line(c, "M59 78Q69 71 75 73", "#ffb077", 3.5);
 });
 
-function graoArroz(c, x, y, angulo) {
+function drawGrain(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  angle: number,
+) {
   c.save();
   c.translate(x, y);
-  c.rotate(angulo);
-  forma(c, "M0 11Q-11-1 0-11Q11-2 0 11Z", "#f7b52f", "#82481f", 2.2);
+  c.rotate(angle);
+  drawShape(c, "M0 11Q-11-1 0-11Q11-2 0 11Z", "#f7b52f", "#82481f", 2.2);
   shape(c, "M-1 7Q-7-2 0-9Q4-4-1 7Z", "#fff096");
   c.restore();
 }
 
-const arroz = icone((c) => {
-  forma(
+const arroz = icon((c) => {
+  drawShape(
     c,
     "M24 87Q13 49 11 26Q29 39 31 79Q42 64 69 65Q44 83 24 87Z",
     "#83bb32",
-    verde,
+    leafColor,
   );
   line(c, "M19 44L25 66M37 77L49 72", "#e9f678", 2.8);
   const haste =
@@ -221,14 +245,14 @@ const arroz = icone((c) => {
     [68, 68, 2.73],
     [81, 68, 2.54],
   ])
-    graoArroz(c, x, y, a);
-  forma(c, "M25 84Q49 55 77 87Q47 75 25 84Z", "#afd13f", verde);
+    drawGrain(c, x, y, a);
+  drawShape(c, "M25 84Q49 55 77 87Q47 75 25 84Z", "#afd13f", leafColor);
 });
 
-const morango = icone((c) => {
-  const baga =
+const morango = icon((c) => {
+  const drawBerry =
     "M50 29C76 16 95 37 81 64Q69 87 46 91Q33 93 20 60C10 37 23 19 50 29Z";
-  shape(c, baga, "#f4373a");
+  shape(c, drawBerry, "#f4373a");
   shape(
     c,
     "M28 76Q52 92 73 52Q78 41 75 31C96 51 71 87 46 91Q37 92 28 76Z",
@@ -240,7 +264,7 @@ const morango = icone((c) => {
     "M22 44Q30 28 42 32L63 28Q75 29 79 42L61 40L52 51L43 41Z",
     "#be2031",
   );
-  line(c, baga, "#5b251f", 3.3);
+  line(c, drawBerry, "#5b251f", 3.3);
   for (const [x, y, a] of [
     [27, 53, -0.4],
     [40, 49, 0],
@@ -256,26 +280,26 @@ const morango = icone((c) => {
     oval(c, x, y, 1.95, 3.3, a, "#ffea88");
   }
   line(c, "M25 43Q26 39 30 37", "#ffe3b4", 4.2);
-  forma(c, "M47 27Q46 13 56 9L62 14Q52 17 54 28Z", "#84ad33", verde);
-  forma(
+  drawShape(c, "M47 27Q46 13 56 9L62 14Q52 17 54 28Z", "#84ad33", leafColor);
+  drawShape(
     c,
     "M51 26Q65 12 76 21L63 27Q76 26 81 38Q65 38 57 34L51 46Q44 42 42 34Q32 38 19 34Q25 25 37 25L28 17Q43 14 51 26Z",
     "#91c93a",
-    verde,
+    leafColor,
   );
   shape(c, "M27 33L49 27Q58 27 73 34L55 32L51 41L45 31Z", "#43913d");
   line(c, "M38 21L45 25M56 25L63 21", "#e0f86c", 3);
 });
 
-const abobora = icone((c) => {
-  forma(
+const abobora = icon((c) => {
+  drawShape(
     c,
     "M44 32C8 18-4 71 25 81Q34 83 50 81Q80 91 90 64C98 38 73 19 54 33Z",
     "#eb6412",
   );
   shape(c, "M13 60Q7 34 32 32L21 46Z", "#ffad1d");
   shape(c, "M72 77Q85 65 88 48Q94 73 72 77Z", "#b33815");
-  forma(
+  drawShape(
     c,
     "M47 34C19 11 2 87 38 85Q44 85 50 82C94 103 85 6 51 34Z",
     "#ff9316",
@@ -287,7 +311,7 @@ const abobora = icone((c) => {
     "M24 66Q31 78 40 74L54 66Q75 75 78 48C84 90 63 85 49 80Q27 89 24 66Z",
     "#e35111",
   );
-  forma(
+  drawShape(
     c,
     "M46 37C26 42 31 90 50 89C71 89 70 40 55 37Z",
     "#ffaf1a",
@@ -297,27 +321,37 @@ const abobora = icone((c) => {
   shape(c, "M37 65Q53 85 61 52Q66 85 50 87Q41 87 37 65Z", "#f17311");
   line(c, "M29 50Q31 43 36 40M41 59Q41 48 48 46", "#ffeb75", 4.5);
   oval(c, 42, 66, 2.1, 2.5, -0.3, "#ffe96b");
-  forma(
+  drawShape(
     c,
     "M38 35Q48 28 42 14L54 11Q60 26 54 31L65 37L54 36L49 42L44 36L35 39Z",
     "#739634",
-    verde,
+    leafColor,
   );
   line(c, "M48 17L50 27", "#c7df54", 3);
-  const rama = "M55 27Q68 17 77 22C90 28 87 12 77 14Q72 15 75 19";
-  line(c, rama, verde, 5);
-  line(c, rama, "#94c238", 2.4);
+  const drawVine = "M55 27Q68 17 77 22C90 28 87 12 77 14Q72 15 75 19";
+  line(c, drawVine, leafColor, 5);
+  line(c, drawVine, "#94c238", 2.4);
 });
 
-const melancia = icone((c) => {
-  forma(c, "M9 51L52 14L91 56Q80 91 47 87Q18 84 9 51Z", "#509739", verde);
+const melancia = icon((c) => {
+  drawShape(
+    c,
+    "M9 51L52 14L91 56Q80 91 47 87Q18 84 9 51Z",
+    "#509739",
+    leafColor,
+  );
   shape(
     c,
     "M14 57Q18 64 26 63L32 77Q23 73 14 57M38 68L41 84L50 85L49 69M62 67L58 85L68 81L72 64M83 59L79 72L89 57",
     "#235e34",
   );
-  forma(c, "M9 51L52 14L91 56Q75 81 43 76Q19 73 9 51Z", "#dffa8a", verde);
-  forma(
+  drawShape(
+    c,
+    "M9 51L52 14L91 56Q75 81 43 76Q19 73 9 51Z",
+    "#dffa8a",
+    leafColor,
+  );
+  drawShape(
     c,
     "M13 48L52 14L87 52Q72 73 44 69Q22 66 13 48Z",
     "#ff4f47",
@@ -339,7 +373,7 @@ const melancia = icone((c) => {
   }
 });
 
-function flowerStem(c) {
+function flowerStem(c: CanvasRenderingContext2D) {
   line(c, "M49 91Q56 71 49 38", "#264923", 8);
   line(c, "M49 89Q54 72 49 38", "#91cc30", 4);
   shape(
@@ -354,7 +388,7 @@ function flowerStem(c) {
   );
   line(c, "M26 66L45 83M77 67L58 83", "#cef264", 2);
 }
-const girassol = icone((c) => {
+const girassol = icon((c) => {
   flowerStem(c);
   c.translate(50, 37);
   for (let i = 0; i < 16; i++) {
@@ -378,7 +412,7 @@ const girassol = icone((c) => {
     );
   }
 });
-const calla = icone((c) => {
+const calla = icon((c) => {
   flowerStem(c);
   const petal =
     "M49 67C48 40 6 38 24 15Q40 0 67 14L84 7Q79 25 68 35Q58 45 57 65Z";
@@ -390,36 +424,42 @@ const calla = icone((c) => {
   shape(c, "M28 34Q58 43 79 14Q70 31 62 40L55 62L50 62Q46 46 28 34", "#fcffff");
   line(c, "M29 34Q54 41 74 21", "#a1bdc1", 2);
 });
-const tulipa = icone((c) => {
-  line(c, "M46 92C59 77 50 58 49 43", verde, 5);
+const tulipa = icon((c) => {
+  line(c, "M46 92C59 77 50 58 49 43", leafColor, 5);
   line(c, "M46 92C59 77 50 58 49 43", "#78ad50", 2.6);
-  forma(
+  drawShape(
     c,
     "M47 92C28 85 30 59 17 43C40 54 38 75 47 92Z",
     "#67a95c",
-    verde,
+    leafColor,
     1.8,
   );
   shape(c, "M20 47Q36 60 39 78Q30 56 20 47Z", "#bfdc75");
-  forma(
+  drawShape(
     c,
     "M44 92C57 79 56 57 83 45C65 62 75 84 44 92Z",
     "#8fbf57",
-    verde,
+    leafColor,
     1.8,
   );
   shape(c, "M48 90Q65 75 71 59Q67 83 48 90Z", "#438c56");
   const ink = "#7a7d8a";
-  forma(
+  drawShape(
     c,
     "M32 29C33 20 41 15 45 9C51 13 61 14 65 27L47 46Z",
     "#f5f2e6",
     ink,
     1.5,
   );
-  forma(c, "M49 53C23 46 34 28 24 15C40 19 54 30 55 49Z", "#fffef7", ink, 1.6);
+  drawShape(
+    c,
+    "M49 53C23 46 34 28 24 15C40 19 54 30 55 49Z",
+    "#fffef7",
+    ink,
+    1.6,
+  );
   shape(c, "M30 23C35 42 39 43 50 45L48 53Q31 48 30 23Z", "#d7e3ec");
-  forma(
+  drawShape(
     c,
     "M38 47C52 36 47 22 70 11C65 25 78 43 55 52Q45 55 38 47Z",
     "#fffefa",

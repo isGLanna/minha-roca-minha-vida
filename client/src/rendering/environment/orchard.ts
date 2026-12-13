@@ -1,5 +1,5 @@
-import { season } from "../../engine/seasons.js";
-import { shape as fill, oval, line as stroke } from "./shapes.js";
+import { season } from "../../engine/seasons.ts";
+import { shape as fill, oval, line as stroke } from "./shapes.ts";
 
 type Context = CanvasRenderingContext2D;
 type Ponto = readonly [x: number, y: number];
