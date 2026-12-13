@@ -1,5 +1,3 @@
-node_modules/
-dist/
-test-results/
-playwright-report/
-.env
+/docs/development/referencia-mini-fazenda/materiais/loja-enviada.png
+/docs/development/referencia-mini-fazenda/materiais/recortes.zip
+/docs/development/referencia-mini-fazenda/materiais/recortes/

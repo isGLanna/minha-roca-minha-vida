@@ -1,0 +1,24 @@
+# MCPs para arte e áudio da roça
+
+Pesquisa de 12 de dezembro de 2026. O cliente atual desenha em Canvas 2D e SVG e usa Web Audio. **Para a próxima fase, eu testaria o Aseprite MCP se houver demanda por animação quadro a quadro e o ComfyUI Text to Sprite se houver uma máquina para gerar variações locais.** Para os ícones de loja e os efeitos curtos, os arquivos editáveis e a exportação local já atendem ao jogo.
+
+A avaliação é documental. Os nomes iguais abaixo correspondem a repositórios distintos. Nenhum desses servidores foi instalado ou usado para enviar arquivos, autorizar contas ou consumir créditos. A arte entregue foi produzida com desenho programático, geração integrada de imagem e síntese local.
+
+| Servidor e evidência | O que entrega | Dependências e limites | Decisão para este projeto |
+| --- | --- | --- | --- |
+| [sato942/game-asset-mcp](https://github.com/sato942/game-asset-mcp) | Produz PNG 2D a partir de texto e também objetos 3D | Integra modelos Flux e serviços Hugging Face. Depende de acesso à rede e token. O preparo de Spaces e a escolha de modelos variam conforme a saída | **Condicional.** Bom para testar ideias de feira. A saída exige revisão de margens, linha, transparência e permissões do modelo. O serviço 3D não traz ganho para este terreno |
+| [jbcom/game-asset-mcp](https://github.com/jbcom/game-asset-mcp) | Catálogo local, busca e prévias de bibliotecas de objetos 3D | Depende de uma coleção de modelos organizada em disco | **Descartado nesta etapa.** O acervo já é pequeno e 2D. Os manifestos de coordenadas e a galeria resolvem a navegação |
+| [Flux159/mcp-game-asset-gen](https://github.com/Flux159/mcp-game-asset-gen) | Imagens por vários provedores, folhas de personagem e objetos, texturas, áudio, vídeo e formatos 3D | Requer as chaves dos provedores escolhidos. O [registro OSV CVE-2026-7594](https://osv.dev/vulnerability/CVE-2026-7594) identifica uma falha no tratamento de caminhos na versão 0.1.0 | **Descartado para esta entrega.** A amplitude seria útil para personagens, mas não há motivo para ativar a integração sem confirmar uma versão corrigida e o escopo de escrita. O alerta é específico da versão registrada |
+| [Vollkorn-Games/aseprite-mcp](https://github.com/Vollkorn-Games/aseprite-mcp) | Controla camadas, quadros, paletas e exporta PNG, GIF e folhas de sprites com JSON | Exige o executável Aseprite. O fluxo trabalha melhor com desenho por pixels e quadros explícitos | **Prioridade para animação manual.** Teste proposto de quatro poses de galinha, mesma linha dos pés, sem tremor entre quadros. Manter os originais em vetor para as miniaturas ampliadas |
+| [Noamcelermajer/comfyui-text-to-sprite-mcp](https://github.com/Noamcelermajer/comfyui-text-to-sprite-mcp) | Ícones transparentes, personagens em direções diferentes, texturas repetíveis e sequências de quadros | Requer ambiente ComfyUI, modelos e GPU adequados. O custo local e as condições de uso variam com os pesos | **Prioridade para novas famílias de objetos.** Teste proposto de um poço, um moinho e um banco de praça. Conferir a perspectiva na mesma célula antes de aceitar o lote |
+| [ElevenLabs MCP oficial](https://github.com/elevenlabs/elevenlabs-mcp) | Integra geração de fala e processamento de áudio. O modo hospedado usa OAuth e o local aceita chave | Conta, acesso externo e créditos. Exige uma decisão editorial de voz e custo por fala | **Reservado para uma versão narrada.** A avó fala por texto. Os dez sinais sonoros já são sintetizados pelo navegador |
+| [davidkim9/pixel-art-mcp](https://github.com/davidkim9/pixel-art-mcp) | Editor de cores indexadas, quadros, camadas e prévias de sprites | Orientado à estética de pixel art | **Alternativa para protótipos.** A malha pixelada muda o visual dos traços arredondados atuais. Testaria primeiro nos ícones menores |
+
+## Como comparar antes de adotar
+
+1. Produzir três casos com a mesma orientação de luz. Usar o mirtilo para verificar leitura, o estábulo para perspectiva e a galinha para animação.
+2. Verificar os três em fundos creme, verde e terra, nos tamanhos reais de HUD, loja e mapa. Registrar cortes, halos, caracteres indevidos e o tempo de correção manual.
+3. Comparar peso transferido e custo por desenho **aprovado**, incluindo tentativas descartadas. Registrar origem, identificador do modelo ou versão do software, arquivo editável e licença aplicável.
+4. Integrar apenas a saída aprovada ao catálogo local. A partida deve continuar funcionando sem depender da disponibilidade do gerador. O [exportador local](../../tools/exporters/export-art.mjs) e a [galeria](../art/galeria.html) permitem repetir a inspeção.
+
+Não foram medidos preço por geração, latência, consumo de GPU ou qualidade dos servidores. A seleção acima classifica a adequação das funções declaradas ao fluxo da roça.
