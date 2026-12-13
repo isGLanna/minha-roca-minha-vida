@@ -1,0 +1,133 @@
+export const crops = {};
+export let initialWorld;
+const names = {
+  milho: "Milho",
+  mutante: "Semente mutante",
+  mirtilo: "Mirtilo",
+  pitaya: "Pitaya",
+  uva: "Uva",
+  feijao: "Feijão",
+  abobora: "Abóbora",
+  "abobora-gigante": "Abóbora-gigante",
+  tulipa: "Tulipa",
+  girassol: "Girassol",
+  "copo-de-leite": "Copo de Leite",
+  melancia: "Melancia",
+  amendoim: "Amendoim",
+  cenoura: "Cenoura",
+  espinafre: "Espinafre",
+  morango: "Morango",
+  arroz: "Arroz",
+  abacaxi: "Abacaxi",
+  framboesa: "Framboesa",
+  amora: "Amora",
+  melao: "Melão",
+  maracuja: "Maracujá",
+  acerola: "Acerola",
+  goiaba: "Goiaba",
+  kiwi: "Kiwi",
+  lichia: "Lichia",
+  carambola: "Carambola",
+};
+export function loadRules(rules, world, retired = []) {
+  initialWorld = world;
+  for (const rule of [...rules, ...retired]) {
+    if (Object.hasOwn(names, rule.id))
+      crops[rule.id] = {
+        name: names[rule.id],
+        retired: retired.includes(rule),
+        tier: rule.tier,
+        cost: rule.cost,
+        payout: rule.reward,
+        xp: rule.xp,
+        seconds: rule.growSeconds,
+        currency: rule.currency ?? "coins",
+        level: rule.level ?? 1,
+        packSize: rule.packSize ?? 1,
+      };
+  }
+  if (!crops.milho) throw new Error("Catálogo de sementes incompleto.");
+}
+export const defaultAvatar = { pele: "media", roupa: "verde", chapeu: "palha" };
+export function duration(seconds) {
+  if (seconds >= 86400) {
+    const days = Math.floor(seconds / 86400);
+    const hours = Math.floor((seconds % 86400) / 3600);
+    const label = days === 1 ? "1 dia" : `${days} dias`;
+    return hours ? `${label} ${hours} h` : label;
+  }
+  if (seconds >= 3600) {
+    const hours = Math.floor(seconds / 3600),
+      minutes = Math.floor((seconds % 3600) / 60);
+    return minutes ? `${hours} h ${minutes} min` : `${hours} h`;
+  }
+  if (seconds < 60) return `${seconds} s`;
+  return (
+    Math.floor(seconds / 60) +
+    " min" +
+    (seconds % 60 ? ` ${seconds % 60} s` : "")
+  );
+}
+export function stage(plot, now) {
+  if (plot.needsTilling) return "depleted";
+  if (!plot.crop) return "empty";
+  const ready = Date.parse(plot.readyAt),
+    planted = Date.parse(plot.plantedAt),
+    rot = Date.parse(plot.rotAt);
+  if (now >= rot) return "rotten";
+  if (now >= ready) return "ready";
+  const elapsed = (now - planted) / (ready - planted);
+  if (elapsed < 1 / 3) return "seed";
+  return elapsed < 2 / 3 ? "growing1" : "growing2";
+}
+export function visitingFarm() {
+  const sample = [
+    "milho",
+    "milho",
+    null,
+    "abobora",
+    "cenoura",
+    null,
+    "milho",
+    null,
+    null,
+    "abobora",
+    null,
+    "cenoura",
+  ];
+  const now = Date.now();
+  return {
+    bounds: initialWorld?.bounds,
+    objects: initialWorld?.objects ?? [],
+    coins: 40,
+    greenCoins: 5,
+    inventory: {},
+    xp: 0,
+    avatar: { ...defaultAvatar },
+    plots: sample.map((crop, id) => {
+      const plot = {
+        id,
+        col: id % 4,
+        row: Math.floor(id / 4),
+        crop,
+        needsTilling: id === 5,
+        fertilized: id === 7 || id === 9,
+        plantedAt: null,
+        readyAt: null,
+        rotAt: null,
+      };
+      if (!crop) return plot;
+      const growth = crops[crop].seconds * 1000;
+      const fraction = { 1: 0.75, 4: 0.4, 6: 0.04 }[id] ?? 1.1;
+      const planted = now - growth * fraction;
+      return {
+        ...plot,
+        plantedAt: new Date(planted).toISOString(),
+        readyAt: new Date(planted + growth).toISOString(),
+        rotAt: new Date(
+          planted + growth + Math.max(3 * 3600000, growth / 2),
+        ).toISOString(),
+      };
+    }),
+  };
+}

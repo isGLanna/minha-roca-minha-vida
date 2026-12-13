@@ -1,0 +1,47 @@
+.expansion-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.expansion-layer .land-edge {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 36px;
+  transform-origin: 0 0;
+  border: none;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.expansion-layer .land-edge:focus-visible {
+  outline: 2px dashed #fff8c4;
+  outline-offset: -2px;
+}
+.edge-preview {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font: 800 14px var(--hud-font);
+  max-width: calc(100% - 8px);
+  box-sizing: border-box;
+  text-align: center;
+  width: max-content;
+  background: linear-gradient(#54872c, #314f19);
+  color: #fffade;
+  padding: 6px 11px;
+  border: 2px solid #ffdd7e;
+  border-radius: 15px;
+  box-shadow:
+    0 2px 0 #543618,
+    0 3px 6px #3320094d;
+  text-shadow: 0 1px #3b411a;
+}
+@media (max-width: 550px) {
+  .edge-preview {
+    font-size: 12px;
+  }
+}
