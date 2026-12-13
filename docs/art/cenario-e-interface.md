@@ -30,7 +30,7 @@ O jogo ordena os objetos, os canteiros e o personagem pela altura projetada dos 
 
 Na visão inteira, o rio passa acima da borda esquerda da propriedade. A ponte arqueada de madeira e a cachoeira acompanham o vértice norte a cada expansão. São elementos de cenário fora da grade de interação. O enquadramento, as rotas do personagem e os espaços para cultivo permanecem iguais.
 
-O [desenho do riacho](../../client/src/rendering/environment/creek.ts) compõe o fundo com as margens, as pedras, a vegetação, o tabuleiro da ponte e a espuma. A camada de movimento acrescenta filetes de água, respingos e reflexos com base no tempo da cena. A função `waterRect` delimita a região visível desses efeitos em pixels CSS e retorna `null` quando estão fora da tela. A [camada transparente](../../client/src/rendering/effects/water.js) redesenha esse recorte a cada 80 ms, pausa em abas ocultas e deixa a água estática se houver preferência por movimento reduzido ao abrir a cena.
+O [desenho do riacho](../../client/src/rendering/environment/creek.ts) compõe o fundo com as margens, as pedras, a vegetação, o tabuleiro da ponte e a espuma. A camada de movimento acrescenta filetes de água, respingos e reflexos com base no tempo da cena. A função `waterRect` delimita a região visível desses efeitos em pixels CSS e retorna `null` quando estão fora da tela. A [camada transparente](../../client/src/rendering/effects/water.ts) redesenha esse recorte a cada 80 ms, pausa em abas ocultas e deixa a água estática se houver preferência por movimento reduzido ao abrir a cena.
 
 ### Caminho de pedras
 
@@ -40,7 +40,7 @@ O terreno começa sem caminhos. Em **Loja → Decorações**, escolha o caminho 
 
 ![Fila de seis ações no terreno](fila-mista.png)
 
-As ilustrações de mirtilo, pitaya, uva e [dez outras frutas](../../client/src/rendering/environment/fruits.js) são usadas no canteiro, na loja e no cursor da mão. As [máquinas](../../client/src/rendering/environment/machines.js) têm miniaturas, cursores e prévia sobre os alvos. Um galão vermelho identifica a gasolina na loja e no inventário. A [animação de nível](../../client/src/ui/components/rewards.js) exibe os ganhos, destaca novas ofertas e respeita a preferência de movimento reduzido.
+As ilustrações de mirtilo, pitaya, uva e [dez outras frutas](../../client/src/rendering/environment/fruits.ts) são usadas no canteiro, na loja e no cursor da mão. As [máquinas](../../client/src/rendering/environment/machines.ts) têm miniaturas, cursores e prévia sobre os alvos. Um galão vermelho identifica a gasolina na loja e no inventário. A [animação de nível](../../client/src/ui/components/rewards.ts) exibe os ganhos, destaca novas ofertas e respeita a preferência de movimento reduzido.
 
 
 - O clique direito em chão livre determina o destino. A busca A* usa oito direções e minimiza a distância na grade. Uma diagonal custa √2 vezes o passo reto equivalente. O personagem respeita as quinas dos obstáculos e percorre dois quadrados por segundo. Em lavouras contínuas também usa meios passos nos corredores entre os sulcos para alcançar os lotes do centro. No toque, pressionar e segurar dá a ordem de andar. As setas e as teclas WASD também movem o personagem com o mapa focado. A posição do passeio dura uma sessão de tela.
@@ -52,7 +52,7 @@ As ilustrações de mirtilo, pitaya, uva e [dez outras frutas](../../client/src/
 
 ### Solo e cursores
 
-O [desenho do solo](../../client/src/rendering/environment/soil.js) combina a textura de terra com os sinais de cada estado. A terra preparada tem sulcos castanhos. O adubo escurece o solo e aprofunda a sombra dos sulcos enquanto `fertilized` estiver ativo. Depois da colheita, `needsTilling` indica uma superfície clara e rachada. É preciso arar essa terra antes de plantar ou adubar novamente. Uma borda dourada identifica o lote selecionado em qualquer estado.
+O [desenho do solo](../../client/src/rendering/environment/soil.ts) combina a textura de terra com os sinais de cada estado. A terra preparada tem sulcos castanhos. O adubo escurece o solo e aprofunda a sombra dos sulcos enquanto `fertilized` estiver ativo. Depois da colheita, `needsTilling` indica uma superfície clara e rachada. É preciso arar essa terra antes de plantar ou adubar novamente. Uma borda dourada identifica o lote selecionado em qualquer estado.
 
 | Cursor | Ação ou estado |
 | --- | --- |

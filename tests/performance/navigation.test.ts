@@ -1,15 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { walkingPath } from "../../client/src/systems/navigation/navigation.js";
+import { walkingPath } from "../../client/src/systems/navigation/navigation.ts";
 
 test("busca diagonal no terreno máximo de 64 × 64", (context) => {
   const bounds = { minCol: 0, maxCol: 63, minRow: 0, maxRow: 63 };
   const start = { col: 0, row: 0 };
   const goal = { col: 63, row: 63 };
-  const blocked = new Set();
+  const blocked = new Set<string>();
   const objects = new Map();
   const findPath = () => walkingPath(start, goal, bounds, blocked, objects);
   const path = findPath();
+  assert.ok(path);
   assert.equal(path.length, 126);
   assert.deepEqual(path.at(-1), goal);
 

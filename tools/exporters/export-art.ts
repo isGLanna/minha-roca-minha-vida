@@ -1,29 +1,35 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { wav } from "../generators/wav.mjs";
-import { validateAtlas } from "../validators/atlas.mjs";
+import type { Browser, Page } from "@farm-playwright-types";
+import type { Item } from "../../client/src/entities/model.ts";
+import { wav } from "../generators/wav.ts";
+import type { Atlas } from "../validators/atlas.ts";
+import { validateAtlas } from "../validators/atlas.ts";
 
 const requirePlatform = createRequire(
   new URL("../../../Terreno Games/apps/frontend/package.json", import.meta.url),
 );
-const { chromium } = requirePlatform("@playwright/test");
-const { createServer } = await import(
+const { chromium } = requirePlatform(
+  "@playwright/test",
+) as typeof import("@farm-playwright-types");
+const { createServer } = (await import(
   pathToFileURL(requirePlatform.resolve("vite")).href
-);
+)) as typeof import("@farm-vite-types");
 
 const root = new URL("../../docs/", import.meta.url);
 const ref = new URL("development/referencia-mini-fazenda/materiais/", root);
 const pack = new URL("art/oficina/", root);
-const json = async (file) => JSON.parse(await readFile(file, "utf8"));
-const atlas = await json(new URL("recortes.json", ref));
+const json = async <T>(file: URL): Promise<T> =>
+  JSON.parse(await readFile(file, "utf8")) as T;
+const atlas = await json<Atlas>(new URL("recortes.json", ref));
 const source = await readFile(new URL(atlas.source, ref));
 validateAtlas(atlas, source);
-const stock = await json(
+const stock = await json<Item[]>(
   new URL("../../shared/catalogs/items.json", import.meta.url),
 );
 
-async function generate(page) {
+async function generate(page: Page) {
   const rate = 44100;
   const portraitSource = await readFile(
     new URL("../../assets/characters/grandmother.png", import.meta.url),
@@ -36,25 +42,27 @@ async function generate(page) {
         "/farm-source/rendering/camera/world.ts"
       );
       const { drawCrop } = await import(
-        "/farm-source/rendering/environment/crops.js"
+        "/farm-source/rendering/environment/crops.ts"
       );
       const { botany } = await import(
-        "/farm-source/rendering/environment/botany.js"
+        "/farm-source/rendering/environment/botany.ts"
       );
       const { pictograms } = await import("/farm-source/ui/hud/icons.ts");
-      const { renderSamples } = await import("/farm-source/audio/sound.js");
+      const { renderSamples } = await import("/farm-source/audio/sound.ts");
       const { drawAvatar, avatarPalettes } = await import(
-        "/farm-source/rendering/characters/avatar.js"
+        "/farm-source/rendering/characters/avatar.ts"
       );
       const canvas = document.createElement("canvas");
-      const ctx = canvas.getContext("2d", { willReadFrequently: true });
-      const icons = {},
-        cuts = {};
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) throw Error("Canvas indisponível.");
+      const ctx: CanvasRenderingContext2D = context;
+      const icons: Record<string, string> = {},
+        cuts: Record<string, string> = {};
       const reset = (w = 144, h = w) => {
         canvas.width = w;
         canvas.height = h;
       };
-      const save = (key) => {
+      const save = (key: string) => {
         if (
           !ctx
             .getImageData(0, 0, canvas.width, canvas.height)
@@ -146,7 +154,7 @@ async function generate(page) {
   ])
     await mkdir(new URL(folder, pack), { recursive: true });
   await mkdir(new URL("recortes", ref), { recursive: true });
-  const send = async (path, data) =>
+  const send = async (path: URL, data: string) =>
     writeFile(path, Buffer.from(data, "base64"));
   for (const [id, data] of Object.entries(icons))
     await send(new URL(`${id}.png`, pack), data);
@@ -174,7 +182,7 @@ const vite = await createServer({
   server: { host: "127.0.0.1", port: 0, hmr: false },
   logLevel: "error",
 });
-let browser;
+let browser: Browser | undefined;
 try {
   await vite.listen();
   browser = await chromium.launch({
@@ -187,7 +195,9 @@ try {
       body: "<!doctype html><title>Oficina</title>",
     }),
   );
-  await page.goto(new URL("oficina.html", vite.resolvedUrls.local[0]).href);
+  const url = vite.resolvedUrls?.local[0];
+  if (!url) throw Error("O servidor da oficina não retornou um endereço.");
+  await page.goto(new URL("oficina.html", url).href);
   await generate(page);
 } finally {
   await browser?.close();

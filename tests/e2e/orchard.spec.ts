@@ -1,13 +1,15 @@
+import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { expect, test } from "./platform.js";
+import type { Catalog } from "../../client/src/entities/model.ts";
+import { expect, test, testURL } from "./platform.ts";
 
 test("quatro árvores dividem um quadrado e mantêm fichas e colheitas independentes", async ({
   page,
 }) => {
   const project = process.env.ROCA_TEST_COMPOSE;
   test.skip(!project, "Requer o banco descartável de testes.");
-  const base = process.env.ROCA_TEST_URL;
+  const base = testURL();
   const registration = await page.request.post(`${base}/api/register`, {
     data: {
       name: "Lena",
@@ -17,16 +19,17 @@ test("quatro árvores dividem um quadrado e mantêm fichas e colheitas independe
   });
   expect(registration.status()).toBe(201);
   const { user } = await registration.json();
-  const { items, rewards } = await (
+  const { items, rewards } = (await (
     await page.request.get(`${base}/api/shop`)
-  ).json();
+  ).json()) as Pick<Catalog, "items" | "rewards">;
   const seedling = items.find((item) => item.id === "goiabeira");
+  assert.ok(seedling);
   execFileSync(
     "docker",
     [
       "compose",
       "-p",
-      project,
+      project ?? "",
       "-f",
       "compose.yaml",
       "exec",
@@ -65,13 +68,14 @@ test("quatro árvores dividem um quadrado e mantêm fichas e colheitas independe
   await page.keyboard.press("Escape");
   const scene = page.locator(".scene");
   const trees = ["Macieira", "Coqueiro", "Mangueira", "Goiabeira"];
-  const tree = (slot) =>
+  const tree = (slot: number) =>
     page.locator(`button[data-kind="${trees[slot].toLowerCase()}"]`);
   const col = 4,
     row = 1;
-  async function drag(index, slot, valid = true) {
+  async function drag(index: number, slot: number, valid = true) {
     const target = tree(index);
     const box = await scene.boundingBox();
+    assert.ok(box);
     const { cameraX, cameraY, cameraScale } = await scene.evaluate(
       (el) => el.dataset,
     );

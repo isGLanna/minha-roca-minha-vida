@@ -1,9 +1,23 @@
+import assert from "node:assert/strict";
+import type { Catalog } from "../../client/src/entities/model.ts";
+import type { Locator, Page } from "./platform.ts";
+
+declare global {
+  interface Window {
+    socketDaPartida: WebSocket;
+    coletas: { id: string; col: number; row: number }[];
+    times: number[];
+    clicked: number;
+    workLog: { event: "send" | "ack"; plot: number; time: number }[];
+  }
+}
+
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { stage } from "../../client/src/systems/farming/crops.js";
-import { expect, test } from "./platform.js";
+import { stage } from "../../client/src/systems/farming/crops.ts";
+import { expect, test, testURL } from "./platform.ts";
 
-function prepareFarm(id, updates) {
+function prepareFarm(id: string, updates: string) {
   const project = process.env.ROCA_TEST_COMPOSE;
   test.skip(!project, "Requer banco descartável");
   execFileSync(
@@ -11,7 +25,7 @@ function prepareFarm(id, updates) {
     [
       "compose",
       "-p",
-      project,
+      project ?? "",
       "-f",
       "compose.yaml",
       "exec",
@@ -38,7 +52,7 @@ test("loja, caderno, terreno inteiro e sessão recuperada em outra janela", asyn
   request,
   browser,
 }) => {
-  const base = process.env.ROCA_TEST_URL;
+  const base = testURL();
   const res = await request.post(`${base}/api/register`, {
     data: {
       name: "Lia",
@@ -52,10 +66,10 @@ test("loja, caderno, terreno inteiro e sessão recuperada em outra janela", asyn
   );
   const { cookies } = await request.storageState();
   expect(
-    cookies.find((c) => c.name === "roca_session").expires,
+    cookies.find((c) => c.name === "roca_session")?.expires,
   ).toBeGreaterThan(Date.now() / 1000 + 24 * 3600);
   await page.context().addCookies(cookies);
-  const errors = [];
+  const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(base);
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
@@ -148,7 +162,7 @@ test("recupera o estado confirmado após a queda da conexão", async ({
   page,
   request,
 }) => {
-  const base = process.env.ROCA_TEST_URL;
+  const base = testURL();
   const email = `retorno-${crypto.randomUUID()}@example.test`;
   const response = await request.post(`${base}/api/register`, {
     data: { name: "Ana", email, password: "senha-de-teste-12" },
@@ -160,7 +174,7 @@ test("recupera o estado confirmado após a queda da conexão", async ({
   await page.addInitScript(() => {
     const NativeSocket = window.WebSocket;
     window.WebSocket = class extends NativeSocket {
-      constructor(...args) {
+      constructor(...args: ConstructorParameters<typeof WebSocket>) {
         super(...args);
         window.socketDaPartida = this;
       }
@@ -188,7 +202,7 @@ test("visita, catálogo e seleção por teclado em tela estreita", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(process.env.ROCA_TEST_URL);
+  await page.goto(testURL());
   await expect(page.getByText("Fazenda de visita")).toBeVisible();
   await page.locator("#whole-view").click();
   await expect(page.locator("[data-plot]")).toHaveCount(12);
@@ -230,9 +244,9 @@ test("conta planta e colhe uma safra real, sincroniza abas e recupera o personag
 }) => {
   const email = `jogador-${crypto.randomUUID()}@example.test`,
     password = "0426";
-  const errors = [];
+  const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(process.env.ROCA_TEST_URL);
+  await page.goto(testURL());
   await expect(page.locator('[data-plot="0"]')).toHaveAttribute(
     "aria-label",
     /Milho/,
@@ -245,7 +259,7 @@ test("conta planta e colhe uma safra real, sincroniza abas e recupera o personag
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha", { exact: true }).fill(password);
   const other = await context.newPage();
-  await other.goto(process.env.ROCA_TEST_URL);
+  await other.goto(testURL());
   await expect(other.locator("#land-name")).toHaveText("Fazenda de visita");
   await page.getByRole("button", { name: "Criar conta e jogar" }).click();
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
@@ -322,7 +336,7 @@ test("conta planta e colhe uma safra real, sincroniza abas e recupera o personag
   await expect(page.getByLabel("Acessório")).toHaveValue("nenhum");
   await page.keyboard.press("Escape");
   const { user } = await (
-    await page.request.get(`${process.env.ROCA_TEST_URL}/api/session`)
+    await page.request.get(`${testURL()}/api/session`)
   ).json();
   prepareFarm(
     user.id,
@@ -347,7 +361,7 @@ test("pá, personagem, objetos, zoom e expansão pelas duas bordas inferiores", 
   request,
   context,
 }) => {
-  const base = process.env.ROCA_TEST_URL;
+  const base = testURL();
   const res = await request.post(`${base}/api/register`, {
     data: {
       name: "Nina",
@@ -373,6 +387,7 @@ test("pá, personagem, objetos, zoom e expansão pelas duas bordas inferiores", 
     .poll(async () => Number(await scene.getAttribute("data-zoom")))
     .toBeGreaterThan(Number(zoom));
   const enlarged = await page.locator('[data-plot="0"]').boundingBox();
+  assert.ok(anchor && enlarged);
   expect(
     Math.abs(anchor.x + anchor.width / 2 - enlarged.x - enlarged.width / 2),
   ).toBeLessThan(2);
@@ -439,10 +454,10 @@ test("pá, personagem, objetos, zoom e expansão pelas duas bordas inferiores", 
   await page.bringToFront();
   // A projeção das duas células vizinhas localiza o centro da nova faixa inferior esquerda no Canvas.
   const position = await page.evaluate(() => {
-    const center = (id) => {
-      const r = document
-        .querySelector(`[data-plot="${id}"]`)
-        .getBoundingClientRect();
+    const center = (id: number): [number, number] => {
+      const target = document.querySelector(`[data-plot="${id}"]`);
+      if (!target) throw Error("Canteiro ausente.");
+      const r = target.getBoundingClientRect();
       return [r.x + r.width / 2, r.y + r.height / 2];
     };
     const origin = center(0),
@@ -481,6 +496,7 @@ test("transições nos cinco estágios e borda exata do apodrecimento", () => {
       due = start + growth,
       rot = due + Math.max(3 * 3600000, growth / 2);
     const plot = {
+      needsTilling: false,
       crop: "milho",
       plantedAt,
       readyAt: new Date(due).toISOString(),
@@ -508,7 +524,7 @@ test("a pá recupera uma safra vencida sem alterar a carteira", async ({
     !project,
     "A preparação da safra usa o banco descartável criado pela suíte.",
   );
-  const base = process.env.ROCA_TEST_URL;
+  const base = testURL();
   const reg = await request.post(`${base}/api/register`, {
     data: {
       name: "Cris",
@@ -525,7 +541,7 @@ test("a pá recupera uma safra vencida sem alterar a carteira", async ({
     [
       "compose",
       "-p",
-      project,
+      project ?? "",
       "-f",
       "compose.yaml",
       "exec",
@@ -563,7 +579,7 @@ test("clique direito, câmera independente e coleta presencial de frutos e ovos"
   page,
   request,
 }) => {
-  const base = process.env.ROCA_TEST_URL;
+  const base = testURL();
   const res = await request.post(`${base}/api/register`, {
     data: {
       name: "Luz",
@@ -577,9 +593,10 @@ test("clique direito, câmera independente e coleta presencial de frutos e ovos"
     const send = WebSocket.prototype.send;
     window.coletas = [];
     WebSocket.prototype.send = function (data) {
-      const cmd = JSON.parse(data);
-      if (cmd.type === "collect") {
-        const s = document.querySelector(".scene").dataset;
+      const cmd = typeof data === "string" ? JSON.parse(data) : null;
+      if (cmd?.type === "collect") {
+        const s = document.querySelector<HTMLElement>(".scene")?.dataset;
+        if (!s) throw Error("Cena ausente.");
         window.coletas.push({
           id: cmd.object,
           col: Number(s.playerCol),
@@ -598,15 +615,18 @@ test("clique direito, câmera independente e coleta presencial de frutos e ovos"
   await page.locator("#whole-view").click();
   const scene = page.locator(".scene");
   const ground = await page.evaluate(() => {
-    const center = (id) => {
-      const r = document
-        .querySelector(`[data-plot="${id}"]`)
-        .getBoundingClientRect();
+    const center = (id: number): [number, number] => {
+      const target = document.querySelector(`[data-plot="${id}"]`);
+      if (!target) throw Error("Canteiro ausente.");
+      const r = target.getBoundingClientRect();
       return [r.x + r.width / 2, r.y + r.height / 2];
     };
     const o = center(0),
       south = center(4);
-    return o.map((v, i) => v - 2 * (south[i] - v));
+    return [
+      o[0] - 2 * (south[0] - o[0]),
+      o[1] - 2 * (south[1] - o[1]),
+    ] as const;
   });
   await page.mouse.click(...ground);
   await page.waitForTimeout(380);
@@ -635,13 +655,15 @@ test("clique direito, câmera independente e coleta presencial de frutos e ovos"
   await page.locator("#whole-view").click();
   const start = await scene.getAttribute("data-camera-x"),
     player = await scene.getAttribute("data-player-col");
-  const box = await scene.boundingBox(),
-    cx = box.x + box.width / 2,
+  const box = await scene.boundingBox();
+  assert.ok(box);
+  const cx = box.x + box.width / 2,
     cy = box.y + box.height / 2;
   await page.mouse.move(cx, cy);
   await page.mouse.down({ button: "middle" });
   await page.mouse.move(cx + 110, cy + 70, { steps: 12 });
   await page.mouse.up({ button: "middle" });
+  assert.ok(start && player);
   await expect(scene).not.toHaveAttribute("data-camera-x", start);
   await expect(scene).toHaveAttribute("data-player-col", player);
   await page.locator("#whole-view").click();
@@ -668,8 +690,8 @@ test("amigos se visitam, acompanham o cultivo e recebem o mesmo XP", async ({
   const helper = await browser.newPage({
     viewport: { width: 1366, height: 768 },
   });
-  const base = process.env.ROCA_TEST_URL;
-  const create = async (client, name) => {
+  const base = testURL();
+  const create = async (client: Page, name: string) => {
     const email = `amigos-${crypto.randomUUID()}@example.test`;
     const res = await client.request.post(`${base}/api/register`, {
       data: { name, email, password: "0123" },
@@ -750,7 +772,7 @@ test("amigos se visitam, acompanham o cultivo e recebem o mesmo XP", async ({
 test("caminho de pedras é decoração comprada ao posicionar em solo livre", async ({
   page,
 }) => {
-  const base = process.env.ROCA_TEST_URL;
+  const base = testURL();
   await page.request.post(`${base}/api/register`, {
     data: {
       name: "Ju",
@@ -784,23 +806,24 @@ test("a água se move em camada recortada e respeita a preferência de movimento
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto(process.env.ROCA_TEST_URL);
+  await page.goto(testURL());
   await page.locator("#whole-view").click();
   const water = page.locator(".river-motion");
   await expect(water).toBeVisible();
   const moves = await water.evaluate(async (layer) => {
     if (
-      !layer.previousElementSibling.matches(".soil-canvas") ||
-      !layer.nextElementSibling.matches(".entity-canvas")
+      !(layer instanceof HTMLCanvasElement) ||
+      !layer.previousElementSibling?.matches(".soil-canvas") ||
+      !layer.nextElementSibling?.matches(".entity-canvas")
     )
       return false;
     const snapshot = layer.toDataURL();
     await new Promise((resolve) => setTimeout(resolve, 260));
-    return (
-      layer.width * layer.height <
-        (document.querySelector(".soil-canvas").width *
-          document.querySelector(".soil-canvas").height) /
-          2 && snapshot !== layer.toDataURL()
+    const soil = document.querySelector<HTMLCanvasElement>(".soil-canvas");
+    return Boolean(
+      soil &&
+        layer.width * layer.height < (soil.width * soil.height) / 2 &&
+        snapshot !== layer.toDataURL(),
     );
   });
   expect(moves).toBe(true);
@@ -821,7 +844,7 @@ test("a água se move em camada recortada e respeita a preferência de movimento
 test("arrastar preserva objetos, culturas e solo e respeita os destinos ocupados", async ({
   page,
 }) => {
-  const base = process.env.ROCA_TEST_URL;
+  const base = testURL();
   await page.request.post(`${base}/api/register`, {
     data: {
       name: "Iara",
@@ -839,10 +862,11 @@ test("arrastar preserva objetos, culturas e solo e respeita os destinos ocupados
   const scene = page.locator(".scene"),
     field = page.locator(".plot-buttons");
   const origin = await scene.getAttribute("data-camera-x");
-  async function drag(target, col, row, valid = true) {
+  async function drag(target: Locator, col: number, row: number, valid = true) {
     const box = await scene.boundingBox();
     const camera = await scene.evaluate((el) => el.dataset);
     const start = await target.boundingBox();
+    assert.ok(box && start && origin);
     await page.mouse.move(
       start.x + start.width / 2,
       start.y + start.height / 2,
@@ -915,7 +939,7 @@ test("arrastar preserva objetos, culturas e solo e respeita os destinos ocupados
 test("colheita aguarda 300 ms ao chegar e pode ser cancelada", async ({
   page,
 }) => {
-  const base = process.env.ROCA_TEST_URL;
+  const base = testURL();
   await page.request.post(`${base}/api/register`, {
     data: {
       name: "Pedro",
@@ -934,7 +958,7 @@ test("colheita aguarda 300 ms ao chegar e pode ser cancelada", async ({
       true,
     );
     WebSocket.prototype.send = function (data) {
-      if (JSON.parse(data).type === "harvest")
+      if (typeof data === "string" && JSON.parse(data).type === "harvest")
         window.times.push(performance.now() - window.clicked);
       return send.call(this, data);
     };
@@ -957,7 +981,7 @@ test("colheita aguarda 300 ms ao chegar e pode ser cancelada", async ({
 test("dois canteiros vizinhos exigem duas ações completas em sequência", async ({
   page,
 }) => {
-  const base = process.env.ROCA_TEST_URL;
+  const base = testURL();
   await page.request.post(`${base}/api/register`, {
     data: {
       name: "Mara",
@@ -969,14 +993,14 @@ test("dois canteiros vizinhos exigem duas ações completas em sequência", asyn
     const send = WebSocket.prototype.send;
     window.workLog = [];
     WebSocket.prototype.send = function (data) {
-      const cmd = JSON.parse(data);
-      if (cmd.type === "harvest") {
+      const cmd = typeof data === "string" ? JSON.parse(data) : null;
+      if (cmd?.type === "harvest") {
         window.workLog.push({
           event: "send",
           plot: cmd.plot,
           time: performance.now(),
         });
-        const ack = (event) => {
+        const ack = (event: MessageEvent<string>) => {
           if (JSON.parse(event.data).requestId !== cmd.id) return;
           window.workLog.push({
             event: "ack",
@@ -994,7 +1018,9 @@ test("dois canteiros vizinhos exigem duas ações completas em sequência", asyn
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
   await page.evaluate(() => {
     for (const id of [0, 1]) {
-      document.querySelector(`[data-plot="${id}"]`).dispatchEvent(
+      const plot = document.querySelector(`[data-plot="${id}"]`);
+      if (!plot) throw Error("Canteiro ausente.");
+      plot.dispatchEvent(
         new MouseEvent("contextmenu", {
           bubbles: true,
           cancelable: true,
@@ -1021,7 +1047,7 @@ test("o nível 2 sorteia um único presente e preserva o histórico", async ({
 }) => {
   const project = process.env.ROCA_TEST_COMPOSE;
   test.skip(!project, "Usa apenas o banco descartável dos testes.");
-  const base = process.env.ROCA_TEST_URL;
+  const base = testURL();
   const reg = await page.request.post(`${base}/api/register`, {
     data: {
       name: "Amanda",
@@ -1035,7 +1061,7 @@ test("o nível 2 sorteia um único presente e preserva o histórico", async ({
     [
       "compose",
       "-p",
-      project,
+      project ?? "",
       "-f",
       "compose.yaml",
       "exec",
@@ -1068,10 +1094,12 @@ test("o nível 2 sorteia um único presente e preserva o histórico", async ({
   expect(history).toHaveLength(2);
   const prize = history[1];
   expect(prize.greenCoins).toBe(7);
-  const { rewardTiers, items } = await (
+  const { rewardTiers, items } = (await (
     await page.request.get(`${base}/api/shop`)
-  ).json();
-  const name = items.find((i) => i.id === prize.item).name;
+  ).json()) as Pick<Catalog, "items" | "rewardTiers">;
+  const item = items.find((i) => i.id === prize.item);
+  assert.ok(item);
+  const name = item.name;
   expect(rewardTiers[prize.tier - 1].items).toContainEqual({
     item: prize.item,
     quantity: prize.quantity,
@@ -1113,7 +1141,7 @@ test("o nível 2 sorteia um único presente e preserva o histórico", async ({
 test("guardar e recolocar peças e remover apenas canteiros vazios", async ({
   page,
 }) => {
-  const base = process.env.ROCA_TEST_URL;
+  const base = testURL();
   await page.request.post(`${base}/api/register`, {
     data: {
       name: "Rosa",
@@ -1165,7 +1193,7 @@ test("guardar e recolocar peças e remover apenas canteiros vazios", async ({
 });
 
 test("ganhos flutuam sem fundo e somem após a colheita", async ({ page }) => {
-  const base = process.env.ROCA_TEST_URL;
+  const base = testURL();
   const reg = await page.request.post(`${base}/api/register`, {
     data: {
       name: "Ana",
@@ -1193,7 +1221,7 @@ test("ganhos flutuam sem fundo e somem após a colheita", async ({ page }) => {
 test("o XP atual corrige o nível sem pagar de novo um prêmio antigo", async ({
   page,
 }) => {
-  const base = process.env.ROCA_TEST_URL;
+  const base = testURL();
   const { user } = await (
     await page.request.post(`${base}/api/register`, {
       data: {
@@ -1228,7 +1256,7 @@ test("o XP atual corrige o nível sem pagar de novo um prêmio antigo", async ({
 test("bordas de expansão só aparecem com nível e notas suficientes", async ({
   page,
 }) => {
-  const base = process.env.ROCA_TEST_URL;
+  const base = testURL();
   const { user } = await (
     await page.request.post(`${base}/api/register`, {
       data: {
@@ -1240,7 +1268,7 @@ test("bordas de expansão só aparecem com nível e notas suficientes", async ({
   ).json();
   const layer = page.locator(".expansion-layer");
   const options = layer.locator("button:visible");
-  const load = async (xp, notes) => {
+  const load = async (xp: number, notes: number) => {
     prepareFarm(user.id, `xp=${xp}, green_coins=${notes}`);
     await page.goto(base);
     await page.reload();

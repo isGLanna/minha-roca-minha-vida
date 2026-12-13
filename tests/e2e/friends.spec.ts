@@ -1,9 +1,9 @@
-import { expect, test } from "./platform.js";
+import { expect, test, testURL } from "./platform.ts";
 
 test("tábua de amigos mantém uma única fileira com acesso ao último avatar", async ({
   page,
 }) => {
-  const base = process.env.ROCA_TEST_URL;
+  const base = testURL();
   const reg = await page.request.post(`${base}/api/register`, {
     data: {
       name: "Dora",
@@ -50,7 +50,13 @@ test("tábua de amigos mantém uma única fileira com acesso ao último avatar",
     );
     expect(
       await cards.evaluateAll(
-        (nodes) => new Set(nodes.map((n) => n.offsetTop)).size,
+        (nodes) =>
+          new Set(
+            nodes.map((n) => {
+              if (!(n instanceof HTMLElement)) throw Error("Elemento ausente.");
+              return n.offsetTop;
+            }),
+          ).size,
       ),
     ).toBe(1);
     if (process.env.ROCA_TABUA)

@@ -42,21 +42,21 @@ Nove agentes de três modelos trabalharam em lotes separados. A integração cen
 
 | Agente | Modelo | Fonte |
 | --- | --- | --- |
-| Horta | GPT-6.3 Astra | [10 produtos](../../client/src/rendering/environment/vegetables.js) |
-| Frutas | GPT-6.3 Astra | [15 produtos](../../client/src/rendering/environment/fruitPlants.js) |
-| Bichos | GPT-6.2 Astra | [5 animais](../../client/src/rendering/characters/animals.js) |
+| Horta | GPT-6.3 Astra | [10 produtos](../../client/src/rendering/environment/vegetables.ts) |
+| Frutas | GPT-6.3 Astra | [15 produtos](../../client/src/rendering/environment/fruitPlants.ts) |
+| Bichos | GPT-6.2 Astra | [5 animais](../../client/src/rendering/characters/animals.ts) |
 | Edifícios | GPT-6.2 Astra | [6 construções](../../client/src/rendering/environment/buildings.ts) |
 | Pomar | GPT-6.2 Sol | [6 árvores, com e sem frutos](../../client/src/rendering/environment/orchard.ts) |
 | Adornos | GPT-6.3 Astra | [7 desenhos de cenário e insumos](../../client/src/rendering/environment/decorations.ts) |
 | Ícones | GPT-6.2 Astra | [8 pictogramas](../../client/src/ui/hud/icons.ts) |
-| Botânica | GPT-6.3 Astra | [6 motivos originais e um lírio acrescentado na revisão](../../client/src/rendering/environment/botany.js) |
-| Sons | GPT-6.2 Sol | [10 efeitos por síntese](../../client/src/audio/sound.js) |
+| Botânica | GPT-6.3 Astra | [6 motivos originais e um lírio acrescentado na revisão](../../client/src/rendering/environment/botany.ts) |
+| Sons | GPT-6.2 Sol | [10 efeitos por síntese](../../client/src/audio/sound.ts) |
 
 ## Produção e reprodução
 
 O áudio é opcional e começa desligado. A integração Web Audio usa um gesto do jogador para iniciar. Limita a sobreposição e associa efeitos de trabalho à confirmação da ação. A palha e a terra usam ruído filtrado, a colheita usa cordas curtas e a passagem de nível inclui fole. As amostras podem variar um pouco entre exportações devido ao ruído.
 
-Em `Terreno Games/apps/frontend/`, com as dependências instaladas e o Chrome disponível, execute `node "../../../Minha Roça, Minha Vida/tools/exporters/export-art.mjs"`. O [exportador](../../tools/exporters/export-art.mjs) usa o Vite local e Chrome sem janela para chamar os módulos do jogo, validar pixels e amplitudes e exportar os arquivos soltos. Os retângulos do anexo são verificados contra o SHA-256 do arquivo fornecido e exportados à parte. Para refazer as capturas e a prancha com Docker, use as variáveis de ambiente `ROCA_PRANCHAS=1`, `ROCA_BROWSER_CHANNEL=chrome` e execute `npm run test:e2e -- art.spec.js`. A galeria usa os caminhos relativos do repositório.
+Em `Terreno Games/apps/frontend/`, com as dependências instaladas e o Chrome disponível, execute `node "../../../Minha Roça, Minha Vida/tools/exporters/export-art.ts"`. O [exportador](../../tools/exporters/export-art.ts) usa o Vite local e Chrome sem janela para chamar os módulos do jogo, validar pixels e amplitudes e exportar os arquivos soltos. Os retângulos do anexo são verificados contra o SHA-256 do arquivo fornecido e exportados à parte. Para refazer as capturas e a prancha com Docker, use as variáveis de ambiente `ROCA_PRANCHAS=1`, `ROCA_BROWSER_CHANNEL=chrome` e execute `npm run test:e2e -- art.spec.ts`. A galeria usa os caminhos relativos do repositório.
 
 ## Retrato da avó
 

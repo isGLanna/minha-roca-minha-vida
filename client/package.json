@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/navigation.unit.mjs ../tests/integration/catalog.test.mjs ../tests/performance/navigation.test.mjs",
-    "test:navigation": "node --test tests/navigation.unit.mjs"
+    "test": "node --test tests/navigation.unit.ts ../tests/integration/catalog.test.ts ../tests/performance/navigation.test.ts",
+    "test:navigation": "node --test tests/navigation.unit.ts"
   }
 }

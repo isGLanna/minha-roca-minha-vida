@@ -1,6 +1,14 @@
+export interface Atlas {
+  source: string;
+  sha256: string;
+  width: number;
+  height: number;
+  frames: { id: string; x: number; y: number; w: number; h: number }[];
+}
+
 import { createHash } from "node:crypto";
 
-export function validateAtlas(atlas, source) {
+export function validateAtlas(atlas: Atlas, source: Uint8Array) {
   if (createHash("sha256").update(source).digest("hex") !== atlas.sha256)
     throw new Error("A captura mudou. Confira as coordenadas.");
 

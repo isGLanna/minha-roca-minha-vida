@@ -19,6 +19,6 @@ A avaliação é documental. Os nomes iguais abaixo correspondem a repositórios
 1. Produzir três casos com a mesma orientação de luz. Usar o mirtilo para verificar leitura, o estábulo para perspectiva e a galinha para animação.
 2. Verificar os três em fundos creme, verde e terra, nos tamanhos reais de HUD, loja e mapa. Registrar cortes, halos, caracteres indevidos e o tempo de correção manual.
 3. Comparar peso transferido e custo por desenho **aprovado**, incluindo tentativas descartadas. Registrar origem, identificador do modelo ou versão do software, arquivo editável e licença aplicável.
-4. Integrar apenas a saída aprovada ao catálogo local. A partida deve continuar funcionando sem depender da disponibilidade do gerador. O [exportador local](../../tools/exporters/export-art.mjs) e a [galeria](../art/galeria.html) permitem repetir a inspeção.
+4. Integrar apenas a saída aprovada ao catálogo local. A partida deve continuar funcionando sem depender da disponibilidade do gerador. O [exportador local](../../tools/exporters/export-art.ts) e a [galeria](../art/galeria.html) permitem repetir a inspeção.
 
 Não foram medidos preço por geração, latência, consumo de GPU ou qualidade dos servidores. A seleção acima classifica a adequação das funções declaradas ao fluxo da roça.
