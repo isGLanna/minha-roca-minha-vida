@@ -3,8 +3,8 @@ package farm
 import (
 	"time"
 
-	"terreno/apps/backend/identifier"
-	"terreno/apps/backend/problem"
+	"terreno/apps/backend/src/identifier"
+	"terreno/apps/backend/src/problem"
 )
 
 func isTree(kind string) bool { return shopByID[kind].Category == "arvores" }

@@ -6,8 +6,8 @@ import (
 	"sort"
 	"time"
 
-	"terreno/apps/backend/identifier"
-	"terreno/apps/backend/problem"
+	"terreno/apps/backend/src/identifier"
+	"terreno/apps/backend/src/problem"
 
 	"terreno/farm/server/game/farming"
 	"terreno/farm/server/game/terrain"

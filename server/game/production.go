@@ -3,7 +3,7 @@ package farm
 import (
 	"time"
 
-	"terreno/apps/backend/problem"
+	"terreno/apps/backend/src/problem"
 
 	"terreno/farm/server/game/production"
 )

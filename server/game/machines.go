@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"terreno/apps/backend/problem"
+	"terreno/apps/backend/src/problem"
 
 	"terreno/farm/server/game/economy"
 	"terreno/farm/server/game/inventory"

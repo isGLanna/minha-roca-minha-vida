@@ -1,6 +1,6 @@
 package terrain
 
-import "terreno/apps/backend/problem"
+import "terreno/apps/backend/src/problem"
 
 const MaxSize = 64
 
