@@ -1,10 +1,10 @@
-import { line, oval, path, shape } from "./shapes.js";
+import { line, oval, path, shape } from "./shapes.ts";
 
 const tinta = "#55341f";
 const verde = "#394123";
 
-function icone(desenhar) {
-  return (c) => {
+function icone(desenhar: (context: CanvasRenderingContext2D) => void) {
+  return (c: CanvasRenderingContext2D) => {
     c.save();
     c.lineJoin = "round";
     c.lineCap = "round";
@@ -13,19 +13,41 @@ function icone(desenhar) {
   };
 }
 
-function forma(c, d, cor, borda = tinta, largura = 3.2) {
+function forma(
+  c: CanvasRenderingContext2D,
+  d: string,
+  cor: string | CanvasGradient,
+  borda = tinta,
+  largura = 3.2,
+) {
   shape(c, d, cor);
   line(c, d, borda, largura);
 }
 
-function fruto(c, x, y, rx, ry, a, cor, borda = tinta, largura = 3.2) {
+function fruto(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  rx: number,
+  ry: number,
+  a: number,
+  cor: string | CanvasGradient,
+  borda = tinta,
+  largura = 3.2,
+) {
   oval(c, x, y, rx, ry, a, cor);
   c.strokeStyle = borda;
   c.lineWidth = largura;
   c.stroke();
 }
 
-function folha(c, x, y, a, escala = 1) {
+function folha(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  a: number,
+  escala = 1,
+) {
   c.save();
   c.translate(x, y);
   c.rotate(a);
@@ -36,7 +58,7 @@ function folha(c, x, y, a, escala = 1) {
   c.restore();
 }
 
-function rama(c, d) {
+function rama(c: CanvasRenderingContext2D, d: string) {
   line(c, d, verde, 6.5);
   line(c, d, "#a1c437", 2.9);
 }
@@ -166,7 +188,14 @@ const abacaxi = icone((c) => {
   line(c, casca, tinta, 3.4);
 });
 
-function baga(c, x, y, a, escala, escura) {
+function baga(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  a: number,
+  escala: number,
+  escura: boolean,
+) {
   const [borda, sombra, cor, luz] = escura
     ? ["#2b1937", "#402059", "#7857ac", "#d8caff"]
     : ["#6a1933", "#b90d40", "#fa3656", "#ffb396"];

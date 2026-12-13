@@ -1,11 +1,14 @@
-import { actionMs } from "../../systems/interaction/interaction.js";
+import { actionMs } from "../../systems/interaction/interaction.ts";
+import type { Cell } from "../../systems/navigation/navigation.ts";
 import { cellPoint } from "../camera/world.ts";
-import { drawCrop } from "../environment/crops.js";
+import { drawCrop } from "../environment/crops.ts";
+import type { FrameCamera } from "./gains.ts";
 
-export function seedCursor(crop) {
+export function seedCursor(crop: string) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 48;
   const ctx = canvas.getContext("2d");
+  if (!ctx) return "crosshair";
   ctx.lineJoin = "round";
   ctx.lineWidth = 2;
   ctx.strokeStyle = "#60330f";
@@ -22,7 +25,11 @@ export function seedCursor(crop) {
   return `url("${canvas.toDataURL()}") 2 2, crosshair`;
 }
 
-export function drawQueue(ctx, orders, scale) {
+export function drawQueue(
+  ctx: CanvasRenderingContext2D,
+  orders: readonly { cell: Cell; key: string }[],
+  scale: number,
+) {
   ctx.save();
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -46,7 +53,7 @@ export function drawQueue(ctx, orders, scale) {
   ctx.restore();
 }
 
-const labels = {
+const labels: Record<string, string> = {
   arador: "Arando em lote",
   colheitadeira: "Colhendo em lote",
   fertilize: "Adubando",
@@ -56,7 +63,7 @@ const labels = {
   clear: "Limpando",
   harvest: "Colhendo",
 };
-export function workMeter(scene) {
+export function workMeter(scene: HTMLElement) {
   const bar = document.createElement("div");
   bar.className = "work-meter";
   bar.setAttribute("role", "progressbar");
@@ -69,7 +76,13 @@ export function workMeter(scene) {
     "height:100%;border-radius:9px;background:linear-gradient(#fffd91,#91e533 60%,#6db919);transform-origin:left";
   bar.append(fill);
   scene.append(bar);
-  return (intent, start, camera, x, y) => {
+  return (
+    intent: string | null | undefined,
+    start: number,
+    camera: FrameCamera,
+    x: number,
+    y: number,
+  ) => {
     bar.hidden = !intent;
     if (!intent) return;
     const elapsed = Math.round(Math.min(actionMs, performance.now() - start));

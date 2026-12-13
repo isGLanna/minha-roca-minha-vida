@@ -1,8 +1,14 @@
-import { avatarPalettes, hairStyle } from "./avatar.js";
+import type { Farm } from "../../entities/model.ts";
+import { avatarPalettes, hairStyle } from "./avatar.ts";
 
 const paths = new Map();
 const outline = "#503d2c";
-function shape(c, d, color, width = 1) {
+function shape(
+  c: CanvasRenderingContext2D,
+  d: string,
+  color: string,
+  width = 1,
+) {
   if (!paths.has(d)) paths.set(d, new Path2D(d));
   const path = paths.get(d);
   c.fillStyle = color;
@@ -13,14 +19,27 @@ function shape(c, d, color, width = 1) {
     c.stroke(path);
   }
 }
-function oval(c, x, y, rx, ry, color) {
+function oval(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  rx: number,
+  ry: number,
+  color: string,
+) {
   c.beginPath();
   c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
   c.fillStyle = color;
   c.fill();
 }
 
-function leg(c, x, swing, lift, back) {
+function leg(
+  c: CanvasRenderingContext2D,
+  x: number,
+  swing: number,
+  lift: number,
+  back: boolean,
+) {
   c.save();
   c.translate(x, -14);
   c.rotate(swing * 0.36);
@@ -33,7 +52,7 @@ function leg(c, x, swing, lift, back) {
   c.restore();
 }
 
-function tool(c, intent) {
+function tool(c: CanvasRenderingContext2D, intent?: string | null) {
   if (intent === "harvest") {
     shape(c, "M0-2L13-3L13 0L0 2Z", "#b37632");
     shape(c, "M10-3Q27-12 20-20Q36-9 14 1L10 1Z", "#a4c7d3");
@@ -45,7 +64,15 @@ function tool(c, intent) {
   }
 }
 
-function arm(c, x, swing, reach, shirt, skin, intent) {
+function arm(
+  c: CanvasRenderingContext2D,
+  x: number,
+  swing: number,
+  reach: number,
+  shirt: string,
+  skin: string,
+  intent?: string | null,
+) {
   c.save();
   c.translate(x, -26);
   c.rotate(0.53 * swing + reach * 1.15);
@@ -63,7 +90,7 @@ function arm(c, x, swing, reach, shirt, skin, intent) {
   c.restore();
 }
 
-function hat(c, kind) {
+function hat(c: CanvasRenderingContext2D, kind: string) {
   if (kind === "palha") {
     shape(
       c,
@@ -90,7 +117,16 @@ function hat(c, kind) {
     for (const x of [-6, 0, 6]) oval(c, x, -49, 1, 1, "#ffebbf");
   }
 }
-function head(c, skin, side, back, profile, kind, face, avatar) {
+function head(
+  c: CanvasRenderingContext2D,
+  skin: string,
+  side: number,
+  back: boolean,
+  profile: boolean | number,
+  kind: string,
+  face: string | undefined,
+  avatar: Partial<Farm["avatar"]> | null | undefined,
+) {
   const [fringe, hair] = hairStyle(avatar);
   const braids = avatar?.sexo === "feminino" && (avatar.cabelo || "1") === "1";
   shape(
@@ -116,7 +152,7 @@ function head(c, skin, side, back, profile, kind, face, avatar) {
       "#ffdb9f40",
       0,
     );
-    const eye = (x, wink = false) => {
+    const eye = (x: number, wink = false) => {
       if (face === "alegre" || (face === "piscada" && wink)) {
         c.save();
         c.translate(x, -38);
@@ -166,16 +202,17 @@ function head(c, skin, side, back, profile, kind, face, avatar) {
 }
 
 export function drawFarmer(
-  c,
-  avatar,
-  direction,
+  c: CanvasRenderingContext2D,
+  avatar: Partial<Farm["avatar"]> | null | undefined,
+  direction: { horizontal: number; depth: number },
   cycle = 0,
-  intent = null,
+  intent: string | null = null,
   t = 0,
 ) {
-  const skin = avatarPalettes.pele[avatar?.pele] ?? avatarPalettes.pele.media;
+  const skin =
+    avatarPalettes.pele[avatar?.pele ?? ""] ?? avatarPalettes.pele.media;
   const shirt =
-    avatarPalettes.roupa[avatar?.roupa] ?? avatarPalettes.roupa.verde;
+    avatarPalettes.roupa[avatar?.roupa ?? ""] ?? avatarPalettes.roupa.verde;
   const side = Math.abs(direction.horizontal),
     back = direction.depth < 0,
     profile = side && direction.depth === 0;

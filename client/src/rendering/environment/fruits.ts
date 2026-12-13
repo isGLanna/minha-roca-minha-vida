@@ -1,12 +1,12 @@
-import { line, oval, shape } from "./shapes.js";
+import { line, oval, shape } from "./shapes.ts";
 
-function leaves(c) {
+function leaves(c: CanvasRenderingContext2D) {
   shape(c, "M48 49Q47 19 8 13Q10 38 48 49Q85 41 93 8Q55 6 48 49Z", "#306335");
   shape(c, "M49 43Q38 12 10 15L47 43M51 43L91 10Q61 7 51 43Z", "#7aba3c");
   line(c, "M49 51Q42 26 55 11", "#6b451e", 5);
 }
 
-function pineapple(c) {
+function pineapple(c: CanvasRenderingContext2D) {
   shape(
     c,
     "M45 48L11 23Q31 21 39 32L25 8Q47 17 49 27L54 7Q63 13 60 27Q75 10 86 12L67 34 87 29 57 50Z",
@@ -43,7 +43,7 @@ function pineapple(c) {
   }
 }
 
-function bramble(c, dark) {
+function bramble(c: CanvasRenderingContext2D, dark: boolean) {
   leaves(c);
   const [base, skin, shine] = dark
     ? ["#301742", "#694391", "#c69cea"]
@@ -75,7 +75,7 @@ function bramble(c, dark) {
   }
 }
 
-function melon(c) {
+function melon(c: CanvasRenderingContext2D) {
   shape(c, "M15 48L5 26 24 29 30 11 54 39Z", "#37763b");
   line(c, "M37 36Q49 8 65 16C76 22 59 31 61 20", "#568139", 4);
   oval(c, 51, 58, 40, 33, -0.2, "#896122");
@@ -90,7 +90,7 @@ function melon(c) {
   oval(c, 33, 42, 10, 4, -0.6, "#fff6aa");
 }
 
-function passionFruit(c) {
+function passionFruit(c: CanvasRenderingContext2D) {
   shape(c, "M46 47L19 16 39 21 48 7 58 23 85 16 68 39Z", "#4a8a38");
   line(c, "M41 32Q57 15 83 19", "#356335", 3);
   oval(c, 39, 55, 29, 33, 0.1, "#b76b0e");
@@ -117,7 +117,7 @@ function passionFruit(c) {
   }
 }
 
-function acerola(c) {
+function acerola(c: CanvasRenderingContext2D) {
   leaves(c);
   line(c, "M52 26Q63 27 74 42M49 29L27 47M50 32L53 60", "#60391a", 4);
   for (const [x, y] of [
@@ -134,7 +134,7 @@ function acerola(c) {
   }
 }
 
-function guava(c) {
+function guava(c: CanvasRenderingContext2D) {
   leaves(c);
   shape(c, "M33 25Q64 8 65 60Q63 88 29 84Q-2 76 17 48Z", "#4a7b36");
   oval(c, 35, 55, 22, 28, 0.4, "#9fc936");
@@ -156,7 +156,7 @@ function guava(c) {
   }
 }
 
-function kiwi(c) {
+function kiwi(c: CanvasRenderingContext2D) {
   leaves(c);
   oval(c, 38, 51, 27, 34, 0.46, "#714023");
   oval(c, 36, 50, 23, 31, 0.46, "#ad682e");
@@ -173,7 +173,7 @@ function kiwi(c) {
   oval(c, 64, 63, 9, 10, 0, "#fff2af");
 }
 
-function lychee(c) {
+function lychee(c: CanvasRenderingContext2D) {
   leaves(c);
   for (const [x, y] of [
     [64, 44],
@@ -202,7 +202,7 @@ function lychee(c) {
   shape(c, "M33 70L48 80 55 74 68 83 83 72Q69 107 39 86Z", "#fa6577");
 }
 
-function starFruit(c) {
+function starFruit(c: CanvasRenderingContext2D) {
   shape(c, "M18 81Q0 30 54 12L78 22Q80 64 42 83Z", "#a6a324");
   shape(c, "M18 76Q5 37 54 14L61 23Q33 34 18 76Z", "#f4da2c");
   shape(c, "M28 76Q28 35 67 18L75 23 44 76Z", "#fff588");
@@ -224,7 +224,10 @@ function starFruit(c) {
   c.restore();
 }
 
-export const fruitArt = {
+export const fruitArt: Record<
+  string,
+  (context: CanvasRenderingContext2D) => void
+> = {
   abacaxi: pineapple,
   framboesa: (c) => bramble(c, false),
   amora: (c) => bramble(c, true),

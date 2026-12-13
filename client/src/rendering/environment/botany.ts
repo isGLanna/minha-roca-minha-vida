@@ -1,9 +1,9 @@
-import { line, oval, shape } from "./shapes.js";
+import { line, oval, shape } from "./shapes.ts";
 
 const tinta = "#55341f";
 
-function icone(desenhar) {
-  return (c) => {
+function icone(desenhar: (context: CanvasRenderingContext2D) => void) {
+  return (c: CanvasRenderingContext2D) => {
     c.save();
     c.lineJoin = "round";
     c.lineCap = "round";
@@ -12,12 +12,17 @@ function icone(desenhar) {
   };
 }
 
-function forma(c, d, cor, largura = 3.2) {
+function forma(
+  c: CanvasRenderingContext2D,
+  d: string,
+  cor: string,
+  largura = 3.2,
+) {
   shape(c, d, cor);
   line(c, d, tinta, largura);
 }
 
-function vagem(c, angulo, escala) {
+function vagem(c: CanvasRenderingContext2D, angulo: number, escala: number) {
   c.save();
   c.translate(75, 23);
   c.rotate(angulo);
@@ -67,7 +72,15 @@ const soja = icone((c) => {
   line(c, "M68 25L73 26", "#d7f965", 2.6);
 });
 
-function pimentao(c, x, y, angulo, cor, sombra, luz) {
+function pimentao(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  angulo: number,
+  cor: string,
+  sombra: string,
+  luz: string,
+) {
   c.save();
   c.translate(x, y);
   c.rotate(angulo);
@@ -194,7 +207,14 @@ const protea = icone((c) => {
   line(c, "M45 59L49 49M20 50L25 54", "#ffe2d1", 3.6);
 });
 
-function bractea(c, x, y, angulo, escala, cor) {
+function bractea(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  angulo: number,
+  escala: number,
+  cor: string,
+) {
   c.save();
   c.translate(x, y);
   c.rotate(angulo);

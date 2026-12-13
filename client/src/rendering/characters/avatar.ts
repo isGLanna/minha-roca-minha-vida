@@ -1,5 +1,9 @@
+import type { Farm } from "../../entities/model.ts";
 // Retrato original em camadas. A área lógica é de 96 × 96 unidades.
-export const avatarPalettes = {
+export const avatarPalettes: Record<
+  "pele" | "roupa",
+  Record<string, string>
+> = {
   pele: {
     porcelana: "#ffdfc7",
     clara: "#dba37a",
@@ -18,13 +22,16 @@ export const avatarPalettes = {
 };
 const tinta = "#453729";
 
-function corHex(valor, reserva) {
+function corHex(valor: string | undefined, reserva: string) {
   return typeof valor === "string" && /^#[\da-f]{6}$/i.test(valor)
     ? valor
     : reserva;
 }
 
-const haircuts = {
+const haircuts: Record<
+  NonNullable<Farm["avatar"]["sexo"]>,
+  [string, string][]
+> = {
   masculino: [
     [
       "M25 46 Q21 42 23 34 Q19 31 23 26 Q20 20 27 20 Q27 13 34 15 Q38 8 45 13 Q51 8 57 13 Q63 9 67 16 Q76 15 75 23 Q81 29 75 35 Q76 43 70 46 L67 35 Q62 32 61 28 Q54 31 49 26 Q41 32 38 28 Q33 35 29 33 L29 44 Z",
@@ -62,22 +69,26 @@ const haircuts = {
     ],
   ],
 };
-export function hairStyle(avatar) {
+export function hairStyle(avatar: Partial<Farm["avatar"]> | null | undefined) {
   const styles =
     avatar?.sexo === "feminino" ? haircuts.feminino : haircuts.masculino;
   return styles[Number(avatar?.cabelo) - 1] ?? styles[0];
 }
 
-export function drawAvatar(canvas, options = {}) {
-  const ctx = canvas.getContext("2d");
-  if (!ctx || !canvas.width || !canvas.height) return;
+export function drawAvatar(
+  canvas: HTMLCanvasElement,
+  options: Partial<Farm["avatar"]> = {},
+) {
+  const context = canvas.getContext("2d");
+  if (!context || !canvas.width || !canvas.height) return;
+  const ctx: CanvasRenderingContext2D = context;
 
   const pele = corHex(
-    avatarPalettes.pele[options.pele] ?? options.pele,
+    avatarPalettes.pele[options.pele ?? ""] ?? options.pele,
     avatarPalettes.pele.media,
   );
   const roupa = corHex(
-    avatarPalettes.roupa[options.roupa] ?? options.roupa,
+    avatarPalettes.roupa[options.roupa ?? ""] ?? options.roupa,
     avatarPalettes.roupa.verde,
   );
   const female = options.sexo === "feminino";
@@ -95,7 +106,12 @@ export function drawAvatar(canvas, options = {}) {
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
 
-  function forma(tracado, preenchimento, contorno = tinta, espessura = 1.8) {
+  function forma(
+    tracado: string,
+    preenchimento: string | null,
+    contorno: string | null = tinta,
+    espessura = 1.8,
+  ) {
     const forma = new Path2D(tracado);
     if (preenchimento) {
       ctx.fillStyle = preenchimento;
@@ -122,7 +138,7 @@ export function drawAvatar(canvas, options = {}) {
     );
     forma(...hairStyle(options));
     const face = options.rosto ?? "sorriso";
-    const ink = ["preta", "cafe", "escura"].includes(options.pele)
+    const ink = ["preta", "cafe", "escura"].includes(options.pele ?? "")
       ? "#ffe5bd"
       : "#392021";
     forma("M31 42 Q36 39 41 41 M54 41 Q59 39 64 42", null, ink, 1.8);
@@ -171,7 +187,7 @@ export function drawAvatar(canvas, options = {}) {
     forma("M31 86 L31.1 86 M64 85 L64.1 85", null, "#5b4933", 2.4);
   }
 
-  if (female && !["2", "4"].includes(options.cabelo)) {
+  if (female && !["2", "4"].includes(options.cabelo ?? "")) {
     forma(
       "M24 32Q16 39 20 56Q21 62 14 67Q22 78 40 73L61 73Q73 77 83 66Q76 65 76 46Q78 28 66 22Z",
       hairStyle(options)[1],

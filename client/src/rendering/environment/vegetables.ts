@@ -1,11 +1,11 @@
-import { line, oval, shape } from "./shapes.js";
+import { line, oval, shape } from "./shapes.ts";
 
 const tinta = "#55341f";
 const verde = "#394123";
 
 // As ilustrações partilham a área de 100 × 100 do catálogo.
-function icone(desenhar) {
-  return (ctx) => {
+function icone(desenhar: (context: CanvasRenderingContext2D) => void) {
+  return (ctx: CanvasRenderingContext2D) => {
     ctx.save();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
@@ -14,7 +14,13 @@ function icone(desenhar) {
   };
 }
 
-function forma(c, d, cor, borda = tinta, largura = 3.2) {
+function forma(
+  c: CanvasRenderingContext2D,
+  d: string,
+  cor: string,
+  borda = tinta,
+  largura = 3.2,
+) {
   shape(c, d, cor);
   line(c, d, borda, largura);
 }
@@ -77,7 +83,13 @@ const cenoura = icone((c) => {
   line(c, raiz, tinta, 3.4);
 });
 
-function graoFeijao(c, x, y, angulo, escala) {
+function graoFeijao(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  angulo: number,
+  escala: number,
+) {
   c.save();
   c.translate(x, y);
   c.rotate(angulo);
@@ -185,7 +197,12 @@ const amendoim = icone((c) => {
   line(c, "M59 78Q69 71 75 73", "#ffb077", 3.5);
 });
 
-function graoArroz(c, x, y, angulo) {
+function graoArroz(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  angulo: number,
+) {
   c.save();
   c.translate(x, y);
   c.rotate(angulo);
@@ -339,7 +356,7 @@ const melancia = icone((c) => {
   }
 });
 
-function flowerStem(c) {
+function flowerStem(c: CanvasRenderingContext2D) {
   line(c, "M49 91Q56 71 49 38", "#264923", 8);
   line(c, "M49 89Q54 72 49 38", "#91cc30", 4);
   shape(

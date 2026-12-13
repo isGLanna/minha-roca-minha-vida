@@ -1,6 +1,12 @@
-import { line, oval, shape } from "./shapes.js";
+import { line, oval, shape } from "./shapes.ts";
 
-function tire(ctx, x, y, r, hub) {
+function tire(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  hub: string,
+) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(r / 28, r / 28);
@@ -22,7 +28,7 @@ function tire(ctx, x, y, r, hub) {
   ctx.restore();
 }
 
-function cab(ctx, roof, shade) {
+function cab(ctx: CanvasRenderingContext2D, roof: string, shade: string) {
   shape(ctx, "M34 74L40 27 86 22 98 61 76 77Z", "#273841");
   shape(ctx, "M41 59L45 31 62 34 63 63Z", "#66cbd8");
   shape(ctx, "M68 35L84 30 92 58 70 64Z", "#459dbd");
@@ -35,7 +41,7 @@ function cab(ctx, roof, shade) {
   line(ctx, "M46 48L50 44M53 41L56 38", "#efffff", 2);
 }
 
-function plough(ctx) {
+function plough(ctx: CanvasRenderingContext2D) {
   tire(ctx, 72, 83, 23, "#e3841e");
   tire(ctx, 134, 92, 17, "#e3841e");
   shape(ctx, "M38 83L5 95 4 103 48 94Z", "#543020");
@@ -70,7 +76,7 @@ function plough(ctx) {
   tire(ctx, 103, 105, 18, "#f48425");
 }
 
-function combine(ctx) {
+function combine(ctx: CanvasRenderingContext2D) {
   tire(ctx, 98, 85, 21, "#febc29");
   shape(ctx, "M9 42L68 31 80 62 71 84 22 89 8 68Z", "#a35620");
   shape(ctx, "M9 42L67 33 47 74 14 68Z", "#f5ab17");
@@ -116,7 +122,14 @@ function combine(ctx) {
 }
 
 // O ponto (x, y) fica sob a máquina. O sinal de facing escolhe o lado da frente.
-export function drawMachine(ctx, id, x = 0, y = 0, size = 144, facing = 1) {
+export function drawMachine(
+  ctx: CanvasRenderingContext2D,
+  id: string,
+  x = 0,
+  y = 0,
+  size = 144,
+  facing = 1,
+) {
   if (!Object.hasOwn(machines, id)) return;
   ctx.save();
   ctx.translate(x, y);
@@ -128,15 +141,15 @@ export function drawMachine(ctx, id, x = 0, y = 0, size = 144, facing = 1) {
   ctx.restore();
 }
 
-export function renderMachine(canvas, id) {
+export function renderMachine(canvas: HTMLCanvasElement, id: string) {
   canvas.dataset.sprite = id;
   canvas.width = canvas.height = 144;
   const ctx = canvas.getContext("2d");
-  drawMachine(ctx, id, 72, 120, 135);
+  if (ctx) drawMachine(ctx, id, 72, 120, 135);
 }
 
 // Veículos pequenos usam banco aberto e volante em vez de cabine fechada.
-function seat(c, x, y) {
+function seat(c: CanvasRenderingContext2D, x: number, y: number) {
   c.save();
   c.translate(x, y);
   shape(c, "M0 0L13 1L15 20L28 23L26 30L4 27Z", "#302936");
@@ -147,7 +160,7 @@ function seat(c, x, y) {
   c.restore();
 }
 
-function compactPlough(c) {
+function compactPlough(c: CanvasRenderingContext2D) {
   tire(c, 85, 80, 20, "#fca847");
   tire(c, 137, 90, 14, "#fca847");
   // Grade de discos de aço na traseira.
@@ -187,7 +200,7 @@ function compactPlough(c) {
   tire(c, 118, 105, 16, "#fda427");
 }
 
-function compactCombine(c) {
+function compactCombine(c: CanvasRenderingContext2D) {
   // Esteiras baixas, depósito aberto e dentes de corte em leque.
   shape(c, "M6 44L27 32L71 37L65 83L30 99L12 76Z", "#164733");
   shape(c, "M9 47L45 51L43 80L15 73Z", "#65bd26");
@@ -231,7 +244,7 @@ function compactCombine(c) {
   line(c, "M78 88L137 59", "#9bde37", 3);
 }
 
-function leaf(c, x, y) {
+function leaf(c: CanvasRenderingContext2D, x: number, y: number) {
   c.save();
   c.translate(x, y);
   shape(c, "M0 7Q-14 8-14-5Q-5-6 0 1Q3-9 14-10Q15 2 3 6V12H-1Z", "#0b633b");
@@ -239,7 +252,7 @@ function leaf(c, x, y) {
   c.restore();
 }
 
-function spreader(c) {
+function spreader(c: CanvasRenderingContext2D) {
   // Distribuidor de adubo granulado, com funil e disco centrífugo.
   tire(c, 129, 86, 18, "#a56ce5");
   seat(c, 75, 38);
@@ -278,7 +291,7 @@ function spreader(c) {
   }
 }
 
-function sprayer(c) {
+function sprayer(c: CanvasRenderingContext2D) {
   // Pulverizador de tanque horizontal, barras laterais e três eixos.
   tire(c, 138, 86, 16, "#72c231");
   line(c, "M105 57L156 36V51", "#224640", 6);
@@ -315,7 +328,7 @@ function sprayer(c) {
       oval(c, x + (j - 1) * 3, y + 6 + (j % 2) * 4, 1.8, 3, 0, "#70f7ff");
   }
 }
-const machines = {
+const machines: Record<string, (ctx: CanvasRenderingContext2D) => void> = {
   arador: plough,
   colheitadeira: combine,
   fertilizador: sprayer,
@@ -323,18 +336,19 @@ const machines = {
   "colheitadeira-4": compactCombine,
   "fertilizador-4": spreader,
 };
-const pointers = new Map();
-export function machineCursor(id) {
+const pointers = new Map<string, string>();
+export function machineCursor(id: string) {
   if (!Object.hasOwn(machines, id)) return "default";
   if (!pointers.has(id)) {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 48;
     const ctx = canvas.getContext("2d");
+    if (!ctx) return "crosshair";
     drawMachine(ctx, id, 27, 46, 41);
     const pointer = "M2 2L5 26 11 19 17 29 22 26 16 16 26 14Z";
     shape(ctx, pointer, "white");
     line(ctx, pointer, "#54311b", 2);
     pointers.set(id, `url("${canvas.toDataURL()}") 2 2, crosshair`);
   }
-  return pointers.get(id);
+  return pointers.get(id) ?? "crosshair";
 }

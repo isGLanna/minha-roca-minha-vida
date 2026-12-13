@@ -1,13 +1,18 @@
-import { line, oval, shape } from "../environment/shapes.js";
+import { line, oval, shape } from "../environment/shapes.ts";
 
 const tinta = "#55341f";
 
-function recorte(ctx, d, cor, largura = 2.8) {
+function recorte(
+  ctx: CanvasRenderingContext2D,
+  d: string,
+  cor: string,
+  largura = 2.8,
+) {
   shape(ctx, d, cor);
   line(ctx, d, tinta, largura);
 }
 
-function olho(ctx, x, y, raio = 2.7) {
+function olho(ctx: CanvasRenderingContext2D, x: number, y: number, raio = 2.7) {
   oval(ctx, x, y, raio, raio * 1.23, 0.03, "#392a22");
   oval(
     ctx,
@@ -20,8 +25,8 @@ function olho(ctx, x, y, raio = 2.7) {
   );
 }
 
-function desenhar(pintar) {
-  return (ctx) => {
+function desenhar(pintar: (context: CanvasRenderingContext2D) => void) {
+  return (ctx: CanvasRenderingContext2D) => {
     ctx.save();
     ctx.lineJoin = "round";
     ctx.lineCap = "round";

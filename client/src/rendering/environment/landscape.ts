@@ -1,5 +1,5 @@
-import { season } from "../../engine/seasons.js";
-import { line, oval, shape } from "./shapes.js";
+import { season } from "../../engine/seasons.ts";
+import { line, oval, shape } from "./shapes.ts";
 
 type Context = CanvasRenderingContext2D;
 const gelo = "#75a2c4";

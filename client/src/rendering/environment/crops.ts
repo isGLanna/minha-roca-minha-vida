@@ -1,10 +1,10 @@
-import { fruitPlants } from "./fruitPlants.js";
-import { fruitArt } from "./fruits.js";
-import { line, oval, shape } from "./shapes.js";
-import { vegetables } from "./vegetables.js";
+import { fruitPlants } from "./fruitPlants.ts";
+import { fruitArt } from "./fruits.ts";
+import { line, oval, shape } from "./shapes.ts";
+import { vegetables } from "./vegetables.ts";
 
 // Ilustrações em coordenadas locais, usadas na sementeira e nos canteiros.
-function corn(ctx) {
+function corn(ctx: CanvasRenderingContext2D) {
   shape(ctx, "M48 83Q45 46 51 10Q57 48 53 85Z", "#4a6830");
   shape(ctx, "M51 67Q32 38 7 42Q29 45 44 74Z", "#61823a");
   shape(ctx, "M50 55Q24 32 26 17Q38 24 53 49Z", "#8d9b43");
@@ -35,7 +35,7 @@ function corn(ctx) {
   );
   shape(ctx, "M48 76Q39 57 36 48Q47 61 50 72Z", "#a4b45c");
 }
-function bean(ctx) {
+function bean(ctx: CanvasRenderingContext2D) {
   shape(
     ctx,
     "M43 87Q54 51 48 24Q45 12 58 12Q64 14 59 18Q62 13 56 15Q51 19 53 25Q60 51 48 87Z",
@@ -61,7 +61,7 @@ function bean(ctx) {
   oval(ctx, 48, 22, 4, 2, -0.65, "#d5a2b2");
   oval(ctx, 53, 22, 4, 2, 0.7, "#e8c9d3");
 }
-function pumpkin(ctx) {
+function pumpkin(ctx: CanvasRenderingContext2D) {
   shape(
     ctx,
     "M17 63Q3 49 9 37Q23 34 32 45L35 34Q52 31 54 50L30 63Z",
@@ -80,12 +80,12 @@ function pumpkin(ctx) {
     [64, 16, "#c76e2d"],
     [46, 13, "#e28b37"],
     [56, 11, "#ed9b43"],
-  ])
+  ] as const)
     oval(ctx, x, 67, rx, 16, 0, c);
   shape(ctx, "M48 52Q48 43 54 39L59 42Q53 47 54 53Z", "#635932");
   oval(ctx, 34, 65, 2, 6, 0.25, "#ecac56");
 }
-function giantPumpkin(ctx) {
+function giantPumpkin(ctx: CanvasRenderingContext2D) {
   shape(
     ctx,
     "M45 35Q19 39 9 18L22 19 25 7Q40 11 45 35M52 34Q65 8 91 18L85 24 95 30 64 45Z",
@@ -101,7 +101,7 @@ function giantPumpkin(ctx) {
     [35, 56, 18, 31, 0.12, "#ff8e12"],
     [65, 56, 18, 31, -0.12, "#f37213"],
     [50, 59, 17, 33, 0, "#ffab16"],
-  ]) {
+  ] as const) {
     oval(ctx, x, y, rx, ry, angle, "#b54011");
     oval(ctx, x - 1, y - 2, rx - 1.5, ry - 2, angle, shade);
   }
@@ -115,7 +115,7 @@ function giantPumpkin(ctx) {
   line(ctx, "M54 28Q75 11 83 24C93 37 69 32 78 24", "#5f812c", 3);
 }
 
-function watermelon(ctx) {
+function watermelon(ctx: CanvasRenderingContext2D) {
   shape(
     ctx,
     "M9 71Q29 50 47 67Q27 56 30 38Q44 42 51 59Q48 45 62 35Q70 45 59 62Z",
@@ -132,7 +132,7 @@ function watermelon(ctx) {
     shape(ctx, `${d}q5-12-2-20Z`, "#4e8150");
   oval(ctx, 40, 56, 6, 2, -0.45, "#a4c475");
 }
-function peanut(ctx) {
+function peanut(ctx: CanvasRenderingContext2D) {
   shape(
     ctx,
     "M48 76Q50 52 35 40Q51 48 53 67Q50 43 66 24Q55 51 55 74Z",
@@ -173,7 +173,7 @@ function peanut(ctx) {
     ctx.restore();
   }
 }
-function carrot(ctx) {
+function carrot(ctx: CanvasRenderingContext2D) {
   shape(
     ctx,
     "M46 45Q34 31 31 14L36 18L36 7Q45 19 48 39Q46 23 52 11L55 15L62 3Q64 20 53 40Q66 27 77 26L73 32L82 30Q76 41 54 48Z",
@@ -200,7 +200,7 @@ function carrot(ctx) {
     "#bd702f",
   );
 }
-function spinach(ctx) {
+function spinach(ctx: CanvasRenderingContext2D) {
   for (const [x, y, a, s] of [
     [47, 79, -0.87, 0.83],
     [53, 81, 0.85, 0.88],
@@ -226,7 +226,7 @@ function spinach(ctx) {
     ctx.restore();
   }
 }
-function strawberry(ctx) {
+function strawberry(ctx: CanvasRenderingContext2D) {
   shape(
     ctx,
     "M44 79Q37 60 45 39Q47 26 35 19Q51 20 50 41Q61 26 71 31Q57 32 54 48L50 81Z",
@@ -265,7 +265,7 @@ function strawberry(ctx) {
     ctx.restore();
   }
 }
-function rice(ctx) {
+function rice(ctx: CanvasRenderingContext2D) {
   shape(
     ctx,
     "M45 84Q36 59 19 48Q43 56 48 77Q47 48 39 29Q53 44 52 75Q66 48 80 46Q63 62 55 86Z",
@@ -297,7 +297,7 @@ function rice(ctx) {
     ctx.restore();
   }
 }
-function berries(ctx, grape) {
+function berries(ctx: CanvasRenderingContext2D, grape: boolean) {
   shape(ctx, "M50 51Q43 38 50 8L56 10Q48 25 55 51Z", "#6a4225");
   shape(
     ctx,
@@ -346,7 +346,7 @@ function berries(ctx, grape) {
     oval(ctx, x - r * 0.36, y - r * 0.5, r * 0.32, r * 0.18, -0.5, "#fff8");
   }
 }
-function dragonFruit(ctx) {
+function dragonFruit(ctx: CanvasRenderingContext2D) {
   shape(
     ctx,
     "M49 43Q28 26 32 7L51 23 65 6 66 33 84 22Q80 40 64 46Z",
@@ -371,7 +371,7 @@ function dragonFruit(ctx) {
   }
 }
 
-const illustrations = {
+const illustrations: Record<string, (ctx: CanvasRenderingContext2D) => void> = {
   mutante: fruitPlants.mutante,
   girassol: vegetables.girassol,
   "copo-de-leite": vegetables["copo-de-leite"],
@@ -391,7 +391,14 @@ const illustrations = {
   morango: strawberry,
   arroz: rice,
 };
-export function drawCrop(ctx, key, x, y, size, phase = "ready") {
+export function drawCrop(
+  ctx: CanvasRenderingContext2D,
+  key: string,
+  x: number,
+  y: number,
+  size: number,
+  phase = "ready",
+) {
   ctx.save();
   ctx.translate(x - size / 2, y - size);
   ctx.scale(size / 100, size / 100);
@@ -425,13 +432,18 @@ export function drawCrop(ctx, key, x, y, size, phase = "ready") {
 }
 
 // O produto da banca e o pé no canteiro têm silhuetas diferentes.
-const products = { ...vegetables, ...fruitPlants };
-const mature = new Map();
-function ripePlant(key) {
-  if (mature.has(key)) return mature.get(key);
+const products: Record<string, (ctx: CanvasRenderingContext2D) => void> = {
+  ...vegetables,
+  ...fruitPlants,
+};
+const mature = new Map<string, HTMLCanvasElement>();
+function ripePlant(key: string) {
+  const cached = mature.get(key);
+  if (cached) return cached;
   const sprite = document.createElement("canvas");
   sprite.width = sprite.height = 180;
   const c = sprite.getContext("2d");
+  if (!c) return sprite;
   c.scale(1.8, 1.8);
   // Ao amadurecer, a planta conserva folhas e caule. A tinta delimita
   // cada silhueta contra os sulcos, uma única vez por espécie.
@@ -440,6 +452,7 @@ function ripePlant(key) {
   const ink = document.createElement("canvas");
   ink.width = ink.height = 180;
   const g = ink.getContext("2d");
+  if (!g) return sprite;
   for (let a = 0; a < 2 * Math.PI; a += Math.PI / 4)
     g.drawImage(sprite, 4 * Math.cos(a), 4 * Math.sin(a));
   g.globalCompositeOperation = "source-in";
@@ -453,7 +466,11 @@ function ripePlant(key) {
   return sprite;
 }
 
-function growingPlant(ctx, key, phase) {
+function growingPlant(
+  ctx: CanvasRenderingContext2D,
+  key: string,
+  phase: string,
+) {
   if (phase === "growing1") {
     const sprout =
       "M50 85Q47 66 31 53Q50 48 54 72Q63 49 81 49Q76 70 54 77L54 85Z";
@@ -516,9 +533,10 @@ function growingPlant(ctx, key, phase) {
     oval(ctx, 47, 27, 5, 5, 0, "#de8d1d");
   }
 }
-export function renderSeed(canvas, key) {
+export function renderSeed(canvas: HTMLCanvasElement, key: string) {
   canvas.width = canvas.height = 144;
   const c = canvas.getContext("2d");
+  if (!c) return;
   c.scale(1.44, 1.44);
   if (Object.hasOwn(products, key)) products[key](c);
   canvas.dataset.sprite = key;

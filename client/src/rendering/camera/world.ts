@@ -1,10 +1,10 @@
-import { season } from "../../engine/seasons.js";
-import { animalArt } from "../characters/animals.js";
+import { season } from "../../engine/seasons.ts";
+import { animalArt } from "../characters/animals.ts";
 import { buildings } from "../environment/buildings.ts";
 import { drawCreek, drawCurrent } from "../environment/creek.ts";
 import { decorations } from "../environment/decorations.ts";
 import { drawDetails, drawStones } from "../environment/landscape.ts";
-import { renderMachine } from "../environment/machines.js";
+import { renderMachine } from "../environment/machines.ts";
 import { orchard } from "../environment/orchard.ts";
 
 type Context = CanvasRenderingContext2D;

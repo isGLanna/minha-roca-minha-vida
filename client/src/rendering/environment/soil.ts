@@ -1,4 +1,5 @@
-import { season } from "../../engine/seasons.js";
+import { season } from "../../engine/seasons.ts";
+import type { Farm } from "../../entities/model.ts";
 
 const earth = new Path2D("M-74 0L0-31L74 0L0 31Z");
 const cracks = new Path2D(
@@ -7,7 +8,7 @@ const cracks = new Path2D(
 
 const bank = new Path2D("M-74 0L0 31L74 0L73 5L0 37L-73 5Z");
 const right = new Path2D("M0 31L74 0L73 5L0 37Z");
-function base(ctx) {
+function base(ctx: CanvasRenderingContext2D) {
   ctx.fillStyle = "#864322";
   ctx.fill(bank);
   ctx.fillStyle = "#693717";
@@ -21,7 +22,7 @@ function base(ctx) {
   ctx.stroke(earth);
 }
 
-function drySoil(ctx) {
+function drySoil(ctx: CanvasRenderingContext2D) {
   ctx.fillStyle = "#edbc7cdb";
   ctx.fill(earth);
   ctx.save();
@@ -38,7 +39,7 @@ function drySoil(ctx) {
   ctx.restore();
 }
 
-function furrows(ctx, rich) {
+function furrows(ctx: CanvasRenderingContext2D, rich: boolean) {
   ctx.fillStyle = rich ? "#724024" : "#b66430";
   ctx.fill(earth);
   ctx.save();
@@ -50,7 +51,7 @@ function furrows(ctx, rich) {
     for (const [dy, tint, weight] of [
       [0, rich ? "#4b2717" : "#8f421e", 5],
       [2, rich ? "#9a5f2e" : "#e39951", 2.4],
-    ]) {
+    ] as const) {
       ctx.strokeStyle = tint;
       ctx.lineWidth = weight;
       ctx.beginPath();
@@ -81,7 +82,7 @@ const frost = new Path2D(
 const woodLeaf = new Path2D("M-8 1L-5-3L-2-2L0-5L1-2L8-1Q3 5-8 1Z");
 const petal = new Path2D("M-4 0Q-1-5 4-2Q3 3-4 0Z");
 
-function soilEdge(ctx, id) {
+function soilEdge(ctx: CanvasRenderingContext2D, id: number) {
   const weather = season();
   if (weather === "summer") return;
   ctx.save();
@@ -107,7 +108,11 @@ function soilEdge(ctx, id) {
   ctx.restore();
 }
 
-export function drawSoil(ctx, plot, highlighted) {
+export function drawSoil(
+  ctx: CanvasRenderingContext2D,
+  plot: Pick<Farm["plots"][number], "id" | "needsTilling" | "fertilized">,
+  highlighted: boolean,
+) {
   base(ctx);
   if (plot.needsTilling) drySoil(ctx);
   else furrows(ctx, plot.fertilized);
@@ -126,7 +131,7 @@ export function drawSoil(ctx, plot, highlighted) {
 }
 
 // Um cursor por ação, com coordenadas da ponta em pixels da imagem.
-function cursor(body, x, y, fallback = "pointer") {
+function cursor(body: string, x: number, y: number, fallback = "pointer") {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
   <g stroke="#412716" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${body}</g></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${x} ${y}, ${fallback}`;
@@ -142,7 +147,7 @@ const sprout = `
   <path fill="#94e736" d="M16 22Q13 7 31 3Q33 17 16 22ZM15 21Q3 20 2 8Q14 7 15 21Z"/>
   <path d="M15 29Q14 19 23 11M15 22L9 15" fill="none" stroke="#42671b"/>`;
 
-const cursors = {
+const cursors: Record<string, string> = {
   harvest: cursor(
     `
     <path fill="#e58724" d="M15 18L19 14L34 29Q35 35 29 34Z"/>
@@ -210,6 +215,6 @@ const cursors = {
   ),
 };
 
-export function cursorFor(action) {
+export function cursorFor(action: string) {
   return Object.hasOwn(cursors, action) ? cursors[action] : "default";
 }
