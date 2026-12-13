@@ -1,9 +1,16 @@
+import type { Cell, Farm } from "../../entities/model.ts";
+import type { Camera } from "../camera/world.ts";
+export type Gain = { cell: Cell; xp: number; gold?: number };
+
 import { currencyIcon } from "../../ui/hud/currency.ts";
 import { cellPoint } from "../camera/world.ts";
 
 // Usa os saldos confirmados pelo servidor, inclusive em coletas de amigos.
 // Uma passada da máquina gera só um par de valores no centro dos lotes.
-export function harvestGain(before, after) {
+export function harvestGain(
+  before: Farm | null | undefined,
+  after: Farm | null | undefined,
+): Gain | undefined {
   if (!before || !after || after.version !== before.version + 1) return;
   const xp = after.xp - before.xp;
   const gold = after.coins - before.coins;
@@ -27,16 +34,20 @@ export function harvestGain(before, after) {
   if (cell) return { cell, xp, gold };
 }
 
-export function floatingGains(scene) {
-  const active = new Map();
-  function position(camera) {
+export function floatingGains(scene: HTMLElement) {
+  const active = new Map<HTMLElement, ReturnType<typeof cellPoint>>();
+  function position(camera: Camera | null) {
     if (!camera) return;
     for (const [node, [x, y]] of active) {
       node.style.left = `${camera.x + x * camera.scale}px`;
       node.style.top = `${camera.y + y * camera.scale}px`;
     }
   }
-  function show({ cell, xp, gold }, camera, motion) {
+  function show(
+    { cell, xp, gold }: Gain,
+    camera: Camera | null,
+    motion: boolean,
+  ) {
     const node = document.createElement("div");
     node.className = "harvest-gain";
     node.setAttribute("role", "status");

@@ -1,16 +1,18 @@
+import type { Bounds, Camera } from "../camera/world.ts";
 import { drawWaterMotion, waterRect } from "../camera/world.ts";
+import { context2D } from "../canvas.ts";
 
 // Um recorte transparente mantém as ondulações independentes do mapa e dos sprites.
-export function waterLayer(scene, signal) {
+export function waterLayer(scene: HTMLElement, signal: AbortSignal) {
   const layer = document.createElement("canvas");
   layer.setAttribute("aria-hidden", "true");
   layer.className = "river-motion";
   layer.style.cssText = "position:absolute;pointer-events:none";
-  scene.querySelector(".soil-canvas").after(layer);
-  const ctx = layer.getContext("2d");
-  let timer,
-    area,
-    view,
+  scene.querySelector(".soil-canvas")?.after(layer);
+  const ctx = context2D(layer);
+  let timer: ReturnType<typeof setTimeout> | undefined,
+    area: ReturnType<typeof waterRect>,
+    view: Parameters<typeof waterRect>,
     enabled = false;
   function stop() {
     clearTimeout(timer);
@@ -41,7 +43,13 @@ export function waterLayer(scene, signal) {
     },
     { once: true },
   );
-  return (camera, width, height, bounds, motion) => {
+  return (
+    camera: Camera,
+    width: number,
+    height: number,
+    bounds: Bounds,
+    motion: boolean,
+  ) => {
     enabled = motion;
     view = [camera, width, height, bounds];
     area = motion ? waterRect(...view) : null;

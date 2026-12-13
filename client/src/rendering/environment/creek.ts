@@ -1,4 +1,4 @@
-import { season } from "../../engine/seasons.js";
+import { season } from "../../engine/seasons.ts";
 
 // Coordenadas projetadas relativas ao poço da cachoeira.
 type Context = CanvasRenderingContext2D;

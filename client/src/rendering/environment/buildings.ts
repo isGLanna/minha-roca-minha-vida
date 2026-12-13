@@ -1,6 +1,6 @@
-import { season } from "../../engine/seasons.js";
+import { season } from "../../engine/seasons.ts";
 import { roofCover, snowPile } from "./landscape.ts";
-import { line, oval, shape } from "./shapes.js";
+import { line, oval, shape } from "./shapes.ts";
 
 type Context = CanvasRenderingContext2D;
 type Drawing = (c: Context) => void;

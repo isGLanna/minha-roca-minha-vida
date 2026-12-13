@@ -1,43 +1,28 @@
-import { season } from "../../engine/seasons.js";
-import { animalArt } from "../characters/animals.js";
+import { season } from "../../engine/seasons.ts";
+import type { Bounds, Cell, WorldObject } from "../../entities/model.ts";
+import { animalArt } from "../characters/animals.ts";
 import { buildings } from "../environment/buildings.ts";
 import { drawCreek, drawCurrent } from "../environment/creek.ts";
 import { decorations } from "../environment/decorations.ts";
 import { drawDetails, drawStones } from "../environment/landscape.ts";
-import { renderMachine } from "../environment/machines.js";
+import { renderMachine } from "../environment/machines.ts";
 import { orchard } from "../environment/orchard.ts";
 
 type Context = CanvasRenderingContext2D;
 type Point = readonly [number, number];
-export type Bounds = {
-  minCol: number;
-  maxCol: number;
-  minRow: number;
-  maxRow: number;
-};
-export type WorldObject = {
-  id: string;
-  kind: string;
-  col: number;
-  row: number;
-  slot?: number;
-  quantity: number;
-  blocking: boolean;
-};
+
+export type { Bounds, WorldObject };
+
 const tile = { x: 77, y: 32 };
-export const initialBounds: Bounds = {
-  minCol: -2,
-  maxCol: 5,
-  minRow: -2,
-  maxRow: 5,
-};
+
+export { initialBounds } from "../../entities/model.ts";
 export function project(col: number, row: number): Point {
   return [(col - row) * tile.x, (col + row) * tile.y];
 }
 
-type Position = { col: number; row: number; slot?: number; kind?: string };
+type Position = Cell & { kind?: string };
 
-export function isTree(obj?: { kind?: string }) {
+export function isTree(obj?: Position | { kind: string }) {
   return !!obj?.kind && Object.hasOwn(orchard, obj.kind);
 }
 
@@ -101,7 +86,7 @@ export function cameraFor(
   ];
   return { scale, x: w / 2 - center[0] * scale, y: h / 2 - center[1] * scale };
 }
-type Camera = ReturnType<typeof cameraFor>;
+export type Camera = ReturnType<typeof cameraFor>;
 
 function random(seed: number) {
   let state = seed >>> 0;
