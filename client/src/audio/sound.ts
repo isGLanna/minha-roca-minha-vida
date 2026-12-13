@@ -2,7 +2,16 @@ const key = "terreiro.som";
 const silence = 0.0001;
 const masterVolume = 0.58;
 
-const effects = {
+const effects: Record<
+  string,
+  {
+    duration: number;
+    play: (
+      instruments: ReturnType<typeof createEngine>["instruments"],
+      start: number,
+    ) => void;
+  }
+> = {
   ativar: {
     duration: 0.27,
     play({ stringTone }, t) {
@@ -100,7 +109,7 @@ function readPreference() {
   }
 }
 
-function savePreference(enabled) {
+function savePreference(enabled: boolean) {
   try {
     globalThis.localStorage?.setItem(key, enabled ? "1" : "0");
   } catch {
@@ -108,7 +117,7 @@ function savePreference(enabled) {
   }
 }
 
-function createEngine(context) {
+function createEngine<T extends BaseAudioContext>(context: T) {
   const output = context.createGain();
   output.gain.value = masterVolume;
   output.connect(context.destination);
@@ -128,9 +137,14 @@ function createEngine(context) {
     channel[i] = Math.random() * 2 - 1;
   }
 
-  const sources = new Map();
+  const sources = new Map<AudioScheduledSourceNode, () => void>();
 
-  function envelope(t, duration, volume, attack) {
+  function envelope(
+    t: number,
+    duration: number,
+    volume: number,
+    attack: number,
+  ) {
     const gain = context.createGain();
     gain.gain.setValueAtTime(silence, t);
     gain.gain.linearRampToValueAtTime(volume, t + attack);
@@ -139,7 +153,13 @@ function createEngine(context) {
     return gain;
   }
 
-  function schedule(source, nodes, t, duration, startTime) {
+  function schedule(
+    source: AudioBufferSourceNode | OscillatorNode,
+    nodes: AudioNode[],
+    t: number,
+    duration: number,
+    startTime?: number,
+  ) {
     function disconnect() {
       sources.delete(source);
       source.disconnect();
@@ -149,21 +169,21 @@ function createEngine(context) {
     sources.set(source, disconnect);
     source.addEventListener("ended", disconnect, { once: true });
     if (startTime === undefined) source.start(t);
-    else source.start(t, startTime);
+    else if ("buffer" in source) source.start(t, startTime);
     source.stop(t + duration + 0.006);
   }
 
   function tone(
-    t,
-    duration,
-    volume,
-    frequency,
+    t: number,
+    duration: number,
+    volume: number,
+    frequency: number,
     final = frequency,
     attack = 0.006,
-    wave = "sine",
+    wave: OscillatorType | PeriodicWave = "sine",
   ) {
     const voice = context.createOscillator();
-    if (typeof wave === "string") voice.type = wave;
+    if (typeof wave === "string") voice.type = wave as OscillatorType;
     else voice.setPeriodicWave(wave);
     voice.frequency.setValueAtTime(frequency, t);
     if (frequency !== final) {
@@ -174,12 +194,22 @@ function createEngine(context) {
     schedule(voice, [gain], t, duration);
   }
 
-  function stringTone(t, frequency, duration, volume) {
+  function stringTone(
+    t: number,
+    frequency: number,
+    duration: number,
+    volume: number,
+  ) {
     tone(t, duration, volume, frequency, frequency, 0.004, "triangle");
     tone(t, duration * 0.43, volume * 0.23, frequency * 2.007);
   }
 
-  function accordion(t, duration, volume, frequency) {
+  function accordion(
+    t: number,
+    duration: number,
+    volume: number,
+    frequency: number,
+  ) {
     tone(
       t,
       duration,
@@ -191,7 +221,13 @@ function createEngine(context) {
     );
   }
 
-  function noise(t, duration, volume, frequency, final) {
+  function noise(
+    t: number,
+    duration: number,
+    volume: number,
+    frequency: number,
+    final: number,
+  ) {
     const source = context.createBufferSource();
     source.buffer = sampleBuffer;
     const filter = context.createBiquadFilter();
@@ -208,7 +244,7 @@ function createEngine(context) {
   return {
     context,
     instruments: { stringTone, accordion, noise, tone },
-    volume(enabled) {
+    volume(enabled: boolean) {
       const t = context.currentTime;
       output.gain.cancelScheduledValues(t);
       output.gain.setTargetAtTime(enabled ? masterVolume : 0, t, 0.008);
@@ -223,14 +259,15 @@ function createEngine(context) {
         disconnect();
       }
       output.disconnect();
-      void context.close().catch(() => {});
+      if ("close" in context && typeof context.close === "function")
+        void context.close().catch(() => {});
     },
   };
 }
 
 // A oficina exporta os mesmos instrumentos da partida sem usar a saída de áudio.
-export async function renderSamples(rate) {
-  const samples = {};
+export async function renderSamples(rate: number) {
+  const samples: Record<string, number[]> = {};
   for (const [id, effect] of Object.entries(effects)) {
     const ctx = new OfflineAudioContext(
       1,
@@ -246,14 +283,20 @@ export async function renderSamples(rate) {
 
 export function createSounds() {
   let enabled = readPreference();
-  let engine;
+  let engine: ReturnType<typeof createEngine<AudioContext>> | undefined;
   let disposed = false;
-  const lastPlayed = new Map();
-  let playing = [];
+  const lastPlayed = new Map<string, number>();
+  let playing: number[] = [];
 
   // Chame a partir de um gesto do jogador, inclusive se a preferência já estiver ligada.
   async function start() {
-    const Audio = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+    const Audio =
+      globalThis.AudioContext ??
+      (
+        globalThis as typeof globalThis & {
+          webkitAudioContext?: typeof AudioContext;
+        }
+      ).webkitAudioContext;
     if (!enabled || disposed || !Audio) return false;
 
     try {
@@ -280,9 +323,10 @@ export function createSounds() {
     return enabled;
   }
 
-  function play(name) {
+  function play(name: string | undefined) {
     if (
       !enabled ||
+      !name ||
       engine?.context.state !== "running" ||
       !Object.hasOwn(effects, name)
     )

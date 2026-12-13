@@ -22,7 +22,7 @@ interface Pack {
   amount: number;
 }
 
-interface Seed {
+export interface Seed {
   id: string;
   cost: number;
   tier: number;
@@ -33,7 +33,7 @@ interface Seed {
   level: number;
   currency: Wallet;
 }
-interface CropResponse {
+export interface CropResponse {
   crops: Seed[];
   retiredCrops: Seed[];
   world: Pick<Farm, "bounds" | "objects"> & {

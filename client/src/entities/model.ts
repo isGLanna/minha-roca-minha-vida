@@ -88,13 +88,26 @@ export interface Farm {
     sexo?: "masculino" | "feminino";
   };
 }
+export type PublicFarm = Pick<
+  Farm,
+  "version" | "plots" | "bounds" | "objects" | "avatar"
+>;
+export type FarmView = PublicFarm | Farm;
+export type Plot = Farm["plots"][number];
+export type InteractionPlot = Omit<Plot, "id">;
+export type FarmObject = Farm["objects"][number];
+
 export interface GameState {
   user: { id: string; name: string; email: string } | null;
   farm: Farm | null;
+  visitFarm: PublicFarm | null;
+  visitStatus: string;
+  visitOffset: number;
+  welcome?: boolean;
   selected: string;
   offset: number;
   status: string;
-  visiting?: { id: string; name: string } | null;
+  visiting: { id: string; name: string } | null;
 }
 export const categoryNames: Record<string, string> = {
   sementes: "Sementes",

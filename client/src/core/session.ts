@@ -1,15 +1,39 @@
+import type { AccountChange, SessionUser } from "@platform/types/session";
+import type { GameState } from "../entities/model.ts";
+import type { Friend } from "../network/contracts.ts";
+import {
+  type FarmCommand,
+  hasPrivateFarm,
+  type Snapshot,
+} from "../network/farm-socket.ts";
+
+interface SessionOptions {
+  authenticate: AccountChange;
+  showAccount: (message?: string) => void;
+}
+export interface FarmActions {
+  account(): void;
+  enter(): void;
+  visit(friend: Pick<Friend, "id" | "name">): void;
+  home(): void;
+  send(command: FarmCommand): Promise<Snapshot>;
+}
+
 import { api } from "@platform/api/index";
 import { notify } from "@platform/components/index";
-import { connectFarm } from "../network/connection.js";
-import { loadRules, visitingFarm } from "../systems/farming/crops.js";
+import { connectFarm } from "../network/connection.ts";
+import { loadRules, visitingFarm } from "../systems/farming/crops.ts";
 import { shopCatalog } from "../systems/inventory/catalog.ts";
-import { mountFarm } from "../ui/screens/index.js";
+import { mountFarm } from "../ui/screens/index.ts";
 
 // A sessão da fazenda controla o relógio, a conexão do jogador e a visita.
-export async function createFarmSession(main, { authenticate, showAccount }) {
+export async function createFarmSession(
+  main: HTMLElement,
+  { authenticate, showAccount }: SessionOptions,
+) {
   const [rules] = await Promise.all([api("crops"), shopCatalog()]);
   loadRules(rules.crops, rules.world, rules.retiredCrops);
-  const state = {
+  const state: GameState = {
     user: null,
     farm: null,
     visiting: null,
@@ -21,8 +45,10 @@ export async function createFarmSession(main, { authenticate, showAccount }) {
     selected: "milho",
   };
 
-  let mounted, connection, visitConnection;
-  const actions = {
+  let mounted: ReturnType<typeof mountFarm> | null = null;
+  let connection: ReturnType<typeof connectFarm> | null = null;
+  let visitConnection: ReturnType<typeof connectFarm> | null = null;
+  const actions: FarmActions = {
     account: () => showAccount(),
     enter: () =>
       showAccount(
@@ -44,7 +70,7 @@ export async function createFarmSession(main, { authenticate, showAccount }) {
         onSnapshot({ owner, farm, serverTime }) {
           if (
             owner?.id !== friend.id ||
-            farm.version < state.visitFarm?.version
+            (state.visitFarm && farm.version < state.visitFarm.version)
           )
             return;
           state.visitFarm = farm;
@@ -76,14 +102,15 @@ export async function createFarmSession(main, { authenticate, showAccount }) {
     state.visitStatus = "";
     state.visitOffset = 0;
   }
-  function startConnection() {
+  function startConnection(user: SessionUser) {
     state.status = "Conectando";
     state.farm = null;
     connection = connectFarm({
-      userID: state.user.id,
+      userID: user.id,
       onChanged: authenticate,
       onFriendsChanged: () => mounted?.refreshFriends(),
       onSnapshot(message) {
+        if (!hasPrivateFarm(message.farm)) return;
         if (state.farm && message.farm.version < state.farm.version) return;
         state.farm = message.farm;
         state.offset = Date.parse(message.serverTime) - Date.now();
@@ -110,7 +137,7 @@ export async function createFarmSession(main, { authenticate, showAccount }) {
     connection = null;
   }
 
-  function setUser(user, welcome) {
+  function setUser(user: SessionUser | null, welcome?: boolean) {
     endVisit();
     connection?.close();
     connection = null;
@@ -122,10 +149,10 @@ export async function createFarmSession(main, { authenticate, showAccount }) {
       farm: user ? null : visitingFarm(),
     });
     mounted?.update();
-    if (user) startConnection();
+    if (user) startConnection(user);
   }
 
-  function mount(user, welcome) {
+  function mount(user: SessionUser | null, welcome?: boolean) {
     setUser(user, welcome);
     mounted = mountFarm(main, state, actions);
   }

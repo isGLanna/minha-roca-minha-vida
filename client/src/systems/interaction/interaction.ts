@@ -1,13 +1,26 @@
-import { stage } from "../farming/crops.js";
+import type { FarmObject, InteractionPlot } from "../../entities/model.ts";
 
-export function producerReady(object, now) {
+type Interaction = { cursor: string; left?: string; right?: string };
+
+import { stage } from "../farming/crops.ts";
+
+export function producerReady(
+  object: FarmObject | undefined,
+  now: number,
+): boolean {
   return Boolean(
     object?.production && Date.parse(object.production.readyAt) <= now,
   );
 }
 
 // A dica do ponteiro e a ação contextual precisam consultar o mesmo estágio.
-export function interaction(plot, object, tool, visiting, now) {
+export function interaction(
+  plot: InteractionPlot | undefined,
+  object: FarmObject | undefined,
+  tool: string,
+  visiting: boolean,
+  now: number,
+): Interaction {
   const inspect = { cursor: "inspect" };
   if (object) {
     if (producerReady(object, now))

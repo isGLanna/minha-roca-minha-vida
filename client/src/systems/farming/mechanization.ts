@@ -1,13 +1,25 @@
-import { project } from "../../rendering/camera/world.ts";
-import { drawMachine } from "../../rendering/environment/machines.js";
-import { isInside, keyOf } from "../navigation/navigation.js";
-import { stage } from "./crops.js";
+import type { Plot } from "../../entities/model.ts";
+import type { Bounds } from "../../rendering/camera/world.ts";
+import type { Cell } from "../navigation/navigation.ts";
 
-export const isMachine = (tool) =>
+type MachineCell = Cell & { valid: boolean };
+
+import { project } from "../../rendering/camera/world.ts";
+import { drawMachine } from "../../rendering/environment/machines.ts";
+import { isInside, keyOf } from "../navigation/navigation.ts";
+import { stage } from "./crops.ts";
+
+export const isMachine = (tool: string) =>
   /^(arador|colheitadeira|fertilizador)(-4)?$/.test(tool);
 
-export function machineArea(tool, center, bounds, byPlot, now) {
-  const cells = [];
+export function machineArea(
+  tool: string,
+  center: Cell,
+  bounds: Bounds,
+  byPlot: ReadonlyMap<string, Plot>,
+  now: number,
+): MachineCell[] {
+  const cells: MachineCell[] = [];
   if (!isInside(center, bounds)) return cells;
   const small = tool.endsWith("-4");
   const expected = tool.startsWith("arador") ? "depleted" : "ready";
@@ -35,7 +47,13 @@ export function machineArea(tool, center, bounds, byPlot, now) {
 
 export const minimumTargets = 4;
 const patch = new Path2D("M-73 0L0-30L73 0L0 30Z");
-export function drawPass(ctx, tool, center, cells, scale) {
+export function drawPass(
+  ctx: CanvasRenderingContext2D,
+  tool: string,
+  center: Cell,
+  cells: readonly MachineCell[],
+  scale: number,
+) {
   if (!cells.length) return;
   const count = cells.filter((c) => c.valid).length;
   const ready = count >= minimumTargets;

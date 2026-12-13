@@ -1,6 +1,22 @@
-export const crops = {};
-export let initialWorld;
-const names = {
+import type { Farm, Plot, Wallet } from "../../entities/model.ts";
+import type { CropResponse, Seed } from "../../network/contracts.ts";
+
+interface Crop {
+  name: string;
+  retired: boolean;
+  tier: number;
+  cost: number;
+  payout: number;
+  xp: number;
+  seconds: number;
+  currency: Wallet;
+  level: number;
+  packSize: number;
+}
+
+export const crops: Record<string, Crop> = {};
+export let initialWorld: CropResponse["world"];
+const names: Record<string, string> = {
   milho: "Milho",
   mutante: "Semente mutante",
   mirtilo: "Mirtilo",
@@ -29,7 +45,11 @@ const names = {
   lichia: "Lichia",
   carambola: "Carambola",
 };
-export function loadRules(rules, world, retired = []) {
+export function loadRules(
+  rules: Seed[],
+  world: CropResponse["world"],
+  retired: Seed[] = [],
+) {
   initialWorld = world;
   for (const rule of [...rules, ...retired]) {
     if (Object.hasOwn(names, rule.id))
@@ -49,7 +69,7 @@ export function loadRules(rules, world, retired = []) {
   if (!crops.milho) throw new Error("Catálogo de sementes incompleto.");
 }
 export const defaultAvatar = { pele: "media", roupa: "verde", chapeu: "palha" };
-export function duration(seconds) {
+export function duration(seconds: number) {
   if (seconds >= 86400) {
     const days = Math.floor(seconds / 86400);
     const hours = Math.floor((seconds % 86400) / 3600);
@@ -68,19 +88,22 @@ export function duration(seconds) {
     (seconds % 60 ? ` ${seconds % 60} s` : "")
   );
 }
-export function stage(plot, now) {
+export function stage(
+  plot: Pick<Plot, "needsTilling" | "crop" | "readyAt" | "plantedAt" | "rotAt">,
+  now: number,
+) {
   if (plot.needsTilling) return "depleted";
   if (!plot.crop) return "empty";
-  const ready = Date.parse(plot.readyAt),
-    planted = Date.parse(plot.plantedAt),
-    rot = Date.parse(plot.rotAt);
+  const ready = Date.parse(plot.readyAt ?? ""),
+    planted = Date.parse(plot.plantedAt ?? ""),
+    rot = Date.parse(plot.rotAt ?? "");
   if (now >= rot) return "rotten";
   if (now >= ready) return "ready";
   const elapsed = (now - planted) / (ready - planted);
   if (elapsed < 1 / 3) return "seed";
   return elapsed < 2 / 3 ? "growing1" : "growing2";
 }
-export function visitingFarm() {
+export function visitingFarm(): Farm {
   const sample = [
     "milho",
     "milho",
@@ -96,12 +119,21 @@ export function visitingFarm() {
     "cenoura",
   ];
   const now = Date.now();
+  const fractions: Record<number, number> = { 1: 0.75, 4: 0.4, 6: 0.04 };
   return {
-    bounds: initialWorld?.bounds,
+    bounds: initialWorld?.bounds ?? {
+      minCol: -2,
+      maxCol: 5,
+      minRow: -2,
+      maxRow: 5,
+    },
     objects: initialWorld?.objects ?? [],
     coins: 40,
     greenCoins: 5,
     inventory: {},
+    products: {},
+    levelPrizes: [],
+    version: 0,
     xp: 0,
     avatar: { ...defaultAvatar },
     plots: sample.map((crop, id) => {
@@ -118,7 +150,7 @@ export function visitingFarm() {
       };
       if (!crop) return plot;
       const growth = crops[crop].seconds * 1000;
-      const fraction = { 1: 0.75, 4: 0.4, 6: 0.04 }[id] ?? 1.1;
+      const fraction = fractions[id] ?? 1.1;
       const planted = now - growth * fraction;
       return {
         ...plot,

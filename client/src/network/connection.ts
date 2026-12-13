@@ -1,3 +1,26 @@
+import type { SessionUser } from "@platform/types/session";
+import type { FarmCommand, Snapshot } from "./farm-socket.ts";
+
+type SocketMessage =
+  | Snapshot
+  | { type: "friendsChanged"; requestId?: never }
+  | { type: "error"; requestId?: string; message: string };
+type Pending = {
+  resolve: (snapshot: Snapshot) => void;
+  reject: (error: unknown) => void;
+  timer: ReturnType<typeof setTimeout>;
+};
+interface ConnectionOptions {
+  userID: string;
+  visitID?: string;
+  onDenied?: () => void;
+  onFriendsChanged?: () => void;
+  onChanged: (user: SessionUser) => void;
+  onSnapshot: (message: Snapshot) => void;
+  onStatus: (status: string) => void;
+  onExpired: () => void;
+}
+
 import { api } from "@platform/api/index";
 
 export function connectFarm({
@@ -9,13 +32,13 @@ export function connectFarm({
   onSnapshot,
   onStatus,
   onExpired,
-}) {
+}: ConnectionOptions) {
   let active = true;
-  let socket;
-  let retry;
+  let socket: WebSocket | undefined;
+  let retry: ReturnType<typeof setTimeout> | undefined;
   let attempts = 0;
   let synced = false;
-  const pending = new Map();
+  const pending = new Map<string, Pending>();
   function disconnectPending() {
     for (const command of pending.values()) {
       clearTimeout(command.timer);
@@ -37,9 +60,10 @@ export function connectFarm({
     );
     socket.onmessage = ({ data }) => {
       if (!active) return;
-      let message;
+      let message: SocketMessage;
       try {
-        message = JSON.parse(data);
+        if (typeof data !== "string") return;
+        message = JSON.parse(data) as SocketMessage;
       } catch {
         return;
       }
@@ -53,13 +77,15 @@ export function connectFarm({
         onSnapshot(message);
         onStatus("Sincronizado");
       }
-      const command = pending.get(message.requestId);
+      const requestId = message.requestId;
+      const command =
+        requestId === undefined ? undefined : pending.get(requestId);
       if (command) {
         clearTimeout(command.timer);
-        pending.delete(message.requestId);
+        if (requestId !== undefined) pending.delete(requestId);
         if (message.type === "error")
           command.reject(new Error(message.message));
-        else command.resolve(message);
+        else if (message.type === "snapshot") command.resolve(message);
       }
     };
     socket.onclose = async () => {
@@ -82,7 +108,7 @@ export function connectFarm({
           const { friends } = await api("friends");
           if (!active) return;
           if (!friends.some((friend) => friend.id === visitID)) {
-            onDenied();
+            onDenied?.();
             return;
           }
         }
@@ -105,8 +131,9 @@ export function connectFarm({
       disconnectPending();
       socket?.close();
     },
-    send(command) {
-      if (!synced || socket.readyState !== WebSocket.OPEN)
+    send(command: FarmCommand): Promise<Snapshot> {
+      const connection = socket;
+      if (!synced || connection?.readyState !== WebSocket.OPEN)
         return Promise.reject(new Error("Aguarde a sincronização da fazenda."));
       const id = crypto.randomUUID();
       return new Promise((resolve, reject) => {
@@ -120,7 +147,7 @@ export function connectFarm({
         }, 10000);
         pending.set(id, { resolve, reject, timer });
         try {
-          socket.send(JSON.stringify({ ...command, id }));
+          connection.send(JSON.stringify({ ...command, id }));
         } catch (error) {
           pending.delete(id);
           clearTimeout(timer);

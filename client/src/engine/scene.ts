@@ -1,3 +1,81 @@
+import { requiredElement } from "@platform/components/index";
+import type { Farm, FarmObject, Plot } from "../entities/model.ts";
+import type { Direction } from "../network/farm-socket.ts";
+import type { Gain } from "../rendering/effects/gains.ts";
+import type { Cell } from "../systems/navigation/navigation.ts";
+
+export type Entity =
+  | { type: "plot"; value: Plot }
+  | { type: "object"; value: FarmObject };
+type Target = Entity & { key: string };
+type Located = { x: number; y: number };
+type Entry = Located &
+  ({ object: true; value: FarmObject } | { object: false; value: Plot });
+type LayerEntry = Entry | (Located & { player: true });
+type Camera = ReturnType<typeof cameraFor>;
+type Action = { type: "object" | "plot" | "cell"; cell: Cell; stamp: string };
+type ExtraOrder = {
+  direction?: Direction;
+  name?: string;
+  price?: number;
+  source?: Plot | FarmObject;
+  sourceID?: string | number;
+  sourceType?: Entity["type"];
+  crop?: string | null;
+  giftOnly?: boolean;
+};
+export type SceneOrder = Action &
+  ExtraOrder & {
+    tool: string;
+    intent: string;
+    key: string;
+    after?: SceneOrder;
+    invalid?: boolean;
+    sent?: boolean;
+    worked?: boolean;
+  };
+type Answer = boolean | undefined | Promise<boolean | undefined>;
+interface SceneActions {
+  expand(direction: Direction, name: string): Answer;
+  visiting(): boolean;
+  canMove(): boolean;
+  onMove(type: Entity["type"], id: string | number, cell: Cell): Answer;
+  onRemove(type: Entity["type"], id: string | number): Answer;
+  onMachine(tool: string, cell: Cell): Answer;
+  onObject(object: FarmObject): Answer;
+  onCell(cell: Cell, intent: string): Answer;
+  onBlocked(message: string): void;
+  prepareSeed(
+    orders: readonly SceneOrder[],
+  ): { crop: string; giftOnly: boolean } | undefined;
+  reserveFertilizer(count: number): boolean;
+  onWalk?(): void;
+  onApproach?(): void;
+  onInspect?(entry: Entity): void;
+}
+interface Gesture {
+  id: number;
+  source: Target | null;
+  destination: Cell | null;
+  startX: number;
+  startY: number;
+  centerX: number;
+  centerY: number;
+  scale: number;
+  dragged: boolean;
+  longPressed: boolean;
+  timer: number;
+}
+function requireContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
+  const context = canvas.getContext("2d");
+  if (!context)
+    throw new Error("O navegador não disponibilizou o desenho da fazenda.");
+  return context;
+}
+function tree(value?: Plot | FarmObject) {
+  return value && "kind" in value ? isTree(value) : false;
+}
+
 import { levelOf, objectNames } from "../entities/model.ts";
 import {
   cameraFor,
@@ -11,27 +89,27 @@ import {
   treeCellAt,
   treeSlot,
 } from "../rendering/camera/world.ts";
-import { drawFarmer } from "../rendering/characters/farmer.js";
-import { floatingGains } from "../rendering/effects/gains.js";
-import { waterLayer } from "../rendering/effects/water.js";
-import { drawQueue, seedCursor, workMeter } from "../rendering/effects/work.js";
-import { drawCrop } from "../rendering/environment/crops.js";
-import { machineCursor } from "../rendering/environment/machines.js";
-import { cursorFor, drawSoil } from "../rendering/environment/soil.js";
-import { expansionOffer } from "../systems/construction/expansion.js";
-import { crops, duration, stage } from "../systems/farming/crops.js";
+import { drawFarmer } from "../rendering/characters/farmer.ts";
+import { floatingGains } from "../rendering/effects/gains.ts";
+import { waterLayer } from "../rendering/effects/water.ts";
+import { drawQueue, seedCursor, workMeter } from "../rendering/effects/work.ts";
+import { drawCrop } from "../rendering/environment/crops.ts";
+import { machineCursor } from "../rendering/environment/machines.ts";
+import { cursorFor, drawSoil } from "../rendering/environment/soil.ts";
+import { expansionOffer } from "../systems/construction/expansion.ts";
+import { crops, duration, stage } from "../systems/farming/crops.ts";
 import {
   drawPass,
   isMachine,
   machineArea,
   minimumTargets,
-} from "../systems/farming/mechanization.js";
+} from "../systems/farming/mechanization.ts";
 import {
   actionMs,
   interaction,
   producerReady,
-} from "../systems/interaction/interaction.js";
-import { lastWork, queuedPlot } from "../systems/interaction/queue.js";
+} from "../systems/interaction/interaction.ts";
+import { lastWork, queuedPlot } from "../systems/interaction/queue.ts";
 import {
   canTraverse,
   isInside as inside,
@@ -39,18 +117,18 @@ import {
   travelTime,
   walkable,
   walkingPath,
-} from "../systems/navigation/navigation.js";
-import { expansionControls } from "../ui/components/expansion.js";
-import { updateSeason, weatherLayer } from "./seasons.js";
+} from "../systems/navigation/navigation.ts";
+import { expansionControls } from "../ui/components/expansion.ts";
+import { updateSeason, weatherLayer } from "./seasons.ts";
 
-const stepNames = {
+const stepNames: Record<string, string> = {
   seed: "Semente",
   growing1: "Broto",
   growing2: "Planta jovem",
   ready: "Pronto para colher",
   rotten: "Apodrecido",
 };
-const directions = {
+const directions: Record<string, readonly [number, number]> = {
   ArrowUp: [0, -1],
   w: [0, -1],
   ArrowDown: [0, 1],
@@ -61,22 +139,28 @@ const directions = {
   d: [1, 0],
 };
 // Caminhos usam a célula inteira, interações com o pomar usam o quadrante.
-function cellKey(cell) {
+function cellKey(cell: Cell) {
   const slot = treeSlot(cell);
   return slot === undefined ? tileKey(cell) : `${tileKey(cell)},${slot}`;
 }
-function buttonCell(btn) {
-  const cell = { col: Number(btn.dataset.col), row: Number(btn.dataset.row) };
+function buttonCell(btn: HTMLElement) {
+  const cell: Cell = {
+    col: Number(btn.dataset.col),
+    row: Number(btn.dataset.row),
+  };
   if (btn.dataset.slot !== undefined) cell.slot = Number(btn.dataset.slot);
   return cell;
 }
-const integerCell = (p) => ({ col: Math.round(p.col), row: Math.round(p.row) });
-export function plotLabel(plot, now) {
+const integerCell = (p: Cell): Cell => ({
+  col: Math.round(p.col),
+  row: Math.round(p.row),
+});
+export function plotLabel(plot: Plot, now: number) {
   const title = `Canteiro ${plot.id + 1}${plot.fertilized ? " · Adubado +25%" : ""}`;
   if (plot.needsTilling) return `${title} · Terra esgotada · Arar com a pá`;
   if (!plot.crop) return `${title} · Livre para plantar`;
   const phase = stage(plot, now);
-  const time = Date.parse(plot.readyAt) - now;
+  const time = Date.parse(plot.readyAt ?? "") - now;
   const remaining =
     time > 0 ? ` · ${duration(Math.max(1, Math.ceil(time / 1000)))}` : "";
   return `${title} · ${crops[plot.crop]?.name ?? plot.crop} · ${stepNames[phase] ?? phase}${remaining}`;
@@ -103,7 +187,12 @@ const matureSizes = new Map([
   ["abobora", 47],
 ]);
 
-function paintPlot(c, plot, now, active) {
+function paintPlot(
+  c: CanvasRenderingContext2D,
+  plot: Plot,
+  now: number,
+  active: boolean,
+) {
   c.save();
   c.scale(0.88, 0.88);
   drawSoil(c, plot, active);
@@ -129,19 +218,23 @@ function paintPlot(c, plot, now, active) {
   }
 }
 
-export function createScene(scene, onPlot, actions = {}) {
-  const canvas = scene.querySelector(".entity-canvas"),
-    overlay = scene.querySelector(".plot-buttons");
-  const ctx = canvas.getContext("2d"),
-    backdrop = scene.querySelector(".soil-canvas"),
-    bg = backdrop.getContext("2d");
+export function createScene(
+  scene: HTMLElement,
+  onPlot: (plot: Plot, intent: string, order?: SceneOrder) => Answer,
+  actions: SceneActions,
+) {
+  const canvas = requiredElement<HTMLCanvasElement>(scene, ".entity-canvas"),
+    overlay = requiredElement(scene, ".plot-buttons");
+  const ctx = requireContext(canvas),
+    backdrop = requiredElement<HTMLCanvasElement>(scene, ".soil-canvas"),
+    bg = requireContext(backdrop);
   const observer = new ResizeObserver(() => paint(true)),
     events = new AbortController(),
-    targets = new Map();
+    targets = new Map<string, HTMLButtonElement>();
   const water = waterLayer(scene, events.signal);
   const weather = weatherLayer(scene, events.signal);
   const gains = floatingGains(scene);
-  let availableExpansion = null;
+  let availableExpansion: ReturnType<typeof expansionOffer> = null;
   const expansion = expansionControls(
     scene,
     () => paint(true),
@@ -169,22 +262,22 @@ export function createScene(scene, onPlot, actions = {}) {
     "Mapa da fazenda. Botão esquerdo consulta. Direito caminha, colhe ou ara o solo esgotado. Arraste um objeto para movê-lo. Arraste o chão ou use o botão do meio para mover a câmera. Use a roda do mouse para ajustar o zoom. Use as setas ou WASD para se mover ou selecionar. Enter inspeciona, Shift+Enter caminha ou colhe e Escape cancela.",
   );
   let bounds = initialBounds,
-    plots = [],
-    objects = [],
-    byPlot = new Map(),
-    byObject = new Map(),
-    blocked = new Set(),
-    avatar = {};
+    plots: Plot[] = [],
+    objects: FarmObject[] = [],
+    byPlot = new Map<string, Plot>(),
+    byObject = new Map<string, FarmObject>(),
+    blocked = new Set<string>(),
+    avatar: Partial<Farm["avatar"]> = {};
   let playerVisible = true;
   const meter = workMeter(scene),
-    orders = [];
+    orders: SceneOrder[] = [];
   let handCursor = "",
     workTimer = 0,
     workStart = 0;
   let inFlight = false,
     recovery = 0,
-    pendingAction = null,
-    gesture = null,
+    pendingAction: SceneOrder | null = null,
+    gesture: Gesture | null = null,
     ignoreClick = false,
     panFrame = 0,
     manualCamera = false,
@@ -195,43 +288,43 @@ export function createScene(scene, onPlot, actions = {}) {
     cursor = { ...player },
     facing = { horizontal: 0, depth: 1 },
     tool = "walk";
-  let camera = null,
+  let camera: Camera | null = null,
     sceneKey = "",
     frameKey = "",
     now = Date.now(),
     closed = false,
     whole = false,
     zoom = 1,
-    focus = null;
-  let route = [],
+    focus: Parameters<typeof cameraFor>[4] = null;
+  let route: Cell[] = [],
     segmentStart = 0,
     animation = 0,
     motion = !matchMedia("(prefers-reduced-motion: reduce)").matches,
-    hover = null;
+    hover: string | null = null;
   let walkStart = 0;
   let targetKey = "",
     structure = "",
     renderTime = 0;
-  function announce(s) {
+  function announce(s: string) {
     if (live.textContent !== s) live.textContent = s;
   }
-  function describe(cell) {
+  function describe(cell: Cell) {
     const key = cellKey(cell),
       object = byObject.get(key),
       plot = byPlot.get(key);
     if (object) {
       const label = objectNames[object.kind] ?? object.kind;
       const name = isTree(object)
-        ? `${label} · posição ${treeSlot(object) + 1} de 4`
+        ? `${label} · posição ${(treeSlot(object) ?? 0) + 1} de 4`
         : label;
-      return producerReady(object, now)
+      return producerReady(object, now) && object.production
         ? `${name} · ${object.production.label} disponível para recolher`
         : name;
     }
     if (plot) return plotLabel(plot, now);
     return `Solo livre · coluna ${cell.col}, linha ${cell.row}`;
   }
-  function keepVisible(cell, keyboard = false) {
+  function keepVisible(cell: Cell, keyboard = false) {
     if (!camera || (!keyboard && (manualCamera || (whole && zoom <= 1))))
       return;
     const [x, y] = cellPoint(cell),
@@ -248,8 +341,8 @@ export function createScene(scene, onPlot, actions = {}) {
       focus = [x, y];
   }
   function syncPlayer() {
-    scene.dataset.playerCol = player.col;
-    scene.dataset.playerRow = player.row;
+    scene.dataset.playerCol = String(player.col);
+    scene.dataset.playerRow = String(player.row);
     keepVisible(player);
   }
   function cancelWork() {
@@ -270,7 +363,7 @@ export function createScene(scene, onPlot, actions = {}) {
     segmentStart = 0;
     pendingAction = null;
   }
-  function interactionAt(key) {
+  function interactionAt(key: string) {
     const latest = lastWork(orders, key);
     return interaction(
       queuedPlot(byPlot.get(key), latest),
@@ -280,7 +373,7 @@ export function createScene(scene, onPlot, actions = {}) {
       currentTime(),
     );
   }
-  function actionAt(cell) {
+  function actionAt(cell: Cell): Action {
     const key = cellKey(cell),
       object = byObject.get(key),
       plot = byPlot.get(key);
@@ -313,7 +406,7 @@ export function createScene(scene, onPlot, actions = {}) {
       };
     return { type: "cell", cell, stamp: key };
   }
-  function sameAction(order) {
+  function sameAction(order: SceneOrder) {
     const { intent, cell, key } = order;
     if (!inside(cell, bounds)) return false;
     if (intent === "walk") return true;
@@ -321,6 +414,7 @@ export function createScene(scene, onPlot, actions = {}) {
       return order.price === availableExpansion?.cost && actions.canMove();
     if (intent === "move")
       return (
+        order.source &&
         order.source.id === order.sourceID &&
         dropAvailable({ value: order.source }, cell)
       );
@@ -344,7 +438,7 @@ export function createScene(scene, onPlot, actions = {}) {
     return valid.left === intent || valid.right === intent;
   }
 
-  function nextOrder(order, success) {
+  function nextOrder(order: SceneOrder | undefined, success: boolean) {
     if (closed || !order || orders[0] !== order) return;
     orders.shift();
     for (const queued of orders) {
@@ -355,20 +449,20 @@ export function createScene(scene, onPlot, actions = {}) {
     }
     // A ferramenta volta à posição de descanso antes da próxima ação.
     if (success && order.worked) {
-      recovery = setTimeout(() => {
+      recovery = window.setTimeout(() => {
         recovery = 0;
         startOrder(orders[0]);
       }, 120);
     } else if (orders.length) queueMicrotask(() => startOrder(orders[0]));
     paint(true);
   }
-  function skipOrder(message) {
+  function skipOrder(message: string) {
     const order = pendingAction ?? orders[0];
     cancelMotion();
     announce(message);
     nextOrder(order, false);
   }
-  function startOrder(order) {
+  function startOrder(order: SceneOrder | undefined) {
     if (
       closed ||
       !order ||
@@ -408,7 +502,7 @@ export function createScene(scene, onPlot, actions = {}) {
     const current = pendingAction;
     current.worked = true;
     workStart = performance.now();
-    workTimer = setTimeout(() => {
+    workTimer = window.setTimeout(() => {
       if (pendingAction !== current) return;
       workTimer = 0;
       if (animation) cancelAnimationFrame(animation);
@@ -433,37 +527,53 @@ export function createScene(scene, onPlot, actions = {}) {
     order.sent = true;
     const { intent, cell, key } = order;
     cursor = { ...cell };
-    let success = false;
+    let success: boolean | undefined = false;
     try {
       if (intent === "walk") {
         actions.onWalk?.();
         success = true;
-      } else if (intent === "expand")
+      } else if (intent === "expand" && order.direction && order.name)
         success = await actions.expand(order.direction, order.name);
       else if (isMachine(intent))
         success = await actions.onMachine(intent, cell);
-      else if (intent === "move")
+      else if (
+        intent === "move" &&
+        order.sourceType &&
+        order.sourceID !== undefined
+      )
         success = await actions.onMove(order.sourceType, order.sourceID, cell);
-      else if (intent === "remove")
+      else if (
+        intent === "remove" &&
+        order.type !== "cell" &&
+        order.sourceID !== undefined
+      )
         success = await actions.onRemove(order.type, order.sourceID);
-      else if (order.type === "object")
-        success = await actions.onObject(byObject.get(key));
-      else if (order.type === "plot")
-        success = await onPlot(byPlot.get(key), intent, order);
-      else success = await actions.onCell(cell, intent);
+      else if (order.type === "object") {
+        const object = byObject.get(key);
+        if (object) success = await actions.onObject(object);
+      } else if (order.type === "plot") {
+        const plot = byPlot.get(key);
+        if (plot) success = await onPlot(plot, intent, order);
+      } else success = await actions.onCell(cell, intent);
     } finally {
       inFlight = false;
       // Escape pode esvaziar a fila enquanto o servidor confirma a ação.
-      if (orders[0] === order) nextOrder(order, success);
+      if (orders[0] === order) nextOrder(order, Boolean(success));
       else startOrder(orders[0]);
     }
   }
-  function requestOrder(cell, order, intent, extra = {}) {
+  function requestOrder(
+    cell: Cell,
+    order: Action,
+    intent: string,
+    extra: ExtraOrder = {},
+  ) {
     actions.onApproach?.();
     const key = cellKey(cell);
     const after = lastWork(orders, key);
     if (intent === "choose") {
-      if (byPlot.has(key)) onPlot(byPlot.get(key), intent);
+      const plot = byPlot.get(key);
+      if (plot) onPlot(plot, intent);
       else actions.onBlocked("Use Plantar para escolher uma semente.");
       return;
     }
@@ -476,7 +586,7 @@ export function createScene(scene, onPlot, actions = {}) {
       )
     )
       return;
-    const target = { ...order, tool, intent, key, ...extra };
+    const target: SceneOrder = { ...order, tool, intent, key, ...extra };
     if (
       intent === "fertilize" &&
       !actions.reserveFertilizer(
@@ -499,7 +609,7 @@ export function createScene(scene, onPlot, actions = {}) {
     if (orders.length === 1) startOrder(target);
     paint(true);
   }
-  function walkTo(cell) {
+  function walkTo(cell: Cell | null) {
     if (!cell || !inside(cell, bounds)) return;
     // Uma caminhada explícita substitui a anterior sem apagar o trabalho.
     const previous = orders.findIndex((order) => order.intent === "walk");
@@ -512,7 +622,7 @@ export function createScene(scene, onPlot, actions = {}) {
     }
     requestOrder(cell, actionAt(cell), "walk");
   }
-  function go(cell, order, approach) {
+  function go(cell: Cell, order: SceneOrder, approach: boolean) {
     if (!inside(cell, bounds) || !playerVisible) {
       skipOrder("Destino indisponível.");
       return;
@@ -545,7 +655,7 @@ export function createScene(scene, onPlot, actions = {}) {
     paint(true);
   }
   const segmentDuration = () => Math.max(1, travelTime(player, route[0]));
-  function tick(time) {
+  function tick(time: number) {
     animation = 0;
     if (closed || !route.length) return;
     if (pendingAction && !sameAction(pendingAction)) {
@@ -563,7 +673,8 @@ export function createScene(scene, onPlot, actions = {}) {
       facing = { horizontal, depth };
       const duration = segmentDuration();
       if (time - segmentStart < duration) break;
-      player = route.shift();
+      player = next;
+      route.shift();
       segmentStart += duration;
       syncPlayer();
       if (!route.length) {
@@ -575,7 +686,7 @@ export function createScene(scene, onPlot, actions = {}) {
     paint(true);
     if (route.length && !animation) animation = requestAnimationFrame(tick);
   }
-  function activate(cell, allowWalk = true) {
+  function activate(cell: Cell, allowWalk = true) {
     if (!inside(cell, bounds)) return;
     cursor = { ...cell };
     if (isMachine(tool)) {
@@ -594,13 +705,13 @@ export function createScene(scene, onPlot, actions = {}) {
       return;
     }
     const order = actionAt(cell);
-    const key = cellKey(cell),
-      plot = byPlot.get(key);
+    const key = cellKey(cell);
     const { left } = interactionAt(key);
     if (left) {
       requestOrder(cell, order, left);
     } else if (order.type !== "cell") {
-      actions.onInspect?.(order.type, plot ?? byObject.get(key));
+      const target = targetAt(cell);
+      if (target) actions.onInspect?.(target);
       paint(true);
     } else if (tool === "walk") {
       if (allowWalk) walkTo(cell);
@@ -613,7 +724,7 @@ export function createScene(scene, onPlot, actions = {}) {
       paint(true);
     }
   }
-  function moveCommand(cell) {
+  function moveCommand(cell: Cell | null) {
     if (!cell) return;
     const key = cellKey(cell);
     const { right } = interactionAt(key);
@@ -621,7 +732,10 @@ export function createScene(scene, onPlot, actions = {}) {
       requestOrder(cell, actionAt(cell), right);
     } else walkTo(cell);
   }
-  function pointerCell(event, quarter = false) {
+  function pointerCell(
+    event: Pick<MouseEvent, "clientX" | "clientY">,
+    quarter = false,
+  ): Cell | null {
     if (!camera) return null;
     const rect = overlay.getBoundingClientRect();
     return (quarter ? treeCellAt : cellAt)(
@@ -629,14 +743,19 @@ export function createScene(scene, onPlot, actions = {}) {
       (event.clientY - rect.top - camera.y) / camera.scale,
     );
   }
-  function eventCell(event) {
-    const btn = event.target.closest?.("button[data-cell]");
+  function eventCell(event: MouseEvent | KeyboardEvent) {
+    const btn =
+      event.target instanceof Element
+        ? event.target.closest<HTMLButtonElement>("button[data-cell]")
+        : null;
     if (btn) return buttonCell(btn);
-    return pointerCell(event);
+    return event instanceof MouseEvent ? pointerCell(event) : null;
   }
-  const listen = (name, fn) =>
-    overlay.addEventListener(name, fn, { signal: events.signal });
-  function panTo(point) {
+  const listen = <K extends keyof HTMLElementEventMap>(
+    name: K,
+    fn: (event: HTMLElementEventMap[K]) => void,
+  ) => overlay.addEventListener(name, fn, { signal: events.signal });
+  function panTo(point: ReturnType<typeof project>) {
     // Limita o centro da câmera à projeção da propriedade, mesmo depois da expansão.
     const first = project(bounds.minCol - 0.5, bounds.maxRow + 0.5),
       last = project(bounds.maxCol + 0.5, bounds.minRow - 0.5);
@@ -682,7 +801,7 @@ export function createScene(scene, onPlot, actions = {}) {
     },
     { signal: events.signal, passive: false },
   );
-  function zoomAt(factor, x, y) {
+  function zoomAt(factor: number, x: number, y: number) {
     const next = Math.min(4, Math.max(0.35, zoom * factor));
     if (next === zoom) return;
     const w = scene.clientWidth,
@@ -697,23 +816,27 @@ export function createScene(scene, onPlot, actions = {}) {
       (y - base.y) / base.scale - (y - h / 2) / scale,
     ]);
   }
-  function targetAt(cell) {
+  function targetAt(cell: Cell): Target | null {
     const key = cellKey(cell);
     const obj = byObject.get(key),
       plot = byPlot.get(key);
-    if (!obj && !plot) return null;
-    return { type: obj ? "object" : "plot", value: obj ?? plot, key };
+    if (obj) return { type: "object", value: obj, key };
+    if (plot) return { type: "plot", value: plot, key };
+    return null;
   }
-  function dropAvailable(source, cell) {
+  function dropAvailable(
+    source: { value: Plot | FarmObject },
+    cell: Cell | null,
+  ) {
     if (!cell || !inside(cell, bounds) || targetAt(cell)) return false;
-    if (isTree(source.value)) {
+    if (tree(source.value)) {
       const key = tileKey(cell),
         existing = byObject.get(key);
       if (byPlot.has(key) || (existing && !isTree(existing))) return false;
     }
     return targetAt(source.value)?.value.id === source.value.id;
   }
-  function dragTo(event) {
+  function dragTo(event: PointerEvent) {
     const rect = overlay.getBoundingClientRect();
     if (
       event.clientX < rect.left ||
@@ -722,15 +845,15 @@ export function createScene(scene, onPlot, actions = {}) {
       event.clientY >= rect.bottom
     )
       return null;
-    return pointerCell(event, isTree(gesture?.source?.value));
+    return pointerCell(event, tree(gesture?.source?.value));
   }
-  function drawMoving(source, cell) {
-    if (!cell) return;
+  function drawMoving(source: Target, cell: Cell | null) {
+    if (!cell || !camera) return;
     const [x, y] = cellPoint(cell),
       valid = dropAvailable(source, cell);
     ctx.save();
     ctx.translate(x, y);
-    const quarter = isTree(source.value);
+    const quarter = tree(source.value);
     const tile = new Path2D(
       quarter ? "M-38 0L0-16L38 0L0 16Z" : "M-77 0L0-32L77 0L0 32Z",
     );
@@ -821,7 +944,7 @@ export function createScene(scene, onPlot, actions = {}) {
       timer: 0,
     };
     if (event.pointerType === "touch")
-      gesture.timer = setTimeout(() => {
+      gesture.timer = window.setTimeout(() => {
         if (!gesture || gesture.dragged) return;
         gesture.longPressed = true;
         ignoreClick = true;
@@ -844,7 +967,7 @@ export function createScene(scene, onPlot, actions = {}) {
           });
         else
           actions.onBlocked?.(
-            isTree(source.value)
+            tree(source.value)
               ? "Escolha um quarto livre do quadrado para a árvore."
               : "Escolha um quadrado livre dentro da sua fazenda.",
           );
@@ -877,7 +1000,8 @@ export function createScene(scene, onPlot, actions = {}) {
   listen("click", (event) => {
     if (event.button !== 0 || (ignoreClick && event.detail !== 0)) return;
     const cell = eventCell(event);
-    if (!event.target.closest("button")) overlay.focus({ preventScroll: true });
+    if (!(event.target instanceof Element && event.target.closest("button")))
+      overlay.focus({ preventScroll: true });
     if (cell)
       activate(
         cell,
@@ -932,7 +1056,10 @@ export function createScene(scene, onPlot, actions = {}) {
     paint(true);
   });
   listen("focusin", (event) => {
-    const btn = event.target.closest("button[data-cell]");
+    const btn =
+      event.target instanceof Element
+        ? event.target.closest<HTMLButtonElement>("button[data-cell]")
+        : null;
     if (btn) cursor = buttonCell(btn);
     paint(true);
   });
@@ -967,7 +1094,7 @@ export function createScene(scene, onPlot, actions = {}) {
     if (direction) {
       event.preventDefault();
       const source = tool === "walk" ? (orders.at(-1)?.cell ?? player) : cursor;
-      const next = {
+      const next: Cell = {
         col: source.col + direction[0],
         row: source.row + direction[1],
       };
@@ -991,8 +1118,8 @@ export function createScene(scene, onPlot, actions = {}) {
     }
   });
   // Em um pomar denso, cada copa mantém uma região clicável mesmo atrás de outra.
-  function treeOutline(x, y) {
-    const behind = (dx, dy) =>
+  function treeOutline(x: number, y: number) {
+    const behind = (dx: number, dy: number) =>
       byObject.has(cellKey(treeCellAt(x + dx, y + dy)));
     // A ponta da copa pode cobrir o centro de um canteiro duas linhas atrás.
     const top = behind(0, -32) ? 33 : 14;
@@ -1000,21 +1127,20 @@ export function createScene(scene, onPlot, actions = {}) {
     const right = behind(38.5, -16) ? 80 : 99;
     return `polygon(${left}% ${top + 10}%,30% ${top}%,70% ${top}%,${right}% ${top + 10}%,${right}% 59%,63% 73%,58% 100%,42% 100%,37% 73%,${left}% 59%)`;
   }
-  function updateTargets(entries, width, height) {
+  function updateTargets(entries: Entry[], width: number, height: number) {
+    if (!camera) return;
     const wanted = new Set();
-    let firstPlot;
+    let firstPlot: HTMLButtonElement | undefined;
     for (const entry of entries) {
-      if (entries.length > 160 && !isTree(entry.value)) continue;
+      if (entries.length > 160 && !tree(entry.value)) continue;
       const { value, object, x, y } = entry,
         key = `${object ? "obj" : "plot"}-${value.id}`;
-      const tree = isTree(value);
+      const isOrchard = tree(value);
       const high =
-        value.kind === "moinho" ||
-        value.kind === "estabulo" ||
-        value.kind === "celeiro";
-      const path = value.kind === "caminho";
-      const size = tree ? 106 : object && !path ? (high ? 108 : 68) : 152,
-        h = tree ? 124 : object && !path ? (high ? 123 : 66) : 64;
+        object && ["moinho", "estabulo", "celeiro"].includes(value.kind);
+      const path = object && value.kind === "caminho";
+      const size = isOrchard ? 106 : object && !path ? (high ? 108 : 68) : 152,
+        h = isOrchard ? 124 : object && !path ? (high ? 123 : 66) : 64;
       const sx = camera.x + x * camera.scale,
         sy = camera.y + (y - (object && !path ? h / 2 - 5 : 0)) * camera.scale;
       if (
@@ -1037,19 +1163,19 @@ export function createScene(scene, onPlot, actions = {}) {
           b.style.clipPath = path
             ? "polygon(50% 0,100% 50%,50% 100%,0 50%)"
             : "ellipse(50% 50%)";
-        } else b.dataset.plot = value.id;
+        } else b.dataset.plot = String(value.id);
         targets.set(key, b);
         overlay.append(b);
       }
       b.style.zIndex =
         !object && tool !== "walk" ? "8500" : String(Math.round(y + 5000));
       b.dataset.cell = cellKey(value);
-      if (tree) {
+      if (isOrchard) {
         b.dataset.slot = String(treeSlot(value));
         b.style.clipPath = treeOutline(x, y);
       }
-      b.dataset.col = value.col;
-      b.dataset.row = value.row;
+      b.dataset.col = String(value.col);
+      b.dataset.row = String(value.row);
       if (!object) firstPlot ??= b;
       b.tabIndex = object || b === firstPlot ? 0 : -1;
       if (!object) {
@@ -1083,7 +1209,7 @@ export function createScene(scene, onPlot, actions = {}) {
     updatePointer();
     const moving = gesture?.dragged && gesture.source;
     scene.dataset.drag = moving
-      ? dropAvailable(moving, gesture.destination)
+      ? dropAvailable(moving, gesture?.destination ?? null)
         ? "valid"
         : "blocked"
       : "";
@@ -1097,13 +1223,13 @@ export function createScene(scene, onPlot, actions = {}) {
     scene.dataset.cameraY = String(camera.y);
     scene.dataset.queue = String(orders.length);
     scene.dataset.order = workTimer
-      ? pendingAction.intent
+      ? (pendingAction?.intent ?? "idle")
       : (pendingAction?.type ?? (route.length ? "walk" : "idle"));
     scene.dataset.cameraScale = camera.scale.toFixed(4);
-    scene.dataset.playerCol = player.col;
-    scene.dataset.playerRow = player.row;
-    scene.dataset.cursorCol = cursor.col;
-    scene.dataset.cursorRow = cursor.row;
+    scene.dataset.playerCol = String(player.col);
+    scene.dataset.playerRow = String(player.row);
+    scene.dataset.cursorCol = String(cursor.col);
+    scene.dataset.cursorRow = String(cursor.row);
     const climate = updateSeason(now);
     const backgroundKey = [
       climate,
@@ -1130,24 +1256,24 @@ export function createScene(scene, onPlot, actions = {}) {
       drawWorld(bg, camera, w, h, bounds);
       water(camera, w, h, bounds, motion);
     }
-    const entries = [];
-    for (const [list, object] of [
-      [plots, false],
-      [objects, true],
-    ])
-      for (const value of list) {
-        const [x, y] = cellPoint(value),
-          sx = camera.x + x * camera.scale,
-          sy = camera.y + y * camera.scale;
-        if (
-          sx < -130 * camera.scale ||
-          sx > w + 130 * camera.scale ||
-          sy < -45 * camera.scale ||
-          sy > h + 155 * camera.scale
-        )
-          continue;
-        entries.push({ value, object, x, y });
-      }
+    const entries: Entry[] = [];
+    for (const entry of [
+      ...plots.map((value) => ({ value, object: false as const })),
+      ...objects.map((value) => ({ value, object: true as const })),
+    ]) {
+      const { value } = entry;
+      const [x, y] = cellPoint(value),
+        sx = camera.x + x * camera.scale,
+        sy = camera.y + y * camera.scale;
+      if (
+        sx < -130 * camera.scale ||
+        sx > w + 130 * camera.scale ||
+        sy < -45 * camera.scale ||
+        sy > h + 155 * camera.scale
+      )
+        continue;
+      entries.push({ ...entry, x, y });
+    }
     const producers = objects
       .filter((o) => producerReady(o, now))
       .map((o) => o.id)
@@ -1224,37 +1350,39 @@ export function createScene(scene, onPlot, actions = {}) {
       px = player.col + (dest.col - player.col) * progress,
       py = player.row + (dest.row - player.row) * progress;
     const [x, y] = project(px, py);
-    if (playerVisible) entries.push({ player: true, x, y });
-    entries.sort(
+    const layers: LayerEntry[] = [...entries];
+    if (playerVisible) layers.push({ player: true, x, y });
+    layers.sort(
       (a, b) =>
-        Number(b.value?.kind === "caminho") -
-          Number(a.value?.kind === "caminho") ||
+        Number("object" in b && b.object && b.value.kind === "caminho") -
+          Number("object" in a && a.object && a.value.kind === "caminho") ||
         a.y - b.y ||
-        Number(Boolean(a.player)) - Number(Boolean(b.player)),
+        Number("player" in a) - Number("player" in b),
     );
     const subject = active && (byObject.get(active) ?? byPlot.get(active));
     const selected = subject && cellPoint(subject);
-    const behindCanopy = (entry, px, py) =>
+    const behindCanopy = (entry: Located, px: number, py: number) =>
       entry.y > py && entry.y - py < 126 && Math.abs(entry.x - px) < 79;
-    for (const entry of entries) {
+    for (const entry of layers) {
       ctx.save();
       ctx.translate(entry.x, entry.y);
       if (
-        isTree(entry.value) &&
+        "value" in entry &&
+        tree(entry.value) &&
         ((selected && behindCanopy(entry, ...selected)) ||
           (playerVisible && behindCanopy(entry, x, y)))
       )
         ctx.globalAlpha = 0.38;
-      if (moving && entry.value && moving.key === cellKey(entry.value))
+      if (moving && "value" in entry && moving.key === cellKey(entry.value))
         ctx.globalAlpha = 0.28;
-      if (entry.player) {
+      if ("player" in entry) {
         const working = workTimer && motion;
         drawFarmer(
           ctx,
           avatar,
           facing,
           route.length ? (renderTime - walkStart) / 500 : 0,
-          working ? pendingAction.intent : null,
+          working ? (pendingAction?.intent ?? null) : null,
           working ? Math.min(1, (performance.now() - workStart) / actionMs) : 0,
         );
       } else if (entry.object)
@@ -1270,17 +1398,24 @@ export function createScene(scene, onPlot, actions = {}) {
       scene.dataset.targets = String(area.filter((cell) => cell.valid).length);
     } else delete scene.dataset.targets;
     if (orders.length) drawQueue(ctx, orders, camera.scale);
-    meter(workTimer && pendingAction.intent, workStart, camera, x, y);
-    if (moving) drawMoving(moving, gesture.destination);
+    meter(workTimer ? pendingAction?.intent : null, workStart, camera, x, y);
+    if (moving) drawMoving(moving, gesture?.destination ?? null);
   }
   observer.observe(scene);
-  function render(list, time, _inventory = {}, farm = {}) {
+  function render(
+    list: Plot[],
+    time: number,
+    _inventory: Record<string, number> = {},
+    farm: Partial<
+      Pick<Farm, "avatar" | "bounds" | "xp" | "greenCoins" | "objects">
+    > = {},
+  ) {
     now = time;
     clockSample = performance.now();
     avatar = farm.avatar ?? {};
     bounds = farm.bounds ?? initialBounds;
     availableExpansion = actions.canMove()
-      ? expansionOffer(bounds, levelOf(farm.xp), farm.greenCoins)
+      ? expansionOffer(bounds, levelOf(farm.xp ?? 0), farm.greenCoins ?? 0)
       : null;
     plots = list.map((p) => ({
       ...p,
@@ -1335,7 +1470,7 @@ export function createScene(scene, onPlot, actions = {}) {
       playerVisible = true;
       if (!walkable(player, bounds, blocked, byObject)) {
         if (pendingAction) skipOrder("O caminho mudou. A fila continua.");
-        let nearest = null,
+        let nearest: Cell | null = null,
           distance = Infinity;
         for (const step of [1, 0.5]) {
           for (let col = bounds.minCol; col <= bounds.maxCol; col += step)
@@ -1365,17 +1500,17 @@ export function createScene(scene, onPlot, actions = {}) {
     }
     paint();
   }
-  render.removeEntity = (type, value) => {
+  render.removeEntity = (type: Entity["type"], value: Plot | FarmObject) => {
     const cell = integerCell(value);
-    if (isTree(value)) cell.slot = treeSlot(value);
+    if (tree(value)) cell.slot = treeSlot(value);
     const current = actionAt(cell);
     if (current.type !== type || targetAt(cell)?.value.id !== value.id) return;
     requestOrder(cell, current, "remove", {
       sourceID: value.id,
-      name: type === "plot" ? "canteiro" : objectNames[value.kind],
+      name: "kind" in value ? objectNames[value.kind] : "canteiro",
     });
   };
-  render.actOnPlot = (id) => {
+  render.actOnPlot = (id: number) => {
     const p = plots.find((item) => item.id === id);
     if (p) activate({ col: p.col, row: p.row });
     else {
@@ -1388,7 +1523,7 @@ export function createScene(scene, onPlot, actions = {}) {
     stop();
     paint(true);
   };
-  render.setTool = (value, seed) => {
+  render.setTool = (value: string, seed?: string | null) => {
     handCursor = isMachine(value)
       ? machineCursor(value)
       : seed
@@ -1400,12 +1535,12 @@ export function createScene(scene, onPlot, actions = {}) {
     cursor = integerCell(player);
     paint(true);
   };
-  render.setMotion = (value) => {
+  render.setMotion = (value: boolean) => {
     motion = Boolean(value);
     sceneKey = "";
     paint(true);
     if (!motion && route.length) {
-      player = route.at(-1);
+      player = route.at(-1) ?? player;
       if (animation) cancelAnimationFrame(animation);
       route = [];
       animation = 0;
@@ -1416,7 +1551,7 @@ export function createScene(scene, onPlot, actions = {}) {
     }
   };
   render.closeExpansion = expansion.close;
-  render.showGain = (gain) => gains.show(gain, camera, motion);
+  render.showGain = (gain: Gain) => gains.show(gain, camera, motion);
   render.clearGains = gains.clear;
   render.fit = () => {
     whole = true;
