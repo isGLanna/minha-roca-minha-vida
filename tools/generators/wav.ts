@@ -1,4 +1,4 @@
-export function wav(values, rate) {
+export function wav(values: readonly number[], rate: number) {
   const data = Buffer.alloc(44 + values.length * 2);
   data.write("RIFF");
   data.writeUInt32LE(data.length - 8, 4);

@@ -1,14 +1,14 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { expect, test } from "./platform.js";
+import { expect, test, testUrl } from "./platform.ts";
 
 test("nível 60, compra de pacote, colheita e preparo em lote", async ({
   page,
 }) => {
   const project = process.env.ROCA_TEST_COMPOSE;
-  test.skip(!project, "Requer o banco descartável de testes.");
-  const base = process.env.ROCA_TEST_URL;
-  const errors = [];
+  if (!project) return test.skip(true, "Requer o banco descartável de testes.");
+  const base = testUrl();
+  const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const { user } = await (
     await page.request.post(`${base}/api/register`, {

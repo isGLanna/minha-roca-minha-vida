@@ -1,5 +1,5 @@
-import { seasonAt } from "../../client/src/engine/seasons.js";
-import { expect, test } from "./platform.js";
+import { seasonAt } from "../../client/src/engine/seasons.ts";
+import { expect, test, testUrl } from "./platform.ts";
 
 test("a estação muda no primeiro dia de cada mês em Brasília", () => {
   const expected = ["summer", "autumn", "winter", "spring"];
@@ -13,10 +13,10 @@ test("a estação muda no primeiro dia de cada mês em Brasília", () => {
 test("o cenário muda com a aba aberta e o chão não exibe coordenadas", async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.clock.setFixedTime(new Date("2026-12-31T23:59:59-03:00"));
-  await page.goto(process.env.ROCA_TEST_URL);
+  await page.goto(testUrl());
   const scene = page.locator(".scene");
   await expect(scene).toHaveAttribute("data-season", "summer");
   const snapshots = new Set();
@@ -30,7 +30,7 @@ test("o cenário muda com a aba aberta e o chão não exibe coordenadas", async 
     snapshots.add(
       await scene
         .locator(".soil-canvas")
-        .evaluate((canvas) => canvas.toDataURL().length),
+        .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL().length),
     );
   }
   expect(snapshots.size).toBe(4);

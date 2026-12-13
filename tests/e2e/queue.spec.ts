@@ -1,12 +1,12 @@
-import { expect, test } from "./platform.js";
+import { expect, test, testUrl } from "./platform.ts";
 
 test("a fila conserva a ordem, a espécie e a ferramenta até a confirmação de cada trabalho", async ({
   page,
 }) => {
-  const base = process.env.ROCA_TEST_URL;
-  const errors = [];
+  const base = testUrl();
+  const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  const commands = [];
+  const commands: [string, string | number][] = [];
   page.on("websocket", (ws) =>
     ws.on("framesent", ({ payload }) => {
       const command = JSON.parse(payload.toString());
@@ -26,8 +26,8 @@ test("a fila conserva a ordem, a espécie e a ferramenta até a confirmação de
   expect(reg.status()).toBe(201);
   await page.goto(base);
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
-  const lot = (id) => page.locator(`[data-plot="${id}"]`);
-  const seed = async (id) => {
+  const lot = (id: number) => page.locator(`[data-plot="${id}"]`);
+  const seed = async (id: string) => {
     await page.locator("#seed-picker").click();
     await page.locator(`[data-seed="${id}"]`).click();
   };
@@ -74,7 +74,7 @@ test("a fila conserva a ordem, a espécie e a ferramenta até a confirmação de
 test("novo destino substitui a caminhada sem cancelar o trabalho", async ({
   page,
 }) => {
-  const base = process.env.ROCA_TEST_URL;
+  const base = testUrl();
   const reg = await page.request.post(`${base}/api/register`, {
     data: {
       name: "Luana",

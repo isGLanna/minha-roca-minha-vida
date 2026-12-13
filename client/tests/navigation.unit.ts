@@ -1,19 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { Cell } from "../src/entities/model.ts";
 import {
   canTraverse,
   keyOf,
   travelTime,
   walkable,
   walkingPath,
-} from "../src/systems/navigation/navigation.js";
+} from "../src/systems/navigation/navigation.ts";
 
 const bounds = { minCol: -2, maxCol: 5, minRow: -2, maxRow: 5 };
 const start = { col: 0, row: -1 };
 const bed = new Set(
   Array.from({ length: 12 }, (_, i) => `${i % 4},${Math.floor(i / 4)}`),
 );
-const distance = (a, b) => Math.abs(a.col - b.col) + Math.abs(a.row - b.row);
+const distance = (a: Cell, b: Cell) =>
+  Math.abs(a.col - b.col) + Math.abs(a.row - b.row);
 
 test("aproxima pelo centro vizinho mais próximo sem entrar no alvo", () => {
   const goal = { col: 2, row: 0 };
@@ -25,7 +27,7 @@ test("aproxima pelo centro vizinho mais próximo sem entrar no alvo", () => {
     { col: 2, row: -1 },
   ]);
   assert.deepEqual(
-    walkingPath(path.at(-1), goal, bounds, bed, new Map(), true),
+    walkingPath(path[3], goal, bounds, bed, new Map(), true),
     [],
   );
   assert.equal(walkingPath(start, goal, bounds, bed, new Map()), null);
@@ -58,13 +60,17 @@ test("as paredes de um curral bloqueiam a passagem pelas bordas", () => {
 
 test("a pá afasta o personagem da célula que ele ocupa antes de arar", () => {
   const path = walkingPath(start, start, bounds, bed, new Map(), true);
-  assert.equal(distance(path.at(-1), start), 1);
+  assert.ok(path);
+  const last = path.at(-1);
+  assert.ok(last);
+  assert.equal(distance(last, start), 1);
   assert.ok(path.every((p) => !bed.has(keyOf(p))));
 });
 test("rota mínima em campo aberto combina diagonais e retas com velocidade constante", () => {
   const from = { col: -2, row: 0 },
     to = { col: 2, row: 3 };
   const path = walkingPath(from, to, bounds, new Set(), new Map());
+  assert.ok(path);
   let pos = from,
     time = 0;
   for (const next of path) {
@@ -87,6 +93,7 @@ test("uma diagonal não pode cortar o canto do canteiro ou do estábulo", () => 
     origin = { col: 0, row: -1 },
     dest = { col: 2, row: 1 };
   const path = walkingPath(origin, dest, bounds, blocked, objects);
+  assert.ok(path);
   assert.deepEqual(path.at(-1), dest);
   let pos = origin;
   for (const step of path) {
@@ -108,6 +115,7 @@ test("a fileira de árvores deixa passagem mesmo com todos os quadrantes ocupado
   const from = { col: -2, row: 0 },
     goal = { col: 2, row: 0 };
   const route = walkingPath(from, goal, narrow, new Set(), trees);
+  assert.ok(route);
   assert.equal(route.length, 8);
   assert.deepEqual(route.at(-1), goal);
   const corner = { col: -0.5, row: -0.5 },

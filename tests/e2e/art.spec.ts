@@ -3,8 +3,8 @@ import { fileURLToPath } from "node:url";
 import {
   letters,
   nextLetter,
-} from "../../client/src/ui/components/grandmother.js";
-import { expect, test } from "./platform.js";
+} from "../../client/src/ui/components/grandmother.ts";
+import { expect, test, testUrl } from "./platform.ts";
 
 const output = fileURLToPath(new URL("../../docs/art/", import.meta.url));
 const publish = process.env.ROCA_PRANCHAS === "1";
@@ -27,7 +27,7 @@ test("os quinze bilhetes respeitam o nível e a pausa, inclusive após saltos de
 test("dicas da avó acompanham a colheita, o preparo e o plantio. O som é opcional", async ({
   page,
 }) => {
-  const base = process.env.ROCA_TEST_URL;
+  const base = testUrl();
   const register = await page.request.post(`${base}/api/register`, {
     data: {
       name: "Rita",
@@ -72,12 +72,14 @@ test("dicas da avó acompanham a colheita, o preparo e o plantio. O som é opcio
 test("a feira exibe arte nas 58 ofertas e filtra as 26 sementes sem repetição", async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(process.env.ROCA_TEST_URL);
+  await page.goto(testUrl());
   await expect(page.locator(".zefa")).toBeVisible();
-  await page.locator(".zefa img").evaluate((image) => image.decode());
-  const snap = async (name, selector = ".game-board") => {
+  await page
+    .locator(".zefa img")
+    .evaluate((image: HTMLImageElement) => image.decode());
+  const snap = async (name: string, selector = ".game-board") => {
     if (!publish) return;
     await page.mouse.move(1, 1);
     await page
@@ -90,7 +92,9 @@ test("a feira exibe arte nas 58 ofertas e filtra as 26 sementes sem repetição"
   await expect(cards).toHaveCount(58);
   const machines = await page
     .locator(".ware:has(.machine-stats) canvas")
-    .evaluateAll((nodes) => nodes.map((canvas) => canvas.toDataURL()));
+    .evaluateAll((nodes: HTMLCanvasElement[]) =>
+      nodes.map((canvas) => canvas.toDataURL()),
+    );
   expect(machines).toHaveLength(6);
   expect(new Set(machines).size).toBe(6);
   const sheet = await cards.evaluateAll((nodes) => {
@@ -98,9 +102,12 @@ test("a feira exibe arte nas 58 ofertas e filtra as 26 sementes sem repetição"
     board.width = 8 * 144;
     board.height = Math.ceil(nodes.length / 8) * 144;
     const ctx = board.getContext("2d");
+    if (!ctx) throw Error("Canvas indisponível");
     const manifest = nodes.map((node, i) => {
       const c = node.querySelector("canvas");
-      const id = node.querySelector("[data-buy]").dataset.buy;
+      const id = node.querySelector<HTMLElement>("[data-buy]")?.dataset.buy;
+      const name = node.querySelector(".offer-name")?.textContent;
+      if (!id || !c || !name) throw Error("Oferta incompleta");
       const x = (i % 8) * 144,
         y = Math.floor(i / 8) * 144;
       ctx.drawImage(c, x, y, 144, 144);
@@ -109,7 +116,7 @@ test("a feira exibe arte nas 58 ofertas e filtra as 26 sementes sem repetição"
         throw Error(`Sem ilustração em ${id}`);
       return {
         id,
-        name: node.querySelector(".offer-name").textContent,
+        name,
         x,
         y,
         w: 144,
@@ -144,7 +151,7 @@ test("a feira exibe arte nas 58 ofertas e filtra as 26 sementes sem repetição"
     ids.push(
       ...(await page
         .locator(".ware:visible [data-buy]")
-        .evaluateAll((nodes) => nodes.map((n) => n.dataset.buy))),
+        .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-buy")))),
     );
   }
   expect(ids).toHaveLength(26);
