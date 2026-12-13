@@ -1,0 +1,8 @@
+<svg class="hud-picture" viewBox="0 0 56 56" aria-hidden="true"
+    xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#55341f"
+    stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#a7b7b2" fill-rule="evenodd" d="m23 5 9-1 2 7 4 2 6-4 6 7-4 6 1 4 6 2-1 9-7 1-3 4 2 6-8 4-4-5-5 1-4 5-8-4 2-7-3-3-7-1-1-9 6-2 1-5-4-5 6-7 6 3 3-2zm5 13a10 10 0 1 0 0 20 10 10 0 1 0 0-20z"/>
+    <path fill="#728a87" stroke="none" d="m48 34 3-5-.5 6-6.5 2-3.5 5 1.5 5-6 3-3-4 5-4 4-7zm-26 9 5 2-4.5 6-5.5-3 4 1z"/>
+    <circle cx="28" cy="28" r="11.6" fill="none" stroke="#667f7a" stroke-width="2"/>
+    <path stroke="#e1e6d2" stroke-width="2.6" d="m25 8 5-1m-17 8 3-3m-1 12q2-7 9-10"/>
+  </svg>
