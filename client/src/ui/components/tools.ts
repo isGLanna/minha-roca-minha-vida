@@ -1,10 +1,15 @@
-import { seasonName } from "../../engine/seasons.js";
+import { requiredElement } from "@platform/components/index";
+import type { createSounds } from "../../audio/sound.ts";
+import type { createScene } from "../../engine/scene.ts";
+import { seasonName } from "../../engine/seasons.ts";
+import type { Farm } from "../../entities/model.ts";
 import { harvestCoins, levelOf } from "../../entities/model.ts";
-import { drawCrop } from "../../rendering/environment/crops.js";
-import { crops, duration } from "../../systems/farming/crops.js";
-import { actionMs } from "../../systems/interaction/interaction.js";
+import { drawCrop } from "../../rendering/environment/crops.ts";
+import { crops, duration } from "../../systems/farming/crops.ts";
+import { actionMs } from "../../systems/interaction/interaction.ts";
 import { hudCredits } from "../hud/hud.ts";
 import { displayOffer } from "../screens/notebook.ts";
+import type { gamePanels, OpenPanel } from "./panels.ts";
 
 const phases = [
   ["seed", "Semente"],
@@ -13,7 +18,7 @@ const phases = [
   ["ready", "Pronta para colher"],
   ["rotten", "Apodrecida"],
 ];
-export function openGuide(open) {
+export function openGuide(open: OpenPanel) {
   const body = open(
     "guide",
     "Guia de cultivo",
@@ -54,24 +59,25 @@ export function openGuide(open) {
     )
     .join("")}</tbody></table></details>`,
   );
-  for (const canvas of body.querySelectorAll("[data-phase]"))
-    drawCrop(
-      canvas.getContext("2d"),
-      "milho",
-      32,
-      60,
-      58,
-      canvas.dataset.phase,
-    );
+  for (const canvas of body.querySelectorAll<HTMLCanvasElement>(
+    "[data-phase]",
+  )) {
+    const context = canvas.getContext("2d");
+    if (context) drawCrop(context, "milho", 32, 60, 58, canvas.dataset.phase);
+  }
   return body;
 }
-export function chooseSeed(open, farm, choose) {
+export function chooseSeed(
+  open: OpenPanel,
+  farm: Farm | null,
+  choose: (id: string) => void,
+) {
   const body = open(
     "seeds",
     "Sementeira",
     '<p class="seed-cost">Avulsas são cobradas ao plantar. Pacotes exigem estoque. Sementes do inventário são usadas primeiro.</p><div class="seed-list"></div>',
   );
-  const list = body.querySelector(".seed-list");
+  const list = requiredElement(body, ".seed-list");
   for (const [id, crop] of Object.entries(crops).sort(
     ([, a], [, b]) => a.level - b.level,
   )) {
@@ -112,7 +118,11 @@ export function chooseSeed(open, farm, choose) {
   }
 }
 
-export function settings(board, scene, sounds) {
+export function settings(
+  board: HTMLElement,
+  scene: Pick<ReturnType<typeof createScene>, "focusPlayer">,
+  sounds: ReturnType<typeof createSounds>,
+) {
   const key = "terreiro.fazenda.preferencias";
   let preferences = { glow: true, hints: true };
   try {
@@ -129,7 +139,7 @@ export function settings(board, scene, sounds) {
     board.classList.toggle("hide-hints", !preferences.hints);
   }
   apply();
-  return (panels, onCenter) => {
+  return (panels: ReturnType<typeof gamePanels>, onCenter: () => void) => {
     const body = panels.open(
       "settings",
       "Configurações",
@@ -139,17 +149,22 @@ export function settings(board, scene, sounds) {
     <button type="button" class="button" id="center-view">Centrar no personagem</button><details><summary>Créditos da arte</summary>${hudCredits}
     <small class="hud-credits">Ilustrações, personagens e sons criados para Minha Roça, Minha Vida com auxílio de IA. Efeitos gerados no navegador.</small></details>`,
     );
-    const audio = body.querySelector("#game-sound");
+    const audio = requiredElement<HTMLInputElement>(body, "#game-sound");
     audio.checked = sounds.enabled();
     audio.disabled = !(
-      globalThis.AudioContext || globalThis.webkitAudioContext
+      globalThis.AudioContext ||
+      (
+        globalThis as typeof globalThis & {
+          webkitAudioContext?: typeof AudioContext;
+        }
+      ).webkitAudioContext
     );
     audio.onchange = async () => {
       audio.checked = sounds.toggle();
       if (audio.checked && (await sounds.start())) sounds.play("ativar");
     };
-    for (const name of ["glow", "hints"]) {
-      const option = body.querySelector(`#game-${name}`);
+    for (const name of ["glow", "hints"] as const) {
+      const option = requiredElement<HTMLInputElement>(body, `#game-${name}`);
       option.checked = preferences[name];
       option.onchange = () => {
         preferences[name] = option.checked;
@@ -161,7 +176,7 @@ export function settings(board, scene, sounds) {
         }
       };
     }
-    body.querySelector("#center-view").onclick = () => {
+    requiredElement(body, "#center-view").onclick = () => {
       panels.close();
       scene.focusPlayer();
       onCenter();

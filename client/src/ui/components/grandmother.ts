@@ -1,6 +1,19 @@
+import { requiredElement } from "@platform/components/index";
+import type { GameState, Plot } from "../../entities/model.ts";
+
+interface Memory extends LetterProgress {
+  steps: string[];
+  muted: boolean;
+}
+
 import { levelOf } from "../../entities/model.ts";
-import { botany } from "../../rendering/environment/botany.js";
-import { stage } from "../../systems/farming/crops.js";
+import { botany } from "../../rendering/environment/botany.ts";
+import { stage } from "../../systems/farming/crops.ts";
+import {
+  type LetterProgress,
+  letters,
+  nextLetter,
+} from "./grandmother-letters.ts";
 
 const portrait = new URL(
   "../../../../assets/characters/grandmother.webp",
@@ -8,33 +21,6 @@ const portrait = new URL(
 ).href;
 const image = `<img alt="" width="86" height="86" src="${portrait}">`;
 const stamps = Object.values(botany);
-const pause = 72 * 60 * 60 * 1000;
-
-// Cada bilhete é uma lembrança que só se abre a pedido do jogador.
-export const letters = [
-  [2, "No fundo da lata de café, achei um saquinho azul."],
-  [4, "Tem doze grãos de milho dentro. E uma data."],
-  [7, "Foi o ano em que o rio levou a ponte."],
-  [10, "A chuva entrou no paiol. Perdi a semente toda."],
-  [14, "Naquela manhã, ouvi um assobio do outro lado."],
-  [19, "Era a Nair. Trazia uma lata na cabeça."],
-  [25, "Cruzou de canoa. O milho chegou sequinho."],
-  [32, "Perguntei quanto devia. Ela pediu uma espiga."],
-  [40, "Guardei a mais bonita. Nair nem quis."],
-  [49, "“É pra próxima casa que precisar”, ela disse."],
-  [59, "De casa em casa, esse milho rodou o vale."],
-  [70, "Ontem, a neta da Nair bateu aqui no portão."],
-  [82, "Quer começar uma horta. Trouxe uma lata vazia."],
-  [93, "Pus onze grãos na lata. Sobrou um pra você."],
-  [100, "Quando der espiga, meu bem, você escolhe a próxima casa."],
-];
-
-export function nextLetter(memory, level, now) {
-  const next = letters[memory.read];
-  if (!next || level < next[0] || (memory.read && now < memory.last + pause))
-    return null;
-  return next[1];
-}
 
 const lessons = {
   harvest: "Pra colher, clique com o direito ou segure o toque.",
@@ -45,7 +31,11 @@ const lessons = {
   done: "É isso, meu bem! Vou deixar bilhetes no Guia.",
 };
 
-function lesson(steps, plots, now) {
+function lesson(
+  steps: string[],
+  plots: Plot[],
+  now: number,
+): keyof typeof lessons {
   const phases = new Set(plots.map((p) => stage(p, now)));
   if (steps.length === 3) return "done";
   if (!steps.includes("harvest") && phases.has("ready")) return "harvest";
@@ -57,7 +47,7 @@ function lesson(steps, plots, now) {
   return "wait";
 }
 
-export function grandmother(board, state) {
+export function grandmother(board: HTMLElement, state: GameState) {
   const card = document.createElement("aside");
   card.className = "zefa";
   card.hidden = true;
@@ -65,9 +55,10 @@ export function grandmother(board, state) {
   card.innerHTML = `${image}<div><strong>Vó Jandira</strong><p aria-live="polite"></p></div>
     <button type="button" aria-label="Dispensar dicas da Vó Jandira">×</button>`;
   board.append(card);
-  const text = card.querySelector("p");
-  const button = board.querySelector("#guide");
-  let owner, memory;
+  const text = requiredElement(card, "p");
+  const button = requiredElement(board, "#guide");
+  let owner: string | undefined;
+  let memory: Memory = { steps: [], muted: false, read: 0, last: 0 };
   // Preserve os bilhetes já lidos e as preferências gravadas antes da troca de nome.
   const key = () => `terreiro.zefa.1.${owner}`;
   const save = () => {
@@ -109,7 +100,7 @@ export function grandmother(board, state) {
       /* Um registro inválido não impede o jogo. */
     }
   }
-  function sync(event) {
+  function sync(event: StorageEvent) {
     if (owner && event.key === key() && state.farm && !state.visiting) {
       load();
       update();
@@ -141,12 +132,12 @@ export function grandmother(board, state) {
     if (text.textContent !== hint) text.textContent = hint;
     card.dataset.step = step;
   }
-  card.querySelector("button").onclick = () => {
+  requiredElement(card, "button").onclick = () => {
     memory.muted = true;
     save();
     update();
   };
-  function action(kind) {
+  function action(kind: string) {
     if (
       !state.user ||
       state.user.id !== owner ||
@@ -163,7 +154,7 @@ export function grandmother(board, state) {
     save();
     update();
   }
-  function guide(body, close) {
+  function guide(body: HTMLElement, close: () => void) {
     const intro = document.createElement("section");
     intro.className = "zefa-guide";
     intro.innerHTML = `<div>${image}<div><h3>Vó Jandira</h3><p>Agora é você que vai tocar a vida na roça.</p></div></div>
@@ -192,7 +183,7 @@ export function grandmother(board, state) {
     box.className = "letters";
     intro.append(box);
     function show() {
-      const next = nextLetter(memory, levelOf(state.farm.xp), now());
+      const next = nextLetter(memory, levelOf(state.farm?.xp ?? 0), now());
       const summary = document.createElement("summary");
       summary.textContent =
         "O saquinho azul" +
@@ -205,14 +196,16 @@ export function grandmother(board, state) {
         open.textContent = "Ler bilhete da vó";
         open.onclick = () => {
           load();
-          if (next === nextLetter(memory, levelOf(state.farm.xp), now())) {
+          if (
+            next === nextLetter(memory, levelOf(state.farm?.xp ?? 0), now())
+          ) {
             memory.read++;
             memory.last = now();
             save();
           }
           update();
           show();
-          box.querySelector("summary").focus({ preventScroll: true });
+          requiredElement(box, "summary").focus({ preventScroll: true });
         };
         box.append(open);
       } else if (!memory.read) {
@@ -227,9 +220,11 @@ export function grandmother(board, state) {
         const stamp = document.createElement("canvas");
         stamp.width = stamp.height = 100;
         stamp.setAttribute("aria-hidden", "true");
-        stamps[(memory.read - 1 - list.childElementCount) % stamps.length](
-          stamp.getContext("2d"),
-        );
+        const context = stamp.getContext("2d");
+        if (context)
+          stamps[(memory.read - 1 - list.childElementCount) % stamps.length](
+            context,
+          );
         note.append(stamp, line);
         list.append(note);
       }

@@ -1,15 +1,25 @@
+import type { Direction } from "../../network/farm-socket.ts";
+import type { Bounds } from "../../rendering/camera/world.ts";
 import { project } from "../../rendering/camera/world.ts";
-import { initialWorld } from "../../systems/farming/crops.js";
+import type { FrameCamera } from "../../rendering/effects/gains.ts";
+import type { expansionOffer } from "../../systems/construction/expansion.ts";
+import { initialWorld } from "../../systems/farming/crops.ts";
 import "./expansion.css";
 
-import { expansionStep } from "../../systems/construction/expansion.js";
+import { expansionStep } from "../../systems/construction/expansion.ts";
 
-const directions = [
+const directions: readonly [Direction, string, string][] = [
   ["south", "inferior esquerda", "Sul"],
   ["east", "inferior direita", "Leste"],
 ];
 
-function border(ctx, start, end, scale, active) {
+function border(
+  ctx: CanvasRenderingContext2D,
+  start: ReturnType<typeof project>,
+  end: ReturnType<typeof project>,
+  scale: number,
+  active: boolean,
+) {
   const dx = end[0] - start[0],
     dy = end[1] - start[1];
   const length = Math.hypot(dx, dy) * scale;
@@ -48,7 +58,12 @@ function border(ctx, start, end, scale, active) {
   ctx.restore();
 }
 
-function previewStrip(ctx, edge, bounds, scale) {
+function previewStrip(
+  ctx: CanvasRenderingContext2D,
+  edge: Direction,
+  bounds: Bounds,
+  scale: number,
+) {
   const { minRow, maxRow, minCol, maxCol } = bounds;
   const south = edge === "south";
   ctx.save();
@@ -74,7 +89,12 @@ function previewStrip(ctx, edge, bounds, scale) {
 
 // Cada zona interativa acompanha a borda projetada do mapa. A câmera permanece
 // estável na prévia e nenhuma zona cobre as células utilizáveis do terreno.
-export function expansionControls(scene, redraw, expand, signal) {
+export function expansionControls(
+  scene: HTMLElement,
+  redraw: () => void,
+  expand: (dir: Direction, name: string) => void,
+  signal: AbortSignal,
+) {
   const board = scene.closest(".game-board");
   const layer = document.createElement("div");
   layer.className = "expansion-layer";
@@ -85,9 +105,9 @@ export function expansionControls(scene, redraw, expand, signal) {
   hint.hidden = true;
   layer.append(hint);
   scene.append(layer);
-  let selection = "",
+  let selection: Direction | "" = "",
     touch = "";
-  function highlight(dir) {
+  function highlight(dir: Direction | "") {
     if (selection === dir) return;
     selection = dir;
     layer.dataset.preview = dir;
@@ -128,10 +148,10 @@ export function expansionControls(scene, redraw, expand, signal) {
     layer.append(target);
     return { dir, target, label };
   });
-  board.addEventListener(
+  board?.addEventListener(
     "pointerdown",
     (e) => {
-      if (!layer.contains(e.target)) close();
+      if (!(e.target instanceof Node) || !layer.contains(e.target)) close();
     },
     { signal, capture: true },
   );
@@ -142,7 +162,12 @@ export function expansionControls(scene, redraw, expand, signal) {
     },
     { signal },
   );
-  function draw(ctx, camera, bounds, offer) {
+  function draw(
+    ctx: CanvasRenderingContext2D,
+    camera: FrameCamera,
+    bounds: Bounds,
+    offer: ReturnType<typeof expansionOffer>,
+  ) {
     const { minCol, maxCol, minRow, maxRow } = bounds;
     const width = maxCol - minCol + 1,
       height = maxRow - minRow + 1;
@@ -151,7 +176,7 @@ export function expansionControls(scene, redraw, expand, signal) {
       !offer ||
       (width + expansionStep > initialWorld.maxWidth &&
         height + expansionStep > initialWorld.maxHeight);
-    if (layer.hidden) {
+    if (layer.hidden || !offer) {
       selection = touch = "";
       layer.dataset.preview = "";
       hint.hidden = true;

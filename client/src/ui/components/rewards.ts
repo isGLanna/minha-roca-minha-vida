@@ -1,3 +1,5 @@
+import { requiredElement } from "@platform/components/index";
+import type { Catalog, Item, LevelPrize } from "../../entities/model.ts";
 import {
   greenNotes,
   levelOf,
@@ -10,18 +12,23 @@ import { drawItem } from "../screens/notebook.ts";
 import "./rewards.css";
 
 // As premiações vêm do servidor. A animação não envia comandos econômicos.
-export function milestones(board) {
+export function milestones(board: HTMLElement) {
   const card = document.createElement("aside");
   card.className = "level-gift";
   card.hidden = true;
   card.setAttribute("role", "status");
   card.setAttribute("aria-live", "polite");
   board.append(card);
-  let userID,
-    previous,
-    timeout,
+  let userID: string | undefined,
+    previous: number | undefined,
+    timeout: ReturnType<typeof setTimeout> | undefined,
     epoch = 0;
-  const queue = [];
+  const queue: {
+    prize: LevelPrize;
+    reward: Catalog["rewards"][number];
+    item: Item;
+    unlocked: string[];
+  }[] = [];
   function next() {
     card.hidden = true;
     const current = queue.shift();
@@ -32,17 +39,17 @@ export function milestones(board) {
     card.dataset.tier = String(tier);
     card.dataset.item = prize.item;
     card.innerHTML = `<div class="prize-emblem"><canvas width="96" height="96" aria-hidden="true"></canvas></div><div><strong></strong><span class="tier-badge"></span><p></p><small></small></div>`;
-    card.querySelector("strong").textContent =
+    requiredElement(card, "strong").textContent =
       level === 1 ? "Boas-vindas ao nível 1!" : `Nível ${level}!`;
-    const description = card.querySelector("p");
-    drawItem(card.querySelector("canvas"), item);
-    card.querySelector(".tier-badge").textContent =
+    const description = requiredElement(card, "p");
+    drawItem(requiredElement(card, "canvas"), item);
+    requiredElement(card, ".tier-badge").textContent =
       `${tierNames[tier]} · ${percent(reward.tierChances[tier - 1])}`;
     description.innerHTML = currencyIcon("greenCoins");
     description.append(
       `+${greenNotes(reward.greenCoins)} · ${prize.quantity} × ${item.name}`,
     );
-    card.querySelector("small").textContent =
+    requiredElement(card, "small").textContent =
       unlocked.length && level > 1
         ? `Liberado na loja · ${unlocked.join(", ")}`
         : "Presentes recebidos no caderno";
@@ -67,7 +74,12 @@ export function milestones(board) {
     card.hidden = true;
   }
   let lastPrizeCount = 0;
-  async function update(id, xp, welcome, prizes) {
+  async function update(
+    id?: string,
+    xp?: number,
+    welcome?: boolean,
+    prizes?: LevelPrize[],
+  ) {
     if (userID !== id) {
       userID = id;
       reset();

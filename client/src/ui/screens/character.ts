@@ -1,8 +1,11 @@
-import { notify } from "@platform/components/index";
+import { notify, requiredElement } from "@platform/components/index";
+import type { FarmActions } from "../../core/session.ts";
+import type { Farm } from "../../entities/model.ts";
 import {
   avatarPalettes,
   drawAvatar,
-} from "../../rendering/characters/avatar.js";
+} from "../../rendering/characters/avatar.ts";
+import type { gamePanels } from "../components/panels.ts";
 
 const avatarOptions = {
   roupa: {
@@ -42,7 +45,12 @@ const faces = {
   piscada: "Piscada",
   oculos: "Óculos",
 };
-function picker(name, label, options, selected) {
+function picker(
+  name: string,
+  label: string,
+  options: Record<string, string>,
+  selected: string,
+) {
   return `<fieldset class="pick-${name}"><legend>${label}</legend>${Object.entries(
     options,
   )
@@ -53,7 +61,13 @@ function picker(name, label, options, selected) {
     )
     .join("")}</fieldset>`;
 }
-export function customize(avatar, send, guest, enter, panels) {
+export function customize(
+  avatar: Farm["avatar"],
+  send: FarmActions["send"],
+  guest: boolean,
+  enter: () => void,
+  panels: ReturnType<typeof gamePanels>,
+) {
   const fields = Object.entries(avatarOptions)
     .map(
       ([key, field]) =>
@@ -68,7 +82,9 @@ export function customize(avatar, send, guest, enter, panels) {
               '<option value="' +
               v +
               '" ' +
-              (avatar[key] === v ? "selected" : "") +
+              ((key === "roupa" ? avatar.roupa : avatar.chapeu) === v
+                ? "selected"
+                : "") +
               ">" +
               label +
               "</option>",
@@ -93,22 +109,49 @@ export function customize(avatar, send, guest, enter, panels) {
       (guest ? "Entrar para personalizar" : "Salvar personagem") +
       "</button></form>",
   );
-  const form = body.querySelector("form");
-  const hair = form.elements.cabelo;
-  const choices = { [avatar.sexo || "masculino"]: avatar.cabelo || "1" };
+  const form = requiredElement(body, "form");
+  const hair = requiredElement<HTMLSelectElement>(
+    form,
+    'select[name="cabelo"]',
+  );
+  const sex = () =>
+    requiredElement<HTMLInputElement>(form, 'input[name="sexo"]:checked')
+      .value === "feminino"
+      ? "feminino"
+      : "masculino";
+  const choices: Partial<Record<"masculino" | "feminino", string>> = {
+    [avatar.sexo || "masculino"]: avatar.cabelo || "1",
+  };
   function refreshHair() {
-    const sex = form.elements.sexo.value;
+    const selectedSex = sex();
     hair.replaceChildren(
-      ...hairstyles[sex].map((label, i) => new Option(label, String(i + 1))),
+      ...hairstyles[selectedSex].map(
+        (label, i) => new Option(label, String(i + 1)),
+      ),
     );
-    hair.value = choices[sex] || "1";
+    hair.value = choices[selectedSex] || "1";
   }
   refreshHair();
-  const read = () => Object.fromEntries(new FormData(form));
+  const read = (): Farm["avatar"] => {
+    const data = new FormData(form);
+    return {
+      pele: String(data.get("pele")),
+      roupa: String(data.get("roupa")),
+      chapeu: String(data.get("chapeu")),
+      rosto: String(data.get("rosto")),
+      cabelo: hair.value,
+      sexo: sex(),
+    };
+  };
   const paint = () => {
     const values = read();
-    drawAvatar(body.querySelector(".avatar-preview"), values);
-    for (const option of body.querySelectorAll("[data-face]"))
+    drawAvatar(
+      requiredElement<HTMLCanvasElement>(body, ".avatar-preview"),
+      values,
+    );
+    for (const option of body.querySelectorAll<HTMLCanvasElement>(
+      "[data-face]",
+    ))
       drawAvatar(option, {
         ...values,
         rosto: option.dataset.face,
@@ -117,8 +160,12 @@ export function customize(avatar, send, guest, enter, panels) {
   };
   paint();
   form.onchange = (event) => {
-    if (event.target.name === "sexo") refreshHair();
-    choices[form.elements.sexo.value] = hair.value;
+    if (
+      event.target instanceof HTMLInputElement &&
+      event.target.name === "sexo"
+    )
+      refreshHair();
+    choices[sex()] = hair.value;
     paint();
   };
   form.onsubmit = async (e) => {
@@ -127,14 +174,17 @@ export function customize(avatar, send, guest, enter, panels) {
       enter();
       return;
     }
-    const submit = form.querySelector("button");
+    const submit = requiredElement(form, "button");
     submit.disabled = true;
     try {
       await send({ type: "customize", avatar: read() });
       panels.close();
       notify("Personagem atualizado.");
     } catch (error) {
-      form.querySelector("[role=alert]").textContent = error.message;
+      requiredElement(form, "[role=alert]").textContent =
+        error instanceof Error
+          ? error.message
+          : "Não foi possível salvar o personagem.";
       submit.disabled = false;
     }
   };
