@@ -898,3 +898,369 @@ test("arrastar preserva objetos, culturas e solo e respeita os destinos ocupados
   await drag(empty, 1, -1);
   await page.reload();
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
+  await page.locator("#whole-view").click();
+  await expect(empty).toHaveAttribute("data-row", "-1");
+  await expect(empty).toHaveAttribute("data-fertilized", "true");
+  await expect(ripe).toHaveAttribute("data-col", "4");
+  await expect(ripe).toHaveAccessibleName(/Milho.*Pronto/i);
+  await expect(animal).toHaveAttribute("data-col", "1");
+  await expect(building).toHaveAttribute("data-col", "4");
+  await expect(tree).toHaveAttribute("data-row", "4");
+  await expect(tree).toHaveAttribute("data-production-ready", "true");
+  await tree.click();
+  await expect(page.locator(".entity-info")).toContainText("Maçã");
+  await expect(page.locator("#coins")).toHaveText("30");
+});
+
+test("colheita aguarda 300 ms ao chegar e pode ser cancelada", async ({
+  page,
+}) => {
+  const base = process.env.ROCA_TEST_URL;
+  await page.request.post(`${base}/api/register`, {
+    data: {
+      name: "Pedro",
+      email: `pausa-${crypto.randomUUID()}@example.test`,
+      password: "1234",
+    },
+  });
+  await page.addInitScript(() => {
+    const send = WebSocket.prototype.send;
+    window.times = [];
+    document.addEventListener(
+      "contextmenu",
+      () => {
+        window.clicked = performance.now();
+      },
+      true,
+    );
+    WebSocket.prototype.send = function (data) {
+      if (JSON.parse(data).type === "harvest")
+        window.times.push(performance.now() - window.clicked);
+      return send.call(this, data);
+    };
+  });
+  await page.goto(base);
+  await expect(page.locator("#connection")).toHaveText("Sincronizado");
+  const lot = page.locator('[data-plot="0"]');
+  await lot.click({ button: "right" });
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(350);
+  await expect(page.locator("#coins")).toHaveText("40");
+  await lot.click({ button: "right" });
+  await expect(page.locator(".work-meter")).toBeVisible();
+  await expect(page.locator("#coins")).toHaveText("231");
+  const times = await page.evaluate(() => window.times);
+  expect(times).toHaveLength(1);
+  expect(times[0]).toBeGreaterThanOrEqual(299);
+});
+
+test("dois canteiros vizinhos exigem duas ações completas em sequência", async ({
+  page,
+}) => {
+  const base = process.env.ROCA_TEST_URL;
+  await page.request.post(`${base}/api/register`, {
+    data: {
+      name: "Mara",
+      email: `fila-${crypto.randomUUID()}@example.test`,
+      password: "1234",
+    },
+  });
+  await page.addInitScript(() => {
+    const send = WebSocket.prototype.send;
+    window.workLog = [];
+    WebSocket.prototype.send = function (data) {
+      const cmd = JSON.parse(data);
+      if (cmd.type === "harvest") {
+        window.workLog.push({
+          event: "send",
+          plot: cmd.plot,
+          time: performance.now(),
+        });
+        const ack = (event) => {
+          if (JSON.parse(event.data).requestId !== cmd.id) return;
+          window.workLog.push({
+            event: "ack",
+            plot: cmd.plot,
+            time: performance.now(),
+          });
+          this.removeEventListener("message", ack);
+        };
+        this.addEventListener("message", ack);
+      }
+      return send.call(this, data);
+    };
+  });
+  await page.goto(base);
+  await expect(page.locator("#connection")).toHaveText("Sincronizado");
+  await page.evaluate(() => {
+    for (const id of [0, 1]) {
+      document.querySelector(`[data-plot="${id}"]`).dispatchEvent(
+        new MouseEvent("contextmenu", {
+          bubbles: true,
+          cancelable: true,
+          button: 2,
+        }),
+      );
+    }
+  });
+  await expect(page.locator(".scene")).toHaveAttribute("data-queue", "2");
+  await expect(page.locator(".scene")).toHaveAttribute("data-queue", "0");
+  const log = await page.evaluate(() => window.workLog);
+  expect(log.map(({ event, plot }) => [event, plot])).toEqual([
+    ["send", 0],
+    ["ack", 0],
+    ["send", 1],
+    ["ack", 1],
+  ]);
+  expect(log[2].time - log[1].time).toBeGreaterThanOrEqual(410);
+  await expect(page.locator("#coins")).toHaveText("329");
+});
+
+test("o nível 2 sorteia um único presente e preserva o histórico", async ({
+  page,
+}) => {
+  const project = process.env.ROCA_TEST_COMPOSE;
+  test.skip(!project, "Usa apenas o banco descartável dos testes.");
+  const base = process.env.ROCA_TEST_URL;
+  const reg = await page.request.post(`${base}/api/register`, {
+    data: {
+      name: "Amanda",
+      email: `premio-${crypto.randomUUID()}@example.test`,
+      password: "1190",
+    },
+  });
+  const { user } = await reg.json();
+  execFileSync(
+    "docker",
+    [
+      "compose",
+      "-p",
+      project,
+      "-f",
+      "compose.yaml",
+      "exec",
+      "-T",
+      "postgres",
+      "psql",
+      "-U",
+      "terreiro",
+      "-d",
+      "terreiro",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-v",
+      `jogador=${user.id}`,
+    ],
+    {
+      cwd: fileURLToPath(new URL("../../../", import.meta.url)),
+      input: "UPDATE farms SET xp=72 WHERE user_id=:'jogador'::uuid;",
+    },
+  );
+  await page.goto(base);
+  await expect(page.locator("#level")).toContainText("72 XP");
+  await page.locator('[data-plot="0"]').click({ button: "right" });
+  await expect(page.locator(".level-gift")).toContainText("Nível 2");
+  await expect(page.locator("#green-coins")).toHaveText("12");
+  const prizes = async () =>
+    (await (await page.request.get(`${base}/api/farm`)).json()).farm
+      .levelPrizes;
+  const history = await prizes();
+  expect(history).toHaveLength(2);
+  const prize = history[1];
+  expect(prize.greenCoins).toBe(7);
+  const { rewardTiers, items } = await (
+    await page.request.get(`${base}/api/shop`)
+  ).json();
+  const name = items.find((i) => i.id === prize.item).name;
+  expect(rewardTiers[prize.tier - 1].items).toContainEqual({
+    item: prize.item,
+    quantity: prize.quantity,
+  });
+  await expect(page.locator(".level-gift")).toHaveAttribute(
+    "data-tier",
+    String(prize.tier),
+  );
+  await expect(page.locator(".level-gift")).toContainText(name);
+  await page.locator("#book").click();
+  await page.locator("[data-book-tab=history]").click();
+  await expect(page.locator('.prize-history [data-level="2"]')).toContainText(
+    name,
+  );
+  await expect(page.locator('.prize-history [data-level="2"]')).toContainText(
+    "7 notas verdes",
+  );
+  await page.reload();
+  expect(await prizes()).toEqual(history);
+  await expect(page.locator("#level")).toContainText("75 XP");
+  await expect(page.locator(".level-gift")).toBeHidden();
+  await page.locator("#shop").click();
+  await expect(page.locator('[data-buy="uva"]')).toBeDisabled();
+  await expect(page.locator('[data-buy="espinafre"]')).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await page.locator("#guide").click();
+  await page.locator(".letters summary").click();
+  await page.getByRole("button", { name: "Ler bilhete da vó" }).click();
+  await expect(page.locator(".letters li")).toHaveCount(1);
+  await expect(page.locator(".letters li")).toContainText("saquinho azul");
+  await page.reload();
+  await expect(page.locator("#connection")).toHaveText("Sincronizado");
+  await page.locator("#guide").click();
+  await page.locator(".letters summary").click();
+  await expect(page.locator(".letters li canvas")).toBeVisible();
+  await expect(page.locator(".letters button")).toHaveCount(0);
+});
+
+test("guardar e recolocar peças e remover apenas canteiros vazios", async ({
+  page,
+}) => {
+  const base = process.env.ROCA_TEST_URL;
+  await page.request.post(`${base}/api/register`, {
+    data: {
+      name: "Rosa",
+      email: `guardar-${crypto.randomUUID()}@example.test`,
+      password: "5401",
+    },
+  });
+  await page.goto(base);
+  await expect(page.locator("#connection")).toHaveText("Sincronizado");
+  await page.locator("#whole-view").click();
+  await page.locator("#tool-till").click();
+  await page.locator("#release-tool").click();
+  const tree = page.locator('button[data-kind="macieira"]');
+  await tree.press("Enter");
+  await page.locator("[data-remove=object]").click();
+  await page.locator(".entity-removal").getByText("Cancelar").click();
+  await expect(tree).toHaveCount(1);
+  await page.locator("[data-remove=object]").click();
+  await page.locator(".entity-removal").getByText("Confirmar").click();
+  await expect(tree).toHaveCount(0);
+  const curral = page.locator('button[data-kind="curral"]');
+  await curral.press("Enter");
+  await page.locator("[data-remove=object]").click();
+  const stable = page.locator('button[data-kind="estabulo"]');
+  await stable.press("Enter");
+  await page.locator("#release-tool").click();
+  await expect(curral).toHaveCount(0);
+  await expect(stable).toHaveCount(0, { timeout: 10000 });
+  await page.reload();
+  await expect(page.locator("#connection")).toHaveText("Sincronizado");
+  await page.locator("#book").click();
+  await page.locator("[data-place=base-macieira]").click();
+  await expect(tree).toHaveAttribute("data-production-ready", "false");
+  await expect(page.locator("[data-place=base-estabulo]")).toBeVisible();
+  await page.locator("[data-place=base-curral]").click();
+  await expect(curral).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await page.locator('[data-plot="0"]').press("Enter");
+  await expect(page.locator(".entity-info")).toBeVisible();
+  await expect(page.locator("[data-remove=plot]:visible")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.locator('[data-plot="2"]').press("Enter");
+  await page.locator("[data-remove=plot]").click();
+  await expect(page.locator("[data-plot]")).toHaveCount(11);
+  await page.reload();
+  await expect(page.locator("#connection")).toHaveText("Sincronizado");
+  await expect(page.locator("[data-plot]")).toHaveCount(11);
+  await expect(curral).toHaveCount(1);
+});
+
+test("ganhos flutuam sem fundo e somem após a colheita", async ({ page }) => {
+  const base = process.env.ROCA_TEST_URL;
+  const reg = await page.request.post(`${base}/api/register`, {
+    data: {
+      name: "Ana",
+      email: `pomar-${crypto.randomUUID()}@example.test`,
+      password: "3210",
+    },
+  });
+  expect(reg.status()).toBe(201);
+  await page.goto(base);
+  await expect(page.locator("#connection")).toHaveText("Sincronizado");
+  await page.locator('[data-plot="0"]').click({ button: "right" });
+  const gain = page.locator(".harvest-gain");
+  await expect(gain.locator(".gain-gold")).toContainText("+191");
+  await expect(gain.locator(".gain-xp")).toContainText("+3");
+  await expect(gain).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(gain).toHaveCount(0);
+  await page.locator("#whole-view").click();
+  await page.locator('[data-kind="macieira"]').click({ button: "right" });
+  await expect(gain.locator(".gain-gold")).toContainText("+3", {
+    timeout: 10000,
+  });
+  await expect(gain.locator(".gain-xp")).toContainText("+1");
+});
+
+test("o XP atual corrige o nível sem pagar de novo um prêmio antigo", async ({
+  page,
+}) => {
+  const base = process.env.ROCA_TEST_URL;
+  const { user } = await (
+    await page.request.post(`${base}/api/register`, {
+      data: {
+        name: "Dora",
+        email: `curva-${crypto.randomUUID()}@example.test`,
+        password: "1234",
+      },
+    })
+  ).json();
+  prepareFarm(
+    user.id,
+    `xp=1095,level_prizes=level_prizes || '[{"level":8,"item":"arroz","quantity":1,"greenCoins":13,"tier":1}]'::jsonb`,
+  );
+  await page.goto(base);
+  await expect(page.locator("#connection")).toHaveText("Sincronizado");
+  await page.locator("#book").click();
+  await expect(page.locator(".level-line")).toHaveText("Nível 7 · 1095 XP");
+  await page.locator("[data-book-tab=levels]").click();
+  await expect(page.locator('.level-track [data-level="8"]')).toContainText(
+    "Prêmio já recebido",
+  );
+  await expect(page.locator(".next-gift")).toContainText("Nível 9");
+  await page.keyboard.press("Escape");
+  await page.locator('[data-plot="0"]').click({ button: "right" });
+  await expect(page.locator("#level")).toContainText("1098 XP");
+  await expect(page.locator("#green-coins")).toHaveText("5");
+  await expect(page.locator(".level-gift")).toBeHidden();
+  await page.locator("#book").click();
+  await expect(page.locator(".level-line")).toHaveText("Nível 8 · 1098 XP");
+});
+
+test("bordas de expansão só aparecem com nível e notas suficientes", async ({
+  page,
+}) => {
+  const base = process.env.ROCA_TEST_URL;
+  const { user } = await (
+    await page.request.post(`${base}/api/register`, {
+      data: {
+        name: "Cora",
+        email: `bordas-${crypto.randomUUID()}@example.test`,
+        password: "1234",
+      },
+    })
+  ).json();
+  const layer = page.locator(".expansion-layer");
+  const options = layer.locator("button:visible");
+  const load = async (xp, notes) => {
+    prepareFarm(user.id, `xp=${xp}, green_coins=${notes}`);
+    await page.goto(base);
+    await page.reload();
+    await expect(page.locator("#connection")).toHaveText("Sincronizado");
+    await page.locator("#whole-view").click();
+  };
+  await load(398, 50);
+  await expect(layer).toBeHidden();
+  await load(399, 4);
+  await expect(layer).toBeHidden();
+  await load(399, 50);
+  await expect(options).toHaveCount(2);
+  await options.first().click();
+  await expect(page.locator("#green-coins")).toHaveText("45");
+  await expect(layer).toBeHidden();
+  await expect(options).toHaveCount(0);
+  await load(1685, 7);
+  await expect(options).toHaveCount(2);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await options.last().click();
+  await expect(page.locator("#green-coins")).toHaveText("0");
+  await expect(layer).toBeHidden();
+});
