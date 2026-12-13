@@ -1,0 +1,168 @@
+export type Wallet = "coins" | "greenCoins";
+export interface Item {
+  tier?: number;
+  id: string;
+  name: string;
+  category: string;
+  currency: Wallet;
+  price: number;
+  description: string;
+  level: number;
+  sellPrice: number;
+  growSeconds: number;
+  reward: number;
+  xp: number;
+  packSize?: number;
+}
+export type Tier = 1 | 2 | 3;
+export const tierNames = { 1: "Comum", 2: "Raro", 3: "Épico" } as const;
+export const percent = (value: number) =>
+  `${value.toLocaleString("pt-BR", { maximumFractionDigits: 3 })}%`;
+export const greenNotes = (value: number) =>
+  `${value} ${value === 1 ? "nota verde" : "notas verdes"}`;
+export interface LevelPrize {
+  greenCoins?: number;
+  level: number;
+  tier: Tier;
+  item: string;
+  quantity: number;
+}
+export interface Catalog {
+  items: Item[];
+  starterItems: Item[];
+  rewards: {
+    level: number;
+    xpRequired: number;
+    tierChances: [number, number, number];
+    greenCoins: number;
+  }[];
+  rewardTiers: {
+    tier: Tier;
+    items: { item: string; quantity: number }[];
+  }[];
+}
+export interface Farm {
+  coins: number;
+  greenCoins: number;
+  xp: number;
+  version: number;
+  levelPrizes: LevelPrize[];
+  inventory: Record<string, number>;
+  products: Record<string, number>;
+  bounds: { minCol: number; maxCol: number; minRow: number; maxRow: number };
+  objects: {
+    id: string;
+    kind: string;
+    col: number;
+    row: number;
+    slot?: number;
+    blocking: boolean;
+    production?: {
+      product: string;
+      label: string;
+      quantity: number;
+      readyAt: string;
+      cooldownSeconds: number;
+      coins: number;
+      xp: number;
+    };
+    quantity: number;
+  }[];
+  plots: {
+    id: number;
+    col: number;
+    row: number;
+    crop: string | null;
+    plantedAt: string | null;
+    readyAt: string | null;
+    rotAt: string | null;
+    needsTilling: boolean;
+    fertilized: boolean;
+  }[];
+  avatar: {
+    pele: string;
+    roupa: string;
+    chapeu: string;
+    rosto?: string;
+    cabelo?: string;
+    sexo?: "masculino" | "feminino";
+  };
+}
+export interface GameState {
+  user: { id: string; name: string; email: string } | null;
+  farm: Farm | null;
+  selected: string;
+  offset: number;
+  status: string;
+  visiting?: { id: string; name: string } | null;
+}
+export const categoryNames: Record<string, string> = {
+  sementes: "Sementes",
+  animais: "Animais",
+  arvores: "Árvores",
+  construcoes: "Construções",
+  decoracoes: "Decorações",
+  maquinas: "Máquinas",
+  insumos: "Insumos",
+};
+let milestones: number[] = [0];
+export function setLevels(rewards: Catalog["rewards"]) {
+  if (
+    !rewards.length ||
+    rewards[0].xpRequired !== 0 ||
+    rewards.some(
+      (entry, i) =>
+        entry.level !== i + 1 ||
+        !Number.isSafeInteger(entry.xpRequired) ||
+        (i > 0 && entry.xpRequired <= rewards[i - 1].xpRequired),
+    )
+  )
+    throw new Error("A lista de níveis está incompleta.");
+  milestones = rewards.map((entry) => entry.xpRequired);
+}
+export const levelOf = (xp: number) =>
+  milestones.findLastIndex((required) => xp >= required) + 1;
+export function progressOf(xp: number) {
+  const level = levelOf(xp);
+  const current = milestones[level - 1];
+  const next = milestones[level];
+  const max = level === milestones.length;
+  return {
+    level,
+    max,
+    earned: max ? 1 : xp - current,
+    needed: max ? 1 : next - current,
+    remaining: max ? 0 : next - xp,
+  };
+}
+export const harvestCoins = (base: number, fertilized = false) =>
+  fertilized ? Math.ceil(base * 1.25) : base;
+export const walletName = (wallet: Wallet) =>
+  wallet === "coins" ? "moedas de ouro" : "notas verdes";
+export const objectNames: Record<string, string> = {
+  caminho: "Caminho de pedras",
+  curral: "Curral",
+  estabulo: "Estábulo",
+  macieira: "Macieira",
+  mangueira: "Mangueira",
+  coqueiro: "Coqueiro",
+  poco: "Poço",
+  cerca: "Cerca",
+  galinha: "Galinha",
+  porco: "Porco",
+  vaca: "Vaca",
+  cavalo: "Cavalo",
+  carneiro: "Carneiro",
+  bananeira: "Bananeira",
+  cerejeira: "Cerejeira",
+  goiabeira: "Goiabeira",
+  cajueiro: "Cajueiro",
+  cajazeira: "Cajazeira",
+  celeiro: "Celeiro",
+  moinho: "Moinho",
+  cabana: "Cabana",
+  oficina: "Oficina",
+  feno: "Fardo de feno",
+  fogueira: "Fogueira",
+  lagoa: "Lagoa",
+};
