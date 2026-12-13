@@ -1,5 +1,10 @@
-export const keyOf = ({ col, row }) => `${col},${row}`;
-export const isInside = (p, b) =>
+import type { Bounds, Cell, WorldObject } from "../../entities/model.ts";
+
+type Obstacles = ReadonlyMap<string, Pick<WorldObject, "blocking">>;
+type SearchNode = { point: Cell; cost: number; priority: number };
+
+export const keyOf = ({ col, row }: Cell) => `${col},${row}`;
+export const isInside = (p: Cell, b: Bounds) =>
   p.col >= b.minCol &&
   p.col <= b.maxCol &&
   p.row >= b.minRow &&
@@ -10,10 +15,15 @@ const axes = [
   [0, 1],
   [-1, 0],
 ];
-const adjacent = (p, step) =>
+const adjacent = (p: Cell, step: number) =>
   axes.map(([x, y]) => ({ col: p.col + x * step, row: p.row + y * step }));
 
-export function walkable(point, bounds, blocked, objects) {
+export function walkable(
+  point: Cell,
+  bounds: Bounds,
+  blocked: ReadonlySet<string>,
+  objects: Obstacles,
+) {
   if (!isInside(point, bounds)) return false;
   if (Number.isInteger(point.col) && Number.isInteger(point.row))
     return !blocked.has(keyOf(point));
@@ -27,10 +37,16 @@ export function walkable(point, bounds, blocked, objects) {
 }
 
 const directions = [...axes, [1, -1], [1, 1], [-1, 1], [-1, -1]];
-export function travelTime(a, b) {
+export function travelTime(a: Cell, b: Cell) {
   return Math.hypot(a.col - b.col, a.row - b.row) * 500;
 }
-export function canTraverse(a, b, bounds, blocked, objects) {
+export function canTraverse(
+  a: Cell,
+  b: Cell,
+  bounds: Bounds,
+  blocked: ReadonlySet<string>,
+  objects: Obstacles,
+) {
   if (!walkable(b, bounds, blocked, objects)) return false;
   if (a.col === b.col || a.row === b.row) return true;
   // Na malha de meio passo, só diagonais cruzam o centro de um quadrante.
@@ -49,8 +65,8 @@ export function canTraverse(a, b, bounds, blocked, objects) {
 
 // Fila de prioridade mínima da busca A*. A malha máxima tem 127 × 127 pontos.
 class Frontier {
-  entries = [];
-  add(node) {
+  entries: SearchNode[] = [];
+  add(node: SearchNode) {
     const heap = this.entries;
     let i = heap.length;
     heap.push(node);
@@ -66,7 +82,7 @@ class Frontier {
     const heap = this.entries,
       first = heap[0],
       last = heap.pop();
-    if (!heap.length) return first;
+    if (!last || !heap.length) return first;
     let i = 0;
     while (i * 2 + 1 < heap.length) {
       let child = i * 2 + 1;
@@ -84,27 +100,28 @@ class Frontier {
   }
 }
 
-function octile(a, b) {
+function octile(a: Cell, b: Cell) {
   const x = Math.abs(a.col - b.col),
     y = Math.abs(a.row - b.row);
   return Math.max(x, y) + (Math.SQRT2 - 1) * Math.min(x, y);
 }
 export function walkingPath(
-  start,
-  target,
-  bounds,
-  blocked,
-  objects,
+  start: Cell,
+  target: Cell,
+  bounds: Bounds,
+  blocked: ReadonlySet<string>,
+  objects: Obstacles,
   approach = false,
-) {
+): Cell[] | null {
   if (!isInside(target, bounds)) return null;
   const targetKey = keyOf(target);
-  const tree = approach && target.slot !== undefined;
+  const slot = target.slot;
+  const tree = approach && slot !== undefined;
   const candidates = tree
     ? [
         { col: target.col, row: target.row },
-        { col: target.col + (target.slot & 1 ? 0.5 : -0.5), row: target.row },
-        { col: target.col, row: target.row + (target.slot & 2 ? 0.5 : -0.5) },
+        { col: target.col + (slot & 1 ? 0.5 : -0.5), row: target.row },
+        { col: target.col, row: target.row + (slot & 2 ? 0.5 : -0.5) },
       ]
     : approach
       ? adjacent(target, 1)
@@ -118,7 +135,7 @@ export function walkingPath(
   const frontier = new Frontier(),
     startKey = keyOf(start);
   const cost = new Map([[startKey, 0]]),
-    previous = new Map();
+    previous = new Map<string, Cell>();
   frontier.add({ point: start, cost: 0, priority: 0 });
   while (frontier.entries.length) {
     const current = frontier.take(),
@@ -126,9 +143,13 @@ export function walkingPath(
       key = keyOf(a);
     if (current.cost !== cost.get(key)) continue;
     if (goalKeys.has(key)) {
-      const path = [];
-      for (let p = a; previous.has(keyOf(p)); p = previous.get(keyOf(p)))
+      const path: Cell[] = [];
+      for (let p: Cell | undefined = a; p; ) {
+        const parent = previous.get(keyOf(p));
+        if (!parent) break;
         path.push(p);
+        p = parent;
+      }
       return path.reverse();
     }
     for (const [dx, dy] of directions) {

@@ -1,5 +1,11 @@
-export function queuedPlot(plot, order) {
-  if (!order) return plot;
+import type { Order } from "../../engine/scene/types.ts";
+import type { Plot } from "../../entities/model.ts";
+
+export function queuedPlot(
+  plot: Plot | undefined,
+  order: Order | undefined,
+): Plot | undefined {
+  if (!order || !plot) return plot;
   const next = { ...plot, ...order.cell };
   switch (order.intent) {
     case "harvest":
@@ -14,7 +20,7 @@ export function queuedPlot(plot, order) {
     case "plant":
       return {
         ...next,
-        crop: order.crop,
+        crop: order.crop ?? null,
         needsTilling: false,
         readyAt: null,
         rotAt: null,
@@ -27,7 +33,7 @@ export function queuedPlot(plot, order) {
 }
 
 // A projeção é local. Cada ordem continua dependendo da confirmação anterior.
-export function lastWork(orders, key) {
+export function lastWork(orders: readonly Order[], key: string) {
   return orders.findLast(
     (o) =>
       o.key === key &&
