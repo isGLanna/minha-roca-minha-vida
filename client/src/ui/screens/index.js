@@ -1,0 +1,551 @@
+import "./farm.css";
+import "./market.css";
+
+import { createSounds } from "../../audio/sound.js";
+import { drawAvatar } from "../../rendering/characters/avatar.js";
+import { grandmother } from "../components/grandmother.js";
+import "../components/grandmother.css";
+import { notify } from "@platform/components/index.js";
+import { createScene } from "../../engine/scene.js";
+import { levelOf } from "../../entities/model.ts";
+import { harvestGain } from "../../rendering/effects/gains.js";
+import {
+  crops,
+  defaultAvatar,
+  initialWorld,
+} from "../../systems/farming/crops.js";
+import { isMachine } from "../../systems/farming/mechanization.js";
+import { inspector, isBuilding } from "../components/inspector.js";
+import { gamePanels } from "../components/panels.ts";
+import { milestones } from "../components/rewards.js";
+import { chooseSeed, openGuide, settings } from "../components/tools.js";
+import { buildHUD, showProgress } from "../hud/hud.ts";
+import { customize } from "./character.js";
+import { mountFriends } from "./friends.ts";
+import { fieldDesk } from "./notebook.ts";
+
+export function mountFarm(main, state, actions) {
+  buildHUD(main);
+  const el = (id) => main.querySelector(`#${id}`);
+  const board = main.querySelector(".game-board"),
+    scene = main.querySelector(".scene");
+  const toast = document.getElementById("aviso");
+  const accountDialog = document.getElementById("dialogo");
+  board.append(accountDialog, toast);
+  const rewards = milestones(board);
+  const sounds = createSounds();
+  const jandira = grandmother(board, state);
+  const wakeAudio = () => void sounds.start();
+  board.addEventListener("pointerdown", wakeAudio, true);
+  board.addEventListener("keydown", wakeAudio, true);
+  const soundFor = {
+    harvest: "colher",
+    collect: "colher",
+    till: "arar",
+    clear: "arar",
+    plant: "plantar",
+    fertilize: "adubar",
+    buy: "comprar",
+    sell: "comprar",
+    place: "plantar",
+    expand: "pronto",
+  };
+  const farmActions = {
+    ...actions,
+    async send(cmd) {
+      const id = state.user?.id;
+      const visit = state.visiting?.id;
+      const reply = await actions.send(cmd);
+      if (state.user?.id === id && state.visiting?.id === visit) {
+        if (!visit) jandira.action(cmd.type);
+        sounds.play(
+          cmd.type === "machine"
+            ? cmd.item.startsWith("arador")
+              ? "arar"
+              : "colher"
+            : soundFor[cmd.type],
+        );
+      }
+      return reply;
+    },
+  };
+  let soundState;
+  function updateSounds(farm) {
+    if (!state.user || !farm || state.visiting) {
+      soundState = undefined;
+      return;
+    }
+    const level = levelOf(farm.xp);
+    if (soundState?.id === state.user.id && level > soundState.level)
+      sounds.play("nivel");
+    soundState = { id: state.user.id, level };
+  }
+  const panels = gamePanels(board),
+    friends = mountFriends(board, state, panels, actions),
+    details = inspector(
+      panels,
+      seeds,
+      (action, id) => {
+        if (state.visiting || !canFarm()) return;
+        panels.close();
+        setTool(action);
+        render.actOnPlot(id);
+      },
+      (type, value) => {
+        if (state.visiting || !canFarm()) return;
+        if (type === "object" && isBuilding(value)) setTool("storeBuildings");
+        render.removeEntity(type, value);
+      },
+    ),
+    desk = fieldDesk(
+      state,
+      farmActions,
+      panels.open,
+      (price) => {
+        panels.close();
+        setTool("path");
+        el("tool-hint").textContent =
+          `Caminho · clique no chão livre (${price} moedas)`;
+      },
+      pickSeed,
+      pickMachine,
+      pickFertilizer,
+    );
+  const landscape = () => (state.visiting ? state.visitFarm : state.farm);
+  const serverNow = () =>
+    Date.now() + (state.visiting ? state.visitOffset : state.offset);
+  const status = () => (state.visiting ? state.visitStatus : state.status);
+  let lastVisit = null,
+    focusOnArrival = false;
+  let lastUser = state.user?.id,
+    lastStatus = state.status;
+  let giftOnly = false;
+  let tool = "walk",
+    whole = false,
+    previousAvatar = "";
+  const pending = new Set();
+
+  function canFarm() {
+    if (!state.user) {
+      panels.close();
+      actions.enter();
+      return false;
+    }
+    if (!landscape() || status() !== "Sincronizado") {
+      notify("Aguarde a sincronização da fazenda.");
+      return false;
+    }
+    return true;
+  }
+  async function command(key, cmd, message, cell) {
+    if (!canFarm() || pending.has(key)) return false;
+    pending.add(key);
+    try {
+      const result = await farmActions.send(cmd);
+      if (result.helperXP && cell && state.visiting?.id === result.owner?.id)
+        render.showGain({ cell, xp: result.helperXP });
+      else if (message) notify(message);
+      return true;
+    } catch (error) {
+      notify(error.message);
+      return false;
+    } finally {
+      pending.delete(key);
+    }
+  }
+  function setTool(next) {
+    tool = next;
+    el("release-tool").hidden = tool === "walk";
+    render.setTool(tool, tool === "select" ? state.selected : null);
+    for (const [id, value] of [
+      ["tool-till", "plow"],
+      ["seed-picker", "select"],
+    ])
+      el(id).setAttribute("aria-pressed", String(tool === value));
+    if (tool === "storeBuildings") {
+      el("tool-hint").textContent =
+        "Clique nas construções para guardar · × para sair";
+      return;
+    }
+    el("tool-hint").textContent = isMachine(tool)
+      ? machineHint()
+      : tool === "plow"
+        ? "Pá · escolha um pedaço de terra"
+        : tool === "fertilize"
+          ? fertilizerHint()
+          : tool === "select"
+            ? seedHint()
+            : "";
+  }
+  function fertilizerHint() {
+    const qty = state.farm?.inventory.adubo ?? 0;
+    return `Adubo · ${qty} ${qty === 1 ? "saco" : "sacos"} · +25% de ouro nesta safra`;
+  }
+  function reserveFertilizer(count) {
+    if (state.visiting || !canFarm()) return false;
+    const stock = state.farm.inventory.adubo ?? 0;
+    if (stock > count) return true;
+    if (!stock) {
+      setTool("walk");
+      void desk.openShop("insumos");
+    } else notify("Todo o adubo disponível já está na fila.");
+    return false;
+  }
+  function pickFertilizer() {
+    panels.close();
+    if (reserveFertilizer(0)) setTool("fertilize");
+  }
+  function machineHint() {
+    const fuel = state.farm?.inventory.gasolina ?? 0;
+    const label =
+      tool.charAt(0).toUpperCase() +
+      tool.slice(1).split("-")[0] +
+      (tool.endsWith("-4") ? " ×4" : " ×9");
+    return `${label} · ${fuel} ${fuel === 1 ? "galão" : "galões"} · ${fuel ? "Mínimo 4 canteiros · Esc para soltar" : "Abasteça na loja"}`;
+  }
+  function pickMachine(id) {
+    if (state.visiting || !isMachine(id) || !state.farm?.inventory[id]) return;
+    panels.close();
+    setTool(id);
+  }
+  function seedHint() {
+    const key = state.selected,
+      crop = crops[key];
+    const cost = giftOnly
+      ? `${state.farm?.inventory[key] ?? 0} em estoque`
+      : `${crop.cost} ${crop.currency === "greenCoins" ? "notas" : "moedas"} por canteiro`;
+    return `${crop.name} · ${cost} · Esc para soltar`;
+  }
+  function pickSeed(id) {
+    if (state.visiting || !crops[id]) return;
+    state.selected = id;
+    giftOnly = crops[id].packSize > 1 || Boolean(state.farm?.inventory[id]);
+    panels.close();
+    setTool("select");
+  }
+  function seeds(plotID) {
+    chooseSeed(panels.open, state.farm, (id) => {
+      pickSeed(id);
+      if (plotID !== undefined) render.actOnPlot(plotID);
+    });
+  }
+  function prepareSeed(orders) {
+    if (!canFarm() || state.visiting) return;
+    const id = state.selected;
+    const crop = crops[id];
+    if (giftOnly) {
+      const reserved = orders.filter(
+        (o) => o.intent === "plant" && o.crop === id && o.giftOnly,
+      ).length;
+      if ((state.farm.inventory[id] ?? 0) <= reserved) {
+        notify("Todas as sementes em estoque já estão na fila.");
+        return;
+      }
+    } else {
+      if (levelOf(state.farm.xp) < crop.level) return;
+      const reserved = orders.reduce((sum, o) => {
+        const seed = o.intent === "plant" && !o.giftOnly ? crops[o.crop] : null;
+        return sum + (seed?.currency === crop.currency ? seed.cost : 0);
+      }, 0);
+      if (state.farm[crop.currency] < reserved + crop.cost) {
+        notify("Saldo insuficiente para mais um canteiro.");
+        return;
+      }
+    }
+    return { crop: id, giftOnly };
+  }
+  function onPlot(plot, intent, order) {
+    const { id, col, row } = plot;
+    const key = `plot-${id}`;
+    if (intent === "harvest")
+      return command(key, { type: "harvest", plot: id }, null, plot);
+    if (state.visiting) return;
+    switch (intent) {
+      case "till":
+        return command(
+          key,
+          { type: "till", col, row },
+          "Terra arada e pronta para plantar.",
+        );
+      case "clear":
+        return command(
+          key,
+          { type: "clear", plot: id },
+          "Canteiro limpo e pronto para plantar.",
+        );
+      case "fertilize":
+        return command(
+          key,
+          { type: "fertilize", plot: id },
+          "Solo adubado · +25% de ouro nesta safra.",
+        );
+      case "plant":
+        return command(
+          key,
+          {
+            type: "plant",
+            plot: id,
+            crop: order.crop,
+            giftOnly: order.giftOnly,
+          },
+          `${crops[order.crop].name} plantado no canteiro ${id + 1}.`,
+        );
+
+      case "choose":
+        if (canFarm()) seeds(id);
+        break;
+    }
+  }
+  const render = createScene(scene, onPlot, {
+    onWalk: () => sounds.play("andar"),
+    onBlocked: notify,
+    onMachine(item, { col, row }) {
+      if (state.visiting || !canFarm()) return;
+      if (!state.farm.inventory.gasolina)
+        return notify("Sem gasolina. Compre um galão na loja.");
+      return command(
+        "machine",
+        { type: "machine", item, col, row },
+        item.startsWith("arador")
+          ? "Terra preparada · −1 galão"
+          : item.startsWith("fertilizador")
+            ? "Terra adubada · −1 galão"
+            : null,
+      );
+    },
+    prepareSeed,
+    reserveFertilizer,
+    visiting: () => Boolean(state.visiting),
+    canMove: () =>
+      Boolean(state.user && !state.visiting && state.status === "Sincronizado"),
+    onRemove(type, id) {
+      if (state.visiting) return false;
+      return type === "plot"
+        ? command(
+            `plot-${id}`,
+            { type: "removePlot", plot: id },
+            "Canteiro removido.",
+          )
+        : command(
+            `object-${id}`,
+            { type: "removeObject", object: id },
+            "Guardado no inventário do caderno.",
+          );
+    },
+    onMove(type, id, { col, row, slot }) {
+      const target = type === "plot" ? { plot: id } : { object: id };
+      return command(
+        `${type}-${id}`,
+        { type: "move", ...target, col, row, slot },
+        type === "plot" ? "Canteiro movido." : "Objeto movido.",
+      );
+    },
+    async expand(direction, name) {
+      if (
+        await command(
+          "expand",
+          { type: "expand", direction },
+          `Terreno expandido para ${name.toLowerCase()}.`,
+        )
+      ) {
+        markView(true);
+        render.fit();
+        return true;
+      }
+      return false;
+    },
+    onApproach: panels.close,
+    onInspect(type, value) {
+      if (tool === "storeBuildings") {
+        if (
+          type === "object" &&
+          isBuilding(value) &&
+          !state.visiting &&
+          canFarm()
+        ) {
+          render.removeEntity(type, value);
+          return;
+        }
+        setTool("walk");
+      }
+      details.inspect(type, value, serverNow(), Boolean(state.visiting));
+    },
+    onCell({ col, row }, intent) {
+      if (intent === "place") {
+        if (tool === "path") setTool("walk");
+        return command(
+          `cell-${col},${row}`,
+          { type: "buy", item: "caminho", col, row },
+          "Caminho de pedras colocado.",
+        );
+      } else if (intent === "till")
+        return command(
+          `cell-${col},${row}`,
+          { type: "till", col, row },
+          "Novo canteiro preparado.",
+        );
+    },
+    onObject(obj) {
+      const production = obj.production;
+      if (!production || Date.parse(production.readyAt) > serverNow()) return;
+      return command(
+        `object-${obj.id}`,
+        { type: "collect", object: obj.id },
+        null,
+        obj,
+      );
+    },
+  });
+  const openSettings = settings(board, render, sounds);
+  el("settings").onclick = () => openSettings(panels, () => markView(false));
+  el("guide").onclick = () =>
+    jandira.guide(openGuide(panels.open), panels.close);
+  el("shop").onclick = () => {
+    sounds.play("abrir");
+    void desk.openShop();
+  };
+  el("book").onclick = () => {
+    sounds.play("abrir");
+    void desk.openNotebook();
+  };
+  el("wallet-green").onclick = desk.openPacks;
+  el("character").onclick = () =>
+    customize(
+      state.farm?.avatar ?? defaultAvatar,
+      actions.send,
+      !state.user,
+      actions.enter,
+      panels,
+    );
+  el("release-tool").onclick = () => {
+    panels.close();
+    setTool("walk");
+  };
+  el("tool-till").onclick = () => {
+    panels.close();
+    setTool("plow");
+  };
+  el("seed-picker").onclick = () => seeds();
+  function releaseHand(event) {
+    if (event.key !== "Escape" || board.querySelector("dialog[open]")) return;
+    render.cancelAction();
+    if (tool !== "walk") setTool("walk");
+  }
+  document.addEventListener("keydown", releaseHand, true);
+  const map = main.querySelector(".map-toggle");
+  function markView(wide) {
+    whole = wide;
+    board.classList.toggle("world-view", wide);
+    map.setAttribute("aria-pressed", String(wide));
+    const label = wide ? "Voltar aos canteiros" : "Visão inteira do terreno";
+    map.setAttribute("aria-label", label);
+
+    map.querySelector(".hud-caption").textContent = label;
+  }
+  map.onclick = () => {
+    markView(!whole);
+    if (whole) render.fit();
+    else render.focusPlayer();
+  };
+  setTool("walk");
+  let previousFarm;
+  function update() {
+    const farm = state.farm,
+      world = landscape(),
+      now = serverNow();
+    const changed =
+      lastVisit !== state.visiting?.id && (lastVisit || state.visiting);
+    board.classList.toggle("visiting", !!state.visiting);
+    if (changed) focusOnArrival = true;
+    if (
+      changed ||
+      lastUser !== state.user?.id ||
+      (lastStatus === "Sincronizado" && status() !== lastStatus)
+    ) {
+      render.cancelAction();
+      render.clearGains();
+      previousFarm = undefined;
+      render.closeExpansion();
+      panels.close();
+      setTool("walk");
+    }
+    lastUser = state.user?.id;
+    lastStatus = status();
+    lastVisit = state.visiting?.id;
+    jandira.update();
+    updateSounds(farm);
+    friends.update();
+    if (tool === "select") {
+      if (giftOnly && !farm?.inventory[state.selected]) setTool("walk");
+      else el("tool-hint").textContent = seedHint();
+    }
+    if (isMachine(tool)) {
+      if (!farm?.inventory[tool]) setTool("walk");
+      else el("tool-hint").textContent = machineHint();
+    }
+    const stock = farm?.inventory.adubo ?? 0;
+    if (tool === "fertilize") {
+      if (!stock) setTool("walk");
+      else el("tool-hint").textContent = fertilizerHint();
+    }
+    void rewards.update(
+      state.user?.id,
+      farm?.xp,
+      state.welcome,
+      farm?.levelPrizes,
+    );
+    if (state.user && farm) state.welcome = false;
+    el("land-name").textContent = state.user?.name ?? "Fazenda de visita";
+    el("coins").textContent = String(farm?.coins ?? "—");
+    el("green-coins").textContent = String(farm?.greenCoins ?? "—");
+    el("connection").textContent = status();
+    el("connection").dataset.online = String(status() === "Sincronizado");
+    showProgress(main, farm?.xp);
+    const avatar = farm?.avatar ?? defaultAvatar;
+    if (JSON.stringify(avatar) !== previousAvatar) {
+      drawAvatar(main.querySelector(".person-art"), avatar);
+      previousAvatar = JSON.stringify(avatar);
+    }
+    render(
+      world?.plots ?? [],
+      now,
+      farm?.inventory ?? {},
+      world
+        ? { ...world, avatar }
+        : { bounds: initialWorld.bounds, avatar, objects: [] },
+    );
+    if (focusOnArrival && world) {
+      focusOnArrival = false;
+      markView(true);
+      render.fit();
+    }
+    if (state.user && !state.visiting && status() === "Sincronizado") {
+      const gain = harvestGain(previousFarm, farm);
+      if (gain) render.showGain(gain);
+      previousFarm = farm;
+    }
+    details.update(world, now, Boolean(state.visiting));
+    desk.update();
+  }
+  update();
+  const timer = setInterval(update, 1000);
+  return {
+    update,
+    refreshFriends: friends.refresh,
+    close() {
+      friends.close();
+      clearInterval(timer);
+      rewards.close();
+      jandira.close();
+      board.removeEventListener("pointerdown", wakeAudio, true);
+      board.removeEventListener("keydown", wakeAudio, true);
+      sounds.dispose();
+      document.removeEventListener("keydown", releaseHand, true);
+      panels.dispose();
+      render.close();
+      if (accountDialog.open) accountDialog.close();
+      document.body.append(accountDialog, toast);
+      main.classList.remove("game-page");
+    },
+  };
+}

@@ -1,0 +1,583 @@
+import { season } from "../../engine/seasons.js";
+import { animalArt } from "../characters/animals.js";
+import { buildings } from "../environment/buildings.ts";
+import { drawCreek, drawCurrent } from "../environment/creek.ts";
+import { decorations } from "../environment/decorations.ts";
+import { drawDetails, drawStones } from "../environment/landscape.ts";
+import { renderMachine } from "../environment/machines.js";
+import { orchard } from "../environment/orchard.ts";
+
+type Context = CanvasRenderingContext2D;
+type Point = readonly [number, number];
+export type Bounds = {
+  minCol: number;
+  maxCol: number;
+  minRow: number;
+  maxRow: number;
+};
+export type WorldObject = {
+  id: string;
+  kind: string;
+  col: number;
+  row: number;
+  slot?: number;
+  quantity: number;
+  blocking: boolean;
+};
+const tile = { x: 77, y: 32 };
+export const initialBounds: Bounds = {
+  minCol: -2,
+  maxCol: 5,
+  minRow: -2,
+  maxRow: 5,
+};
+export function project(col: number, row: number): Point {
+  return [(col - row) * tile.x, (col + row) * tile.y];
+}
+
+type Position = { col: number; row: number; slot?: number; kind?: string };
+
+export function isTree(obj?: { kind?: string }) {
+  return !!obj?.kind && Object.hasOwn(orchard, obj.kind);
+}
+
+export function treeSlot(pos: Position) {
+  return pos.kind ? (isTree(pos) ? (pos.slot ?? 0) : undefined) : pos.slot;
+}
+
+// Primeiro bit é a meia coluna, segundo bit é a meia linha.
+export function cellPoint(pos: Position): Point {
+  const slot = treeSlot(pos);
+  return slot === undefined
+    ? project(pos.col, pos.row)
+    : project(
+        pos.col + (slot & 1 ? 0.25 : -0.25),
+        pos.row + (slot & 2 ? 0.25 : -0.25),
+      );
+}
+
+export function treeCellAt(x: number, y: number) {
+  const cell = cellAt(x, y);
+  const [cx, cy] = project(cell.col, cell.row);
+  const u = (x - cx) / tile.x,
+    v = (y - cy) / tile.y;
+  return { ...cell, slot: (u + v >= 0 ? 1 : 0) + (v - u >= 0 ? 2 : 0) };
+}
+
+export function cellAt(x: number, y: number) {
+  return {
+    col: Math.round((x / tile.x + y / tile.y) / 2),
+    row: Math.round((y / tile.y - x / tile.x) / 2),
+  };
+}
+export function cameraFor(
+  w: number,
+  h: number,
+  whole: boolean,
+  bounds: Bounds,
+  focus: Point | null,
+  zoom: number,
+) {
+  const { minCol, maxCol, minRow, maxRow } = bounds;
+  const compact = w < 550;
+  const area = whole
+    ? {
+        left: project(minCol - 0.5, maxRow + 0.5)[0] - 165,
+        right: project(maxCol + 0.5, minRow - 0.5)[0] + 165,
+        top: project(minCol - 0.5, minRow - 0.5)[1] - 96,
+        bottom: project(maxCol + 0.5, maxRow + 0.5)[1] + 140,
+      }
+    : {
+        left: compact ? -325 : -598,
+        right: compact ? 325 : 598,
+        top: compact ? -165 : -202,
+        bottom: compact ? 325 : 378,
+      };
+  const scale =
+    Math.min(w / (area.right - area.left), h / (area.bottom - area.top)) * zoom;
+  const center = focus ?? [
+    (area.left + area.right) / 2,
+    (area.top + area.bottom) / 2,
+  ];
+  return { scale, x: w / 2 - center[0] * scale, y: h / 2 - center[1] * scale };
+}
+type Camera = ReturnType<typeof cameraFor>;
+
+function random(seed: number) {
+  let state = seed >>> 0;
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
+const paths = new Map<string, Path2D>();
+function path(d: string) {
+  let p = paths.get(d);
+  if (!p) {
+    p = new Path2D(d);
+    paths.set(d, p);
+  }
+  return p;
+}
+function fill(c: Context, d: string, color: string) {
+  c.fillStyle = color;
+  c.fill(path(d));
+}
+function line(c: Context, d: string, color: string, width: number) {
+  c.strokeStyle = color;
+  c.lineWidth = width;
+  c.lineJoin = "round";
+  c.lineCap = "round";
+  c.stroke(path(d));
+}
+function poly(c: Context, points: readonly Point[], color: string) {
+  c.beginPath();
+  for (const [i, p] of points.entries()) {
+    if (i === 0) c.moveTo(...p);
+    else c.lineTo(...p);
+  }
+  c.closePath();
+  c.fillStyle = color;
+  c.fill();
+}
+function oval(
+  c: Context,
+  x: number,
+  y: number,
+  rx: number,
+  ry: number,
+  color: string,
+  angle = 0,
+) {
+  c.beginPath();
+  c.ellipse(x, y, rx, ry, angle, 0, Math.PI * 2);
+  c.fillStyle = color;
+  c.fill();
+}
+function shadow(c: Context, width: number) {
+  oval(c, 8, -1, width, width * 0.29, "#334e421e", -0.09);
+  oval(c, 3, -1, width * 0.75, width * 0.18, "#35492e20");
+}
+
+// Os traçados no chão usam as mesmas unidades de linha e coluna dos canteiros.
+function onGround(c: Context, draw: () => void) {
+  c.save();
+  c.transform(tile.x, tile.y, -tile.x, tile.y, 0, 0);
+  draw();
+  c.restore();
+}
+
+// A margem acompanha o vértice norte, mesmo quando o terreno cresce.
+function pool(bounds: Bounds): Point {
+  const [x, y] = project(bounds.minCol - 0.5, bounds.minRow - 0.5);
+  return [x - 273, y + 24];
+}
+
+// Só a queda, o poço e os reflexos próximos à ponte precisam de animação.
+export function waterRect(
+  camera: Camera,
+  w: number,
+  h: number,
+  bounds: Bounds,
+) {
+  const [px, py] = pool(bounds);
+  const s = camera.scale;
+  const x = Math.max(0, Math.floor(camera.x + (px - 550) * s));
+  const y = Math.max(0, Math.floor(camera.y + (py - 96) * s));
+  const width = Math.min(w, Math.ceil(camera.x + (px + 85) * s)) - x;
+  const height = Math.min(h, Math.ceil(camera.y + (py + 205) * s)) - y;
+  return width > 0 && height > 0 ? { x, y, width, height } : null;
+}
+
+export function drawWaterMotion(
+  c: Context,
+  camera: Camera,
+  w: number,
+  h: number,
+  bounds: Bounds,
+  timeMs: number,
+) {
+  if (!waterRect(camera, w, h, bounds)) return;
+  const [x, y] = pool(bounds);
+  c.save();
+  c.translate(camera.x + x * camera.scale, camera.y + y * camera.scale);
+  c.scale(camera.scale, camera.scale);
+  drawCurrent(c, timeMs);
+  c.restore();
+}
+
+const meadows = {
+  summer: {
+    wild: ["#53974c", "#b2d95d"],
+    field: ["#a6d750", "#8aca43", "#98cd48", "#bbdf65"],
+    flecks: ["#e1ef81", "#78af31", "#98ca3b", "#69a032"],
+    edge: "#598b31",
+    foliage: ["#3a7a31", "#b7df4e"],
+    petals: ["#fff6ce", "#ffb910", "#fff9eb"],
+  },
+  autumn: {
+    wild: ["#b8783c", "#eeac54"],
+    field: ["#eabb5d", "#dea448", "#edb052", "#f5c976"],
+    flecks: ["#ffdf80", "#c08236", "#e39e40", "#b4792a"],
+    edge: "#a56431",
+    foliage: ["#9f4c22", "#ffd15a"],
+    petals: ["#ffe781", "#df6430", "#e19322"],
+  },
+  winter: {
+    wild: ["#91bad8", "#c6e6f6"],
+    field: ["#edf8ff", "#d4e8fa", "#deeeff", "#f9fdff"],
+    flecks: ["#ffffff", "#c5dcef", "#d7ebf9", "#a1c9e5"],
+    edge: "#78a5c9",
+    foliage: ["#598796", "#ceeaf8"],
+    petals: ["#fff", "#fff", "#fff"],
+  },
+  spring: {
+    wild: ["#419f70", "#94d787"],
+    field: ["#8edc76", "#71cb68", "#83d479", "#a2e786"],
+    flecks: ["#ceef95", "#68b855", "#85d16f", "#5fa848"],
+    edge: "#509348",
+    foliage: ["#317e50", "#b4ee80"],
+    petals: ["#ff87b7", "#fff3e7", "#d4a1ff"],
+  },
+};
+
+// Esses detalhes ficam na camada fixa, em coordenadas do mundo.
+function drift(c: Context, scale: number) {
+  c.scale(scale, scale);
+  fill(c, "M-24 0Q-16-5-8-4Q-1-11 12-6L26-1Q8 6-24 0Z", "#7eb2da66");
+  fill(c, "M-22-1Q-11-5-7-5Q1-13 13-7L23-2Q1 1-22-1Z", "#f9fdff");
+  fill(c, "M-11-4Q-4-8 2-6L9-4L-8-2Z", "#ffffff");
+}
+
+function leafLitter(c: Context, i: number) {
+  c.rotate(((i % 9) - 4) * 0.37);
+  oval(c, 0, 1, 7, 2.8, "#8948194d");
+  fill(
+    c,
+    "M-7 0L-4-4L-2-2L0-5L2-3L8-2Q5 5-6 1Z",
+    ["#e86520", "#c54127", "#f89c1f", "#ffe05b"][i % 4],
+  );
+  line(c, "M-8 1Q-4-1 4-1", "#99441eaf", 0.9);
+}
+
+function blossom(c: Context, x: number, y: number, color: string) {
+  for (let a = 0; a < 5; a++) {
+    const angle = (a * 2 * Math.PI) / 5;
+    oval(
+      c,
+      x + Math.cos(angle) * 3,
+      y + Math.sin(angle) * 2.3,
+      2.5,
+      1.8,
+      color,
+      angle,
+    );
+  }
+  oval(c, x, y, 2.1, 1.9, "#f49726");
+  oval(c, x - 0.4, y - 0.6, 1.2, 0.9, "#ffe957");
+}
+function ground(
+  c: Context,
+  camera: Camera,
+  w: number,
+  h: number,
+  bounds: Bounds,
+) {
+  const land = {
+    west: bounds.minCol - 0.5,
+    east: bounds.maxCol + 0.5,
+    north: bounds.minRow - 0.5,
+    south: bounds.maxRow + 0.5,
+  };
+  const x = -camera.x / camera.scale;
+  const y = -camera.y / camera.scale;
+  const current = season();
+  const paint = meadows[current as keyof typeof meadows];
+  const palette = c.createLinearGradient(0, -360, 0, 550);
+  palette.addColorStop(0, paint.wild[0]);
+  palette.addColorStop(1, paint.wild[1]);
+  c.fillStyle = palette;
+  c.fillRect(x - 1, y - 1, w / camera.scale + 2, h / camera.scale + 2);
+  for (
+    let gy = Math.floor(y / 50) * 50;
+    gy < y + h / camera.scale + 50;
+    gy += 50
+  ) {
+    for (
+      let gx = Math.floor(x / 62) * 62;
+      gx < x + w / camera.scale + 62;
+      gx += 62
+    ) {
+      const rng = random((gx + 539) * 93611 + (gy + 318) * 13291);
+      const tx = gx + rng() * 59,
+        ty = gy + rng() * 43;
+      oval(c, tx, ty, 4.1, 1, `${paint.edge}69`, -0.1);
+      oval(c, tx + 5, ty - 2.1, 2.3, 0.9, `${paint.flecks[0]}aa`, -0.45);
+      if (rng() < (current === "spring" ? 0.62 : 0.4)) {
+        c.save();
+        c.translate(tx, ty);
+        if (current === "winter") {
+          drift(c, 0.5 + rng() * 0.85);
+          c.restore();
+          continue;
+        }
+        if (current === "autumn" && rng() < 0.65) {
+          leafLitter(c, Math.floor(rng() * 64));
+          c.restore();
+          continue;
+        }
+        fill(
+          c,
+          "M-7 1Q-9-4-12-5Q-5-6-3-1Q-4-8 0-10L1-2Q3-7 9-7Q4-3 5 0Z",
+          paint.foliage[0],
+        );
+        fill(c, "M-5 0Q-5-4-9-5Q-4-5-3 0M-2 0Q-2-6 0-9L0 0Z", paint.foliage[1]);
+        if (rng() < 0.5 || current === "spring")
+          blossom(c, 5, -6, paint.petals[Math.floor(rng() * 3)]);
+        if (current === "spring" && rng() < 0.4) blossom(c, -5, -10, "#fff5fc");
+        c.restore();
+      }
+    }
+  }
+  c.save();
+  c.translate(...pool(bounds));
+  drawCreek(c);
+  c.restore();
+  const field = [
+    project(land.west, land.north),
+    project(land.east, land.north),
+    project(land.east, land.south),
+    project(land.west, land.south),
+  ];
+  poly(c, field, paint.field[0]);
+  onGround(c, () => {
+    c.beginPath();
+    c.rect(
+      land.west,
+      land.north,
+      land.east - land.west,
+      land.south - land.north,
+    );
+    c.clip();
+    fill(
+      c,
+      "M-4.4-4.2H-.8Q-1.5-1.3-1.5.6Q-2.4 2.7-1.6 5.6L-2.2 6.6H-4.4Z",
+      paint.field[1],
+    );
+    fill(
+      c,
+      "M4.9-4.2H7.7V1.9Q6.95 1.25 6.55-.4Q5.3-1.25 4.9-4.2Z",
+      paint.field[2],
+    );
+    fill(c, "M-.8 4.2Q1.8 3.5 3.5 4.7T7.7 4.45V6.6H-.5Z", paint.field[3]);
+  });
+  const yieldValue = random(9814);
+  for (let i = 0; i < 1700; i++) {
+    const [gx, gy] = project(
+      land.west + yieldValue() * (land.east - land.west),
+      land.north + yieldValue() * (land.south - land.north),
+    );
+    const size = 1.5 + yieldValue() * 3;
+    const color = paint.flecks[i % 5 === 0 ? 0 : i % 3 === 0 ? 1 : 2];
+    poly(
+      c,
+      [
+        [gx - size, gy],
+        [gx + 1, gy - 1.2],
+        [gx + size * 1.5, gy],
+        [gx, gy + 1.1],
+      ],
+      color,
+    );
+    if (i % 17 === 0) {
+      c.save();
+      c.translate(gx, gy);
+      if (current === "autumn") leafLitter(c, i);
+      if (current === "spring" || (current === "summer" && i % 4 === 0))
+        blossom(c, 0, 0, paint.petals[i % 3]);
+      if (current === "winter") {
+        if (i % 3 === 0) drift(c, size * 0.16);
+        else fill(c, "M-4 0L-1-1L0-5L1-1L4 0L1 1L0 4L-1 1Z", "#fff");
+      }
+      c.restore();
+    } else if (i % 7 === 0 && current !== "winter") {
+      poly(
+        c,
+        [
+          [gx, gy],
+          [gx - 1, gy - 4],
+          [gx + 2, gy - 0.7],
+          [gx + 4, gy - 3],
+          [gx + 3, gy],
+        ],
+        paint.flecks[3],
+      );
+    }
+  }
+  onGround(c, () => {
+    const border = `M${land.west} ${land.north}H${land.east}V${land.south}H${land.west}Z`;
+    line(c, border, paint.edge, 0.045);
+  });
+}
+const animals = new Set(Object.keys(animalArt));
+const drawings: Record<string, (ctx: Context, ready: boolean) => void> = {
+  ...buildings,
+  ...decorations,
+  ...animalArt,
+  ...orchard,
+};
+const sprites = new Map<string, HTMLCanvasElement>();
+// Cada estação reutiliza seus próprios desenhos durante a caminhada.
+function model(id: string, ready: boolean) {
+  if (!Object.hasOwn(drawings, id)) return;
+  const key = `${season()}/${id}${Object.hasOwn(orchard, id) && ready ? "-frutos" : ""}`;
+  let canvas = sprites.get(key);
+  if (!canvas) {
+    canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.scale(2.56, 2.56);
+    drawings[id](ctx, ready);
+    if (!Object.hasOwn(orchard, id)) drawDetails(ctx, id, animals.has(id));
+    sprites.set(key, canvas);
+  }
+  return canvas;
+}
+const widths: Record<string, number> = {
+  curral: 112,
+  estabulo: 122,
+  moinho: 111,
+  celeiro: 112,
+  oficina: 103,
+  cabana: 98,
+  poco: 78,
+  coqueiro: 133,
+  mangueira: 115,
+  macieira: 110,
+  bananeira: 118,
+  cerejeira: 109,
+  goiabeira: 108,
+  cajueiro: 117,
+  cajazeira: 122,
+  galinha: 44,
+  porco: 60,
+  cavalo: 71,
+  vaca: 69,
+  carneiro: 56,
+  lagoa: 106,
+  cerca: 90,
+  feno: 66,
+  fogueira: 54,
+};
+function paving(c: Context, seed: number) {
+  const rng = random(seed);
+  const stones = drawStones();
+  onGround(c, () => {
+    c.translate(-0.5, -0.5);
+    c.fillStyle = "#ac885e";
+    c.fillRect(0, 0, 1, 1);
+    for (let row = 0; row < 3; row++) {
+      const cols = row === 1 ? 3 : 2;
+      for (let col = 0; col < cols; col++) {
+        const x = col / cols + 0.015;
+        const y = row / 3 + 0.015;
+        const w = 1 / cols - 0.03;
+        c.fillStyle = stones[Math.floor(rng() * stones.length)];
+        c.beginPath();
+        c.roundRect(x, y, w, 0.285, 0.054);
+        c.fill();
+        c.fillStyle = "#fff1bdb0";
+        c.fillRect(x + 0.05, y + 0.014, w - 0.1, 0.024);
+      }
+    }
+  });
+}
+
+function landmark(c: Context, kind: string, seed: number, ready: boolean) {
+  if (kind === "caminho") return paving(c, seed);
+  const img = model(kind, ready);
+  if (!img) return;
+  const width = widths[kind] ?? 98;
+  const base =
+    Object.hasOwn(orchard, kind) || animals.has(kind)
+      ? 0.895
+      : kind === "curral" || kind === "cerca" || kind === "lagoa"
+        ? 0.7
+        : 0.795;
+  shadow(c, width * 0.42);
+  c.drawImage(img, -width / 2, -width * base, width, width);
+}
+function annotation(c: Context, count: number) {
+  const label = `×${count > 999 ? "999+" : count}`;
+  c.font = "600 11px system-ui, sans-serif";
+  const width = c.measureText(label).width + 12;
+  c.fillStyle = "#fff5d6";
+  c.beginPath();
+  c.roundRect(9, 0, width, 15, 5);
+  c.fill();
+  c.fillStyle = "#43533a";
+  c.textBaseline = "top";
+  c.fillText(label, 15, 1.5);
+}
+
+export function drawWorld(
+  c: Context,
+  camera: Camera,
+  w: number,
+  h: number,
+  bounds: Bounds,
+) {
+  c.save();
+  c.translate(camera.x, camera.y);
+  c.scale(camera.scale, camera.scale);
+  ground(c, camera, w, h, bounds);
+  c.restore();
+}
+export function drawObject(c: Context, object: WorldObject, ready = false) {
+  c.save();
+  const scale =
+    object.kind === "caminho" ? 1 : animals.has(object.kind) ? 1.4 : 1.22;
+  c.scale(scale, scale);
+  landmark(
+    c,
+    object.kind,
+    Math.abs(Math.round((object.col + 9) * 83 + (object.row + 9) * 37)),
+    ready,
+  );
+  if (object.quantity > 1) annotation(c, object.quantity);
+  if (ready && animals.has(object.kind)) {
+    c.save();
+    c.translate(-17, -3);
+    oval(c, 0, 1, 8, 8, "#344f3d");
+    oval(c, 0, -1, 7, 7, "#fff2c7");
+    line(c, "M-3-1l2 2.2 4.4-5", "#47734b", 1.9);
+    c.restore();
+  }
+  c.restore();
+}
+// A mesma peça usada no mundo é centralizada pelas dimensões da sua silhueta na loja.
+export function renderWorldItem(
+  canvas: HTMLCanvasElement,
+  id: string,
+  ready = true,
+): void {
+  if (/^(arador|colheitadeira|fertilizador)(-4)?$/.test(id)) {
+    renderMachine(canvas, id);
+    return;
+  }
+  const c = canvas.getContext("2d");
+  if (!c) return;
+  const size = 144;
+  canvas.width = canvas.height = size;
+  canvas.dataset.sprite = id;
+  if (id === "caminho") {
+    c.translate(size / 2, size / 2);
+    c.scale(0.85, 0.85);
+    paving(c, 538);
+  } else {
+    const icon = model(id, ready);
+    if (icon) c.drawImage(icon, 0, 0, size, size);
+  }
+}
