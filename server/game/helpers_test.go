@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"terreno/apps/backend/problem"
+	"terreno/apps/backend/src/problem"
 )
 
 func address[T any](v T) *T { return &v }
