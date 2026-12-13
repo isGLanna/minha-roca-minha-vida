@@ -898,3 +898,548 @@ export function createScene(scene, onPlot, actions = {}) {
         }
         updatePointer();
       }
+      if (gesture.dragged) {
+        if (gesture.source) {
+          const cell = dragTo(event);
+          if (
+            cell?.col !== gesture.destination?.col ||
+            cell?.row !== gesture.destination?.row ||
+            cell?.slot !== gesture.destination?.slot
+          ) {
+            gesture.destination = cell;
+            paint(true);
+          }
+          return;
+        }
+        panTo([
+          gesture.centerX - dx / gesture.scale,
+          gesture.centerY - dy / gesture.scale,
+        ]);
+        return;
+      }
+    }
+    if (event.pointerType === "touch") return;
+    const cell = eventCell(event),
+      key = cell && inside(cell, bounds) ? cellKey(cell) : null;
+    if (hover === key) return;
+    hover = key;
+    paint(true);
+  });
+  listen("pointerleave", () => {
+    hover = null;
+    paint(true);
+  });
+  listen("focusin", (event) => {
+    const btn = event.target.closest("button[data-cell]");
+    if (btn) cursor = buttonCell(btn);
+    paint(true);
+  });
+  listen("keydown", (event) => {
+    if (
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      document.querySelector("dialog:modal")
+    )
+      return;
+    if (event.key === "Escape") {
+      if (gesture) {
+        ignoreClick = true;
+        releaseGesture();
+      }
+      stop();
+      paint(true);
+      return;
+    }
+    if (event.key === "+" || event.key === "-") {
+      event.preventDefault();
+      zoomAt(
+        event.key === "+" ? 1.2 : 1 / 1.2,
+        scene.clientWidth / 2,
+        scene.clientHeight / 2,
+      );
+      return;
+    }
+    const direction =
+      directions[event.key] ?? directions[event.key.toLowerCase()];
+    if (direction) {
+      event.preventDefault();
+      const source = tool === "walk" ? (orders.at(-1)?.cell ?? player) : cursor;
+      const next = {
+        col: source.col + direction[0],
+        row: source.row + direction[1],
+      };
+      if (!inside(next, bounds)) return;
+      if (tool === "walk") walkTo(next);
+      else {
+        cursor = next;
+        overlay.focus({ preventScroll: true });
+        keepVisible(cursor, true);
+        announce(describe(cursor));
+        paint(true);
+      }
+    } else if (
+      (event.key === "Enter" || event.key === " ") &&
+      (event.target === overlay || event.shiftKey)
+    ) {
+      event.preventDefault();
+      if (event.shiftKey)
+        moveCommand(event.target === overlay ? cursor : eventCell(event));
+      else activate(cursor);
+    }
+  });
+  // Em um pomar denso, cada copa mantém uma região clicável mesmo atrás de outra.
+  function treeOutline(x, y) {
+    const behind = (dx, dy) =>
+      byObject.has(cellKey(treeCellAt(x + dx, y + dy)));
+    // A ponta da copa pode cobrir o centro de um canteiro duas linhas atrás.
+    const top = behind(0, -32) ? 33 : 14;
+    const left = behind(-38.5, -16) ? 20 : 1;
+    const right = behind(38.5, -16) ? 80 : 99;
+    return `polygon(${left}% ${top + 10}%,30% ${top}%,70% ${top}%,${right}% ${top + 10}%,${right}% 59%,63% 73%,58% 100%,42% 100%,37% 73%,${left}% 59%)`;
+  }
+  function updateTargets(entries, width, height) {
+    const wanted = new Set();
+    let firstPlot;
+    for (const entry of entries) {
+      if (entries.length > 160 && !isTree(entry.value)) continue;
+      const { value, object, x, y } = entry,
+        key = `${object ? "obj" : "plot"}-${value.id}`;
+      const tree = isTree(value);
+      const high =
+        value.kind === "moinho" ||
+        value.kind === "estabulo" ||
+        value.kind === "celeiro";
+      const path = value.kind === "caminho";
+      const size = tree ? 106 : object && !path ? (high ? 108 : 68) : 152,
+        h = tree ? 124 : object && !path ? (high ? 123 : 66) : 64;
+      const sx = camera.x + x * camera.scale,
+        sy = camera.y + (y - (object && !path ? h / 2 - 5 : 0)) * camera.scale;
+      if (
+        sx + size * camera.scale < 0 ||
+        sx - size * camera.scale > width ||
+        sy + h * camera.scale < 0 ||
+        sy - h * camera.scale > height
+      )
+        continue;
+      wanted.add(key);
+      let b = targets.get(key);
+      if (!b) {
+        b = document.createElement("button");
+        b.type = "button";
+        b.className = "plot-target";
+        b.style.cursor = "inherit";
+        if (object) {
+          b.dataset.object = value.id;
+          b.dataset.kind = value.kind;
+          b.style.clipPath = path
+            ? "polygon(50% 0,100% 50%,50% 100%,0 50%)"
+            : "ellipse(50% 50%)";
+        } else b.dataset.plot = value.id;
+        targets.set(key, b);
+        overlay.append(b);
+      }
+      b.style.zIndex =
+        !object && tool !== "walk" ? "8500" : String(Math.round(y + 5000));
+      b.dataset.cell = cellKey(value);
+      if (tree) {
+        b.dataset.slot = String(treeSlot(value));
+        b.style.clipPath = treeOutline(x, y);
+      }
+      b.dataset.col = value.col;
+      b.dataset.row = value.row;
+      if (!object) firstPlot ??= b;
+      b.tabIndex = object || b === firstPlot ? 0 : -1;
+      if (!object) {
+        b.dataset.stage = stage(value, now);
+        b.dataset.fertilized = String(!!value.fertilized);
+      }
+      const label = object ? describe(value) : plotLabel(value, now);
+      if (object && value.production)
+        b.dataset.productionReady = String(producerReady(value, now));
+      else delete b.dataset.productionReady;
+      b.setAttribute("aria-label", label);
+      b.style.left = `${sx}px`;
+      b.style.top = `${sy}px`;
+      b.style.width = `${size * camera.scale}px`;
+      b.style.height = `${h * camera.scale}px`;
+    }
+    for (const [key, b] of targets)
+      if (!wanted.has(key)) {
+        if (document.activeElement === b)
+          (firstPlot ?? overlay).focus({ preventScroll: true });
+        b.remove();
+        targets.delete(key);
+      }
+  }
+  function paint(force = false) {
+    if (closed) return;
+    const w = scene.clientWidth,
+      h = scene.clientHeight;
+    if (!w || !h) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    updatePointer();
+    const moving = gesture?.dragged && gesture.source;
+    scene.dataset.drag = moving
+      ? dropAvailable(moving, gesture.destination)
+        ? "valid"
+        : "blocked"
+      : "";
+    const offer = orders.some((o) => o.intent === "expand")
+      ? null
+      : availableExpansion;
+    const preview = offer && expansion.active();
+    camera = cameraFor(w, h, whole, bounds, focus, zoom);
+    scene.dataset.zoom = String(zoom);
+    scene.dataset.cameraX = String(camera.x);
+    scene.dataset.cameraY = String(camera.y);
+    scene.dataset.queue = String(orders.length);
+    scene.dataset.order = workTimer
+      ? pendingAction.intent
+      : (pendingAction?.type ?? (route.length ? "walk" : "idle"));
+    scene.dataset.cameraScale = camera.scale.toFixed(4);
+    scene.dataset.playerCol = player.col;
+    scene.dataset.playerRow = player.row;
+    scene.dataset.cursorCol = cursor.col;
+    scene.dataset.cursorRow = cursor.row;
+    const climate = updateSeason(now);
+    const backgroundKey = [
+      climate,
+      w,
+      h,
+      dpr,
+      camera.x,
+      camera.y,
+      camera.scale,
+      JSON.stringify(bounds),
+    ].join("/");
+    if (sceneKey !== backgroundKey) {
+      sceneKey = backgroundKey;
+      if (scene.dataset.season !== climate) scene.dataset.season = climate;
+      weather(motion);
+      gains.position(camera);
+      const pw = Math.round(w * dpr),
+        ph = Math.round(h * dpr);
+      if (canvas.width !== pw || canvas.height !== ph) {
+        canvas.width = backdrop.width = pw;
+        canvas.height = backdrop.height = ph;
+      }
+      bg.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+      drawWorld(bg, camera, w, h, bounds);
+      water(camera, w, h, bounds, motion);
+    }
+    const entries = [];
+    for (const [list, object] of [
+      [plots, false],
+      [objects, true],
+    ])
+      for (const value of list) {
+        const [x, y] = cellPoint(value),
+          sx = camera.x + x * camera.scale,
+          sy = camera.y + y * camera.scale;
+        if (
+          sx < -130 * camera.scale ||
+          sx > w + 130 * camera.scale ||
+          sy < -45 * camera.scale ||
+          sy > h + 155 * camera.scale
+        )
+          continue;
+        entries.push({ value, object, x, y });
+      }
+    const producers = objects
+      .filter((o) => producerReady(o, now))
+      .map((o) => o.id)
+      .join("/");
+    const targetsNow = `${tool}/${backgroundKey}/${structure}/${Math.floor(now / 1000)}/${producers}`;
+    if (targetKey !== targetsNow) {
+      targetKey = targetsNow;
+      updateTargets(entries, w, h);
+    }
+    const stages = entries
+      .filter((e) => !e.object)
+      .map((e) => stage(e.value, now))
+      .join("/");
+    const nextFrame = [
+      offer?.cost,
+      producers,
+      actions.visiting(),
+      backgroundKey,
+      structure,
+      stages,
+      hover,
+      cellKey(cursor),
+      tool,
+      JSON.stringify(avatar),
+    ].join("|");
+    if (!force && nextFrame === frameKey) return;
+    frameKey = nextFrame;
+    ctx.resetTransform();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+    ctx.translate(camera.x, camera.y);
+    ctx.scale(camera.scale, camera.scale);
+    expansion.draw(ctx, camera, bounds, offer);
+    if (route.length) {
+      ctx.save();
+      ctx.fillStyle = "#fff3b5";
+      ctx.strokeStyle = "#766c3c";
+      ctx.lineWidth = 1.3;
+      for (const node of route) {
+        const [x, y] = cellPoint(node);
+        ctx.beginPath();
+        ctx.ellipse(x, y, 3.2, 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    const active =
+      hover ??
+      (tool !== "walk" || overlay.contains(document.activeElement)
+        ? cellKey(cursor)
+        : null);
+    if (active && !preview) {
+      const [col, row, slot] = active.split(",").map(Number),
+        [x, y] = cellPoint({ col, row, slot });
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = "#fff2b832";
+      ctx.strokeStyle = "#efe19b";
+      ctx.lineWidth = 2;
+      if (slot !== undefined) ctx.scale(0.5, 0.5);
+      const diamond = new Path2D("M-75 0L0-31L75 0L0 31Z");
+      ctx.fill(diamond);
+      ctx.stroke(diamond);
+      ctx.restore();
+    }
+    const progress = route.length
+      ? Math.max(
+          0,
+          Math.min(1, (renderTime - segmentStart) / segmentDuration()),
+        )
+      : 0;
+    const dest = route[0] ?? player,
+      px = player.col + (dest.col - player.col) * progress,
+      py = player.row + (dest.row - player.row) * progress;
+    const [x, y] = project(px, py);
+    if (playerVisible) entries.push({ player: true, x, y });
+    entries.sort(
+      (a, b) =>
+        Number(b.value?.kind === "caminho") -
+          Number(a.value?.kind === "caminho") ||
+        a.y - b.y ||
+        Number(Boolean(a.player)) - Number(Boolean(b.player)),
+    );
+    const subject = active && (byObject.get(active) ?? byPlot.get(active));
+    const selected = subject && cellPoint(subject);
+    const behindCanopy = (entry, px, py) =>
+      entry.y > py && entry.y - py < 126 && Math.abs(entry.x - px) < 79;
+    for (const entry of entries) {
+      ctx.save();
+      ctx.translate(entry.x, entry.y);
+      if (
+        isTree(entry.value) &&
+        ((selected && behindCanopy(entry, ...selected)) ||
+          (playerVisible && behindCanopy(entry, x, y)))
+      )
+        ctx.globalAlpha = 0.38;
+      if (moving && entry.value && moving.key === cellKey(entry.value))
+        ctx.globalAlpha = 0.28;
+      if (entry.player) {
+        const working = workTimer && motion;
+        drawFarmer(
+          ctx,
+          avatar,
+          facing,
+          route.length ? (renderTime - walkStart) / 500 : 0,
+          working ? pendingAction.intent : null,
+          working ? Math.min(1, (performance.now() - workStart) / actionMs) : 0,
+        );
+      } else if (entry.object)
+        drawObject(ctx, entry.value, producerReady(entry.value, now));
+      else paintPlot(ctx, entry.value, now, cellKey(entry.value) === active);
+      ctx.restore();
+    }
+    if (isMachine(tool) && active && !preview && !gesture?.dragged) {
+      const [col, row] = active.split(",").map(Number);
+      const center = { col, row };
+      const area = machineArea(tool, center, bounds, byPlot, currentTime());
+      drawPass(ctx, tool, center, area, camera.scale);
+      scene.dataset.targets = String(area.filter((cell) => cell.valid).length);
+    } else delete scene.dataset.targets;
+    if (orders.length) drawQueue(ctx, orders, camera.scale);
+    meter(workTimer && pendingAction.intent, workStart, camera, x, y);
+    if (moving) drawMoving(moving, gesture.destination);
+  }
+  observer.observe(scene);
+  function render(list, time, _inventory = {}, farm = {}) {
+    now = time;
+    clockSample = performance.now();
+    avatar = farm.avatar ?? {};
+    bounds = farm.bounds ?? initialBounds;
+    availableExpansion = actions.canMove()
+      ? expansionOffer(bounds, levelOf(farm.xp), farm.greenCoins)
+      : null;
+    plots = list.map((p) => ({
+      ...p,
+      col: p.col ?? p.id % 4,
+      row: p.row ?? Math.floor(p.id / 4),
+    }));
+    objects = farm.objects ?? [];
+    const state = JSON.stringify([
+      plots.map((p) => [
+        p.id,
+        p.col,
+        p.row,
+        p.crop,
+        p.fertilized,
+        p.needsTilling,
+      ]),
+      objects,
+      bounds,
+    ]);
+    byPlot = new Map(plots.map((p) => [cellKey(p), p]));
+    if (state !== structure) {
+      structure = state;
+      byObject = new Map();
+      for (const object of objects) {
+        byObject.set(tileKey(object), object);
+        if (isTree(object)) byObject.set(cellKey(object), object);
+      }
+      blocked = new Set([
+        ...byPlot.keys(),
+        ...objects.filter((o) => o.blocking && !isTree(o)).map(tileKey),
+      ]);
+      if (
+        gesture?.source &&
+        targetAt(gesture.source.value)?.value.id !== gesture.source.value.id
+      ) {
+        ignoreClick = true;
+        releaseGesture();
+      }
+      if (
+        route.some(
+          (c, i) =>
+            !canTraverse(
+              i ? route[i - 1] : player,
+              c,
+              bounds,
+              blocked,
+              byObject,
+            ),
+        )
+      )
+        skipOrder("O caminho mudou. A fila continua.");
+      playerVisible = true;
+      if (!walkable(player, bounds, blocked, byObject)) {
+        if (pendingAction) skipOrder("O caminho mudou. A fila continua.");
+        let nearest = null,
+          distance = Infinity;
+        for (const step of [1, 0.5]) {
+          for (let col = bounds.minCol; col <= bounds.maxCol; col += step)
+            for (let row = bounds.minRow; row <= bounds.maxRow; row += step) {
+              const cell = { col, row },
+                cost = Math.abs(col - player.col) + Math.abs(row - player.row);
+              if (
+                cost < distance &&
+                walkable(cell, bounds, blocked, byObject)
+              ) {
+                nearest = cell;
+                distance = cost;
+              }
+            }
+          if (nearest) break;
+        }
+        playerVisible = Boolean(nearest);
+        if (nearest) {
+          player = nearest;
+          cursor = integerCell(nearest);
+          syncPlayer();
+        }
+      }
+    }
+    if (pendingAction && !sameAction(pendingAction)) {
+      skipOrder("O alvo mudou. A fila continua.");
+    }
+    paint();
+  }
+  render.removeEntity = (type, value) => {
+    const cell = integerCell(value);
+    if (isTree(value)) cell.slot = treeSlot(value);
+    const current = actionAt(cell);
+    if (current.type !== type || targetAt(cell)?.value.id !== value.id) return;
+    requestOrder(cell, current, "remove", {
+      sourceID: value.id,
+      name: type === "plot" ? "canteiro" : objectNames[value.kind],
+    });
+  };
+  render.actOnPlot = (id) => {
+    const p = plots.find((item) => item.id === id);
+    if (p) activate({ col: p.col, row: p.row });
+    else {
+      stop();
+      paint(true);
+    }
+  };
+  render.cancelAction = () => {
+    releaseGesture();
+    stop();
+    paint(true);
+  };
+  render.setTool = (value, seed) => {
+    handCursor = isMachine(value)
+      ? machineCursor(value)
+      : seed
+        ? seedCursor(seed)
+        : "";
+    overlay.dataset.hand = isMachine(value) ? value : seed || "";
+    delete overlay.dataset.cursor;
+    tool = value;
+    cursor = integerCell(player);
+    paint(true);
+  };
+  render.setMotion = (value) => {
+    motion = Boolean(value);
+    sceneKey = "";
+    paint(true);
+    if (!motion && route.length) {
+      player = route.at(-1);
+      if (animation) cancelAnimationFrame(animation);
+      route = [];
+      animation = 0;
+      segmentStart = 0;
+      syncPlayer();
+      finishOrder();
+      paint(true);
+    }
+  };
+  render.closeExpansion = expansion.close;
+  render.showGain = (gain) => gains.show(gain, camera, motion);
+  render.clearGains = gains.clear;
+  render.fit = () => {
+    whole = true;
+    manualCamera = false;
+    focus = null;
+    zoom = 1;
+    paint(true);
+  };
+  render.focusPlayer = () => {
+    whole = false;
+    manualCamera = false;
+    focus = cellPoint(player);
+    zoom = 1;
+    paint(true);
+  };
+  render.close = () => {
+    closed = true;
+    gains.clear();
+    stop();
+    releaseGesture();
+    if (panFrame) cancelAnimationFrame(panFrame);
+    expansion.dispose();
+    scene.querySelector(".work-meter")?.remove();
+    observer.disconnect();
+    events.abort();
+  };
+  return render;
+}
