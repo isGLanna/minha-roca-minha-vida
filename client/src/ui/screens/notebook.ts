@@ -1,5 +1,5 @@
-import { api } from "@platform/api/index.js";
-import { requiredElement } from "@platform/components/index.js";
+import { api } from "@platform/api/index";
+import { requiredElement } from "@platform/components/index";
 import {
   type Catalog,
   type GameState,
@@ -29,11 +29,7 @@ interface Actions {
     item: string;
   }) => Promise<unknown>;
 }
-interface Pack {
-  id: string;
-  coins: number;
-  amount: number;
-}
+
 const brl = new Intl.NumberFormat("pt-BR", {
   style: "currency",
   currency: "BRL",
@@ -315,10 +311,7 @@ export function fieldDesk(
     const packs = requiredElement<HTMLElement>(body, ".packs"),
       status = requiredElement<HTMLElement>(body, "[role=status]");
     try {
-      const result = (await api("green-coins")) as {
-        enabled: boolean;
-        packs: Pack[];
-      };
+      const result = await api("green-coins");
       if (!packs.isConnected || ticket !== serial) return;
       for (const pack of result.packs) {
         const button = document.createElement("button");

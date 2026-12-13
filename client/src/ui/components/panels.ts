@@ -1,4 +1,4 @@
-import { requiredElement } from "@platform/components/index.js";
+import { requiredElement } from "@platform/components/index";
 export type OpenPanel = (
   kind: string,
   title: string,

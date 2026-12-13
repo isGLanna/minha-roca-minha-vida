@@ -1,5 +1,5 @@
-import { api } from "@platform/api/index.js";
-import { notify } from "@platform/components/index.js";
+import { api } from "@platform/api/index";
+import { notify } from "@platform/components/index";
 import { connectFarm } from "../network/connection.js";
 import { loadRules, visitingFarm } from "../systems/farming/crops.js";
 import { shopCatalog } from "../systems/inventory/catalog.ts";

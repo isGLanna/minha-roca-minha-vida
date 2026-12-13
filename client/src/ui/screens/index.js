@@ -5,7 +5,7 @@ import { createSounds } from "../../audio/sound.js";
 import { drawAvatar } from "../../rendering/characters/avatar.js";
 import { grandmother } from "../components/grandmother.js";
 import "../components/grandmother.css";
-import { notify } from "@platform/components/index.js";
+import { notify } from "@platform/components/index";
 import { createScene } from "../../engine/scene.js";
 import { levelOf } from "../../entities/model.ts";
 import { harvestGain } from "../../rendering/effects/gains.js";

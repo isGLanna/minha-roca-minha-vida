@@ -1,4 +1,4 @@
-import { api } from "@platform/api/index.js";
+import { api } from "@platform/api/index";
 import { type Catalog, type Item, setLevels } from "../../entities/model.ts";
 
 let catalog: Promise<Catalog> | undefined;

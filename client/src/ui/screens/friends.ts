@@ -1,30 +1,15 @@
-import { api } from "@platform/api/index.js";
-import { requiredElement } from "@platform/components/index.js";
-import type { Farm, GameState } from "../../entities/model.ts";
+import { api } from "@platform/api/index";
+import { requiredElement } from "@platform/components/index";
+import type { GameState } from "../../entities/model.ts";
+import type { Command, Friend, Friends } from "../../network/contracts";
 import { drawAvatar } from "../../rendering/characters/avatar.js";
 import type { gamePanels } from "../components/panels.ts";
 
-type Friend = Pick<NonNullable<GameState["user"]>, "id" | "name"> & {
-  avatar?: Farm["avatar"];
-  level?: number;
-  nextGiftAt?: string;
-};
-interface Friends {
-  gift?: string;
-  delivery?: "sent" | "failed" | "disabled";
-  friends: Friend[];
-  incoming: Friend[];
-  outgoing: Friend[];
-}
 interface Actions {
   enter(): void;
   visit(friend: Friend): void;
   home(): void;
 }
-type Command =
-  | { action: "invite"; email: string }
-  | { action: "accept" | "decline" | "gift"; userId: string };
-
 const plank = `
   <div class="friend-plank">
     <div class="friend-start">

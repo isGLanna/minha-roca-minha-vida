@@ -1,0 +1,57 @@
+import type { Mutation } from "@platform/types/api";
+import type { Catalog, Farm, GameState, Wallet } from "../entities/model";
+export type Friend = Pick<NonNullable<GameState["user"]>, "id" | "name"> & {
+  avatar?: Farm["avatar"];
+  level?: number;
+  nextGiftAt?: string;
+};
+export interface Friends {
+  gift?: string;
+  delivery?: "sent" | "failed" | "disabled";
+  friends: Friend[];
+  incoming: Friend[];
+  outgoing: Friend[];
+}
+export type Command =
+  | { action: "invite"; email: string }
+  | { action: "accept" | "decline" | "gift"; userId: string };
+
+interface Pack {
+  id: string;
+  coins: number;
+  amount: number;
+}
+
+interface Seed {
+  id: string;
+  cost: number;
+  tier: number;
+  packSize?: number;
+  reward: number;
+  xp: number;
+  growSeconds: number;
+  level: number;
+  currency: Wallet;
+}
+interface CropResponse {
+  crops: Seed[];
+  retiredCrops: Seed[];
+  world: Pick<Farm, "bounds" | "objects"> & {
+    maxHeight: number;
+    maxWidth: number;
+  };
+}
+
+// A fazenda acrescenta seus contratos sem acoplar a plataforma às regras agrícolas.
+declare module "@platform/types/api" {
+  interface GetRoutes {
+    friends: Friends;
+    shop: Catalog;
+    "green-coins": { enabled: boolean; packs: Pack[] };
+    crops: CropResponse;
+  }
+  interface PostRoutes {
+    friends: Mutation<Command, Friends>;
+    checkout: Mutation<{ pack: string }, { url: string }>;
+  }
+}

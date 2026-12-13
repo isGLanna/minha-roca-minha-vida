@@ -1,4 +1,4 @@
-import { api } from "@platform/api/index.js";
+import { api } from "@platform/api/index";
 
 export function connectFarm({
   userID,

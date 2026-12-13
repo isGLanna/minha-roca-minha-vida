@@ -1,4 +1,4 @@
-import { requiredElement } from "@platform/components/index.js";
+import { requiredElement } from "@platform/components/index";
 import { categoryNames } from "../../entities/model.ts";
 import { renderSeed } from "../../rendering/environment/crops.js";
 

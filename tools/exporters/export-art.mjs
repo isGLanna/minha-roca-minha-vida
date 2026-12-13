@@ -167,7 +167,7 @@ async function generate(page) {
 const vite = await createServer({
   configFile: fileURLToPath(
     new URL(
-      "../../../Terreno Games/apps/frontend/vite.config.js",
+      "../../../Terreno Games/apps/frontend/vite.config.ts",
       import.meta.url,
     ),
   ),

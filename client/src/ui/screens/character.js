@@ -1,4 +1,4 @@
-import { notify } from "@platform/components/index.js";
+import { notify } from "@platform/components/index";
 import {
   avatarPalettes,
   drawAvatar,
