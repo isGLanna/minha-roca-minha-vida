@@ -1,0 +1,145 @@
+.zefa,
+.zefa-guide {
+  background: linear-gradient(105deg, #fff8de, #ffe9b8);
+  border: 2px solid #704121;
+  box-shadow:
+    inset 0 0 0 3px #fff5d6,
+    0 3px #79421b,
+    0 6px 12px #4a361d40;
+  color: #512b14;
+  border-radius: 22px 17px 23px 16px;
+  font: 700 0.89rem / 1.28 var(--hud-font);
+}
+.zefa {
+  position: absolute;
+  z-index: 2;
+  left: var(--hud-gap);
+  bottom: calc(var(--hud-size) + var(--hud-gap) + 41px);
+  width: min(330px, 30%);
+  min-height: 90px;
+  display: flex;
+  align-items: center;
+  padding: 10px 26px 10px 83px;
+  pointer-events: none;
+}
+.zefa img {
+  position: absolute;
+  left: -4px;
+  bottom: 0;
+  filter: drop-shadow(1px 1px 0 #fff8df);
+}
+.zefa strong,
+.game-panel .zefa-guide h3 {
+  color: #176257;
+  font-size: 1.04rem;
+  font-weight: 900;
+  margin: 0;
+}
+.zefa p,
+.game-panel .zefa-guide p {
+  margin: 2px 0 0;
+}
+.zefa button {
+  position: absolute;
+  right: 1px;
+  top: 0;
+  width: 30px;
+  height: 32px;
+  background: transparent;
+  border: 0;
+  color: #723619;
+  font-size: 1.28rem;
+  font-weight: 900;
+  pointer-events: auto;
+}
+.game-board:has(dialog[open]) .zefa,
+.game-board:has(.task-board:not([hidden])) .zefa {
+  display: none;
+}
+.zefa-guide {
+  padding: 10px 14px 15px;
+  margin-bottom: 18px;
+}
+.zefa-guide > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.zefa-guide ol {
+  padding-left: 1.3rem;
+  line-height: 1.45;
+}
+.zefa-guide li + li {
+  margin-top: 5px;
+}
+.zefa-guide .letters summary {
+  margin-bottom: 10px;
+}
+.zefa-guide .letters li {
+  padding-block: 7px;
+  min-height: 52px;
+  border-top: 1px dashed #bb8551;
+}
+.zefa-guide .letters canvas {
+  width: 42px;
+  height: 42px;
+  float: right;
+  margin-left: 8px;
+}
+.zefa-guide .letters li:first-child {
+  color: #12534a;
+}
+#guide.has-letter::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 15px;
+  height: 12px;
+  background:
+    linear-gradient(32deg, transparent 49%, #934622 50% 57%, transparent 58%) 0
+    0 / 50% 80% no-repeat,
+    linear-gradient(-32deg, transparent 49%, #934622 50% 57%, transparent 58%)
+    100% 0 / 50% 80% no-repeat,
+    #fff0ab;
+  box-shadow: 0 2px 1px #53271166;
+  border: 2px solid #882c14;
+  border-radius: 4px;
+  transform: rotate(12deg);
+}
+@media (max-width: 950px) {
+  .zefa {
+    width: min(285px, calc(100% - 20px));
+    font-size: 0.79rem;
+    padding: 7px 24px 7px 69px;
+    min-height: 69px;
+    bottom: calc(var(--hud-size) + var(--hud-gap) + 43px);
+  }
+  .zefa img {
+    width: 72px;
+    height: 72px;
+  }
+  .zefa strong {
+    font-size: 0.88rem;
+  }
+}
+@media (max-height: 525px) {
+  .zefa {
+    bottom: 9px;
+    left: 90px;
+    width: 25%;
+    font-size: 0.73rem;
+    min-height: 0;
+    padding: 7px 23px 7px 8px;
+  }
+  .zefa img {
+    display: none;
+  }
+}
+@media (max-height: 525px) and (max-width: 905px) {
+  .zefa {
+    bottom: 89px;
+    left: 9px;
+    width: 208px;
+  }
+}
