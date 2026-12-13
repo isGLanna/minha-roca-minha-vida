@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="152" viewBox="0 0 380 152" fill="none" stroke-linecap="round">
+  <title>Veios de cedro</title>
+  <g stroke="#602609" opacity=".22" stroke-width="1.5">
+    <path d="M0 15Q26 17 50 13T128 9Q172 10 198 14T274 15Q328 9 380 15M83 68C151 55 149 78 271 65T380 63M0 63L21 64M15 37C80 47 98 30 144 37S261 55 347 40M0 126C76 132 98 106 136 118S260 125 308 123L380 126M29 148Q64 145 102 148M183 94C234 102 268 80 335 95"/>
+    <path d="M79 28C103 19 120 21 135 26S205 36 238 32M182 88Q153 92 143 89T48 94M261 141Q317 127 355 135"/>
+    <ellipse cx="112" cy="109" rx="24" ry="5"/><ellipse cx="112" cy="109" rx="10" ry="2"/><ellipse cx="277" cy="34" rx="19" ry="4"/>
+  </g>
+  <path d="M32 19Q65 17 77 15M15 52Q54 54 120 49M144 117C166 123 189 121 202 121M312 37L358 33M207 149C273 129 279 142 312 140" stroke="#ffc973" stroke-width="2" opacity=".2"/>
+</svg>
