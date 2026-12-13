@@ -1,12 +1,20 @@
 ---
+
 name: farm-client-code
 description: Orienta estrutura do motor, ciclo de vida da partida, contratos com o servidor e testes do cliente da fazenda.
 ---
 
 # Código do cliente
 
-- `src/core/session.js` coordena o carregamento inicial, a conexão e a saída da tela. `src/ui/screens/index.js` monta a partida. Ao sair, remova ouvintes, animações, temporizadores e recursos de áudio criados pela partida.
+- `src/core/session.ts` coordena o carregamento inicial, a conexão e a saída da tela. `src/ui/screens/index.ts` monta a partida. Ao sair, remova ouvintes, animações, temporizadores e recursos de áudio criados pela partida.
 - Coloque tipos e modelos em `src/entities/`. `src/engine/` coordena a cena e as estações. Em `src/systems/`, use `farming/` para cultivo e máquinas, `inventory/` para o catálogo, `navigation/` para trajetos, `construction/` para expansão e `interaction/` para ações e fila.
+
+## Cena e controles
+
+- Mantenha [engine/scene.ts](../../src/engine/scene.ts) como ponto de montagem e coordenação da cena. Ao desmontar, libere a fila, os frames pendentes, os ouvintes e o observador de tamanho.
+- Coloque gestos, teclado e ponteiro em [scene/input.ts](../../src/engine/scene/input.ts). Mantenha o enquadramento e o zoom em [FarmCamera](../../src/rendering/camera/farm-camera.ts).
+- Coloque o desenho e o cache dos quadros em [renderer.ts](../../src/rendering/scene/renderer.ts). Os alvos de teclado e os rótulos para leitores de tela ficam em [farm-targets.ts](../../src/ui/components/farm-targets.ts).
+- Altere a fila em [orders.ts](../../src/systems/interaction/orders.ts). Preserve a confirmação do servidor e o descarte de ordens cujo alvo mudou.
 
 ## Contratos e linguagem
 

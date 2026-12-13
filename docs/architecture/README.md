@@ -1,6 +1,6 @@
 # Organização do jogo
 
-A plataforma carrega a partida por `client/src/core/session.js`. Esse módulo liga o cliente à sessão da plataforma e controla a entrada e a saída do jogo.
+A plataforma carrega a partida por `client/src/core/session.ts`. Esse módulo liga o cliente à sessão da plataforma e controla a entrada e a saída do jogo.
 
 | Diretório | Responsabilidade |
 | --- | --- |

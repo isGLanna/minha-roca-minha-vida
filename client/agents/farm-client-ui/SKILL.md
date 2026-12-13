@@ -1,4 +1,5 @@
 ---
+
 name: farm-client-ui
 description: Orienta componentes, renderização, recursos visuais e interação acessível no cliente da fazenda.
 ---

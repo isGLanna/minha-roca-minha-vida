@@ -21,7 +21,7 @@ As transformações removeram margens transparentes, limitaram o maior lado a 32
 
 ## Cursores e solo
 
-O módulo [solo.js](../../client/src/rendering/environment/soil.js) contém os oito cursores originais em SVG de 36 × 36 pixels. Cada imagem é codificada uma vez e reutilizada pela cena. As rachaduras, os grãos e os sulcos são desenhos próprios em Canvas sobre uma base vetorial.
+O módulo [solo.js](../../client/src/rendering/environment/soil.ts) contém os oito cursores originais em SVG de 36 × 36 pixels. Cada imagem é codificada uma vez e reutilizada pela cena. As rachaduras, os grãos e os sulcos são desenhos próprios em Canvas sobre uma base vetorial.
 
 ## Folha de caminhada da versão anterior · devurandom · 16x16 8-bit RPG character set
 
