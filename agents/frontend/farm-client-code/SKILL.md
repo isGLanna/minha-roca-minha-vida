@@ -5,7 +5,7 @@ description: Orienta estrutura do motor, ciclo de vida da partida, contratos com
 
 # Código do cliente
 
-- `src/core/session.js` coordena o carregamento inicial, a conexão e a saída da tela. `src/ui/screens/index.js` monta a partida. Ao sair, remova ouvintes, animações, temporizadores e recursos de áudio criados pela partida.
+- `client/src/core/session.ts` coordena o carregamento inicial, a conexão e a saída da tela. `client/src/ui/screens/index.ts` monta a partida. Ao sair, remova ouvintes, animações, temporizadores e recursos de áudio criados pela partida.
 - Coloque tipos e modelos em `src/entities/`. `src/engine/` coordena a cena e as estações. Em `src/systems/`, use `farming/` para cultivo e máquinas, `inventory/` para o catálogo, `navigation/` para trajetos, `construction/` para expansão e `interaction/` para ações e fila.
 
 ## Contratos e linguagem
