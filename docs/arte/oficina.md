@@ -1,0 +1,65 @@
+# Oficina da roça
+
+[Galeria interativa](galeria.html) · [Pacote de arte e áudio](oficina.zip) · [Mapa da prancha](catalogo.json) · [História e tutorial](vo-zefa.md) · [Comparativo com a MiniFazenda](../referencia-mini-fazenda/comparativo-visual.md)
+
+![Prancha de produtos, animais, construções e ferramentas](catalogo.png)
+
+## Identidade e escala
+
+A loja é uma banca de madeira com papel de embrulho. No campo, o telhado de barro do estábulo, a mangueira e o coqueiro situam a propriedade. Dentro do Guia, o avental amarelo e o lenço de bolinhas identificam Jandira mesmo quando o retrato é pequeno.
+
+| Decisão | Como reproduzir |
+| --- | --- |
+| Traço | Coordenadas locais de 100 × 100. Linha café `#55341f` ou verde profundo no pomar, espessura usual de 2 a 3,2 unidades. Terminações e junções redondas |
+| Luz | Brilho curto no alto à esquerda, meio-tom dominante e sombra para baixo e à direita. Céu claro no metal e reflexos amarelos nos frutos |
+| Cor | Papel `#fff7dc`, cedro `#a45d2a`, aba ativa `#ffc535`, gramado `#a9d764`, terra `#b66430` e fundo de guia `#fff8de` |
+| Apoio | Pés e troncos em torno de (50,90). Frente de edifícios ajustada à inclinação de 32/77. Curral e cerca assentados pelo centro do piso. A sombra de contato é aplicada no mapa |
+| Miniatura | O alimento colhido identifica a oferta. O caule inteiro identifica a planta madura. A fechadura ocupa o canto e a exigência de nível aparece em texto |
+| Execução | As silhuetas de objetos são desenhadas uma vez por estado e reutilizadas na caminhada. A loja, as fichas e o caderno compartilham os modelos. O cursor e o recorte do rio são independentes |
+
+## O que o ZIP contém
+
+Somam-se **239 arquivos**. São exportações de uso, incluindo variações de cor, fases compartilhadas, modelos novos e desenhos que o projeto já possuía. A quantidade de arquivos não corresponde à quantidade de desenhos inéditos.
+
+| Pasta | Quantidade | Conteúdo |
+| --- | ---: | --- |
+| [loja](oficina/loja/) | 48 | Um PNG por item da loja, inclusive caminho e máquinas |
+| [plantas](oficina/plantas/) | 125 | 25 culturas × 5 fases. Brotos e plantas secas podem ser idênticos entre espécies |
+| [campo](oficina/campo/) | 13 | Seis pares de estados do pomar e o curral. Algumas frutíferas também aparecem na loja |
+| [retratos](oficina/retratos/) | 27 | Variações do personagem preexistente em três tons de pele, roupas e acessórios |
+| [bilhetes](oficina/bilhetes/) | 7 | Ilustrações botânicas dos bilhetes. Não são novas ofertas |
+| [ferramentas](oficina/ferramentas/) | 8 | SVG de bota, bússola, mapa, feira, caderno, broto, ajustes e pá. A bota é uma opção de acervo |
+| [sons](oficina/sons/) | 10 | WAV mono PCM de 16 bits a 44,1 kHz. Ativar, abrir, andar, arar, plantar, adubar, colher, comprar, pronto e nível |
+| [vo-zefa.webp](oficina/vo-zefa.webp) | 1 | Retrato transparente que o jogo carrega |
+
+Os 220 PNGs têm 144 × 144 px. Os desenhos do pacote podem ser reutilizados sem o servidor. A [prancha de loja](catalogo.png) separada é uma malha 8 × 6 com as mesmas 48 ofertas. O arquivo [JSON](catalogo.json) usa coordenadas em pixels a partir do canto superior esquerdo.
+
+A captura do usuário e seus [49 recortes](../referencia-mini-fazenda/materiais/recortes/) ficam apenas no acervo de comparação. As bases coloridas dos botões do jogo são do pacote CC0 de Kenney. Os créditos históricos continuam em [procedência](procedencia.md) e [HUD](hud/README.md).
+
+## Equipe e arquivos editáveis
+
+Nove agentes de três modelos trabalharam em lotes separados. A integração central cuidou do terreno, da loja, da interface de áudio, da personagem, das falas, do ritmo dos bilhetes, das exportações e da validação conjunta.
+
+| Agente | Modelo | Fonte |
+| --- | --- | --- |
+| Horta | GPT-6.3 Astra | [10 produtos](../../frontend/rendering/vegetables.js) |
+| Frutas | GPT-6.3 Astra | [15 produtos](../../frontend/rendering/fruitPlants.js) |
+| Bichos | GPT-6.2 Astra | [5 animais](../../frontend/rendering/animals.js) |
+| Edifícios | GPT-6.2 Astra | [6 construções](../../frontend/rendering/buildings.ts) |
+| Pomar | GPT-6.2 Sol | [6 árvores, com e sem frutos](../../frontend/rendering/orchard.ts) |
+| Adornos | GPT-6.3 Astra | [7 desenhos de cenário e insumos](../../frontend/rendering/decorations.ts) |
+| Ícones | GPT-6.2 Astra | [8 pictogramas](../../frontend/rendering/icons.ts) |
+| Botânica | GPT-6.3 Astra | [6 motivos originais e um lírio acrescentado na revisão](../../frontend/rendering/botany.js) |
+| Sons | GPT-6.2 Sol | [10 efeitos por síntese](../../frontend/services/sound.js) |
+
+## Produção e reprodução
+
+O áudio é opcional e começa desligado. A integração Web Audio usa um gesto do jogador para iniciar. Limita a sobreposição e associa efeitos de trabalho à confirmação da ação. A palha e a terra usam ruído filtrado, a colheita usa cordas curtas e a passagem de nível inclui fole. As amostras podem variar um pouco entre exportações devido ao ruído.
+
+Na raiz do projeto, com as dependências do projeto e o Chrome disponível, execute `node farm/frontend/scripts/export-art.mjs`. O [exportador](../../frontend/scripts/export-art.mjs) usa o Vite local e Chrome sem janela para chamar os módulos do jogo, validar pixels e amplitudes e exportar os arquivos soltos. Os retângulos do anexo são verificados contra o SHA-256 do arquivo fornecido e exportados à parte. Para refazer as capturas e a prancha com Docker, use as variáveis de ambiente `ROCA_PRANCHAS=1`, `ROCA_BROWSER_CHANNEL=chrome` e execute `npm run test:e2e -- art.spec.js`. A galeria usa os caminhos relativos do repositório.
+
+## Retrato da avó
+
+Gerado com a ferramenta integrada ImageGen, com transparência. O [PNG original](../../frontend/assets/grandmother.png) foi preservado. A [versão WebP usada na interface](../../frontend/assets/grandmother.webp) tem 256 px de largura. O texto de geração foi o seguinte.
+
+> Original 2D game character portrait sprite on fully transparent background. Square. One single bust only of Vó Jandira, a kind, capable, clever 72-year-old smallholder grandmother from rural Brazil. Cartoon children's book illustration, designed to read at tiny size. Face occupies most of canvas, front, with a very slight turn to the viewer's right. Warm medium brown skin, round rosy cheeks, happy dark brown open eyes with two catchlights, endearing smile, two little expressive smile wrinkles at each eye, small oval wire spectacles low on her nose, silver curly hair up in a bun tied with a red kerchief with tiny white polka dots, teal cotton blouse and golden yellow apron straps. Very strong clean warm dark umber outlines, tapered hand-inked linework with crisp edges, sunny highlights from upper left, rich flat colors with one cel shade, subtle paper grain inside the shapes. Professional cozy farming game mascot. Rounded bust silhouette including shoulders and whole bun inside frame, a small transparent margin on all sides. No hands, no objects, no frame, no background, no writing or text, no drop shadow, no border or white sticker edge.

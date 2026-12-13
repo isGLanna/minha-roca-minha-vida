@@ -1,0 +1,13 @@
+<svg class="hud-picture" viewBox="0 0 56 56" aria-hidden="true"
+    xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#55341f"
+    stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#395e74" d="M10 12q0-3 4-4l26-4q4-1 5 3l4 36q0 3-3 4l-28 5q-4 0-5-4z"/>
+    <path fill="#f5db9f" d="m14 43 31-6v5l-28 6q-5 0-3-5z"/>
+    <path fill="#5999ad" d="m8 11 30-6q3-1 4 3l3 29q0 2-3 3l-28 5q-4 1-4 4L6 16q0-4 2-5z"/>
+    <path fill="#387288" stroke="none" d="m37 7 3-1 4 31-29 6-3 2q0-4 5-5l23-5z"/>
+    <path fill="#d49750" d="m8 11 6-1 4 33-4 1q-4 1-4 5L6 16q0-4 2-5z"/>
+    <path stroke="#ffe1a0" stroke-width="1.65" stroke-dasharray="2.4 3" d="m10 15 3.4 25"/>
+    <path fill="#f6dfac" stroke-width="1.6" d="m20 17 14-3 1 8-14 3z"/>
+    <path stroke="#a9d4d2" stroke-width="1.8" d="m19 11 11-2"/>
+    <path fill="#ce5c41" stroke-width="1.6" d="m32 43 5-1 1 8-3-1-2 3z"/>
+  </svg>

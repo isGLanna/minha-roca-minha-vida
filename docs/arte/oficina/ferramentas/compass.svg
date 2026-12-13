@@ -1,0 +1,15 @@
+<svg class="hud-picture" viewBox="0 0 56 56" aria-hidden="true"
+    xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#55341f"
+    stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="28" cy="8" r="5" fill="#d79835"/>
+    <circle cx="28" cy="8" r="1.9" fill="#674a31" stroke="none"/>
+    <circle cx="28" cy="31" r="21" fill="#efb43f"/>
+    <path fill="#bb7328" stroke="none" d="M47 24a20 20 0 0 1-32 22q21 9 32-22Z"/>
+    <circle cx="28" cy="30" r="16.1" fill="#fff0bc"/>
+    <path stroke="#9f7648" stroke-width="1.7" d="M28 16v3m0 23v2m-14-14h3m22 0h3"/>
+    <path fill="#509b94" d="m18 41 6-15 8 8z"/>
+    <path fill="#e86b46" d="m38 19-6 15-8-8z"/>
+    <path fill="#ffa56c" stroke="none" d="m35 22-7 8-2-3z"/>
+    <circle cx="28" cy="30" r="2.4" fill="#ffdd75" stroke-width="1.5"/>
+    <path stroke="#ffe99b" d="M12 23q4-8 12-10"/>
+  </svg>
