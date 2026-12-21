@@ -62,7 +62,7 @@ func TestEconomiaConsistenciaCatalogo(t *testing.T) {
 		}
 	}
 	slices.Sort(unlocked)
-	if !slices.Equal(unlocked, []string{"cenoura", "milho", "mirtilo"}) {
+	if !slices.Equal(unlocked, []string{"cenoura", "mirtilo"}) {
 		t.Fatal("sementes do nível inicial", unlocked)
 	}
 	catalog := CropCatalog(time.Time{})
@@ -88,7 +88,7 @@ func TestEconomiaConsistenciaCatalogo(t *testing.T) {
 				t.Fatal(seed)
 			}
 		case "milho":
-			if seed.GrowSeconds != 32*3600 || seed.Cost != 4 || seed.Reward != 191 {
+			if seed.Level != 2 || seed.GrowSeconds != 32*3600 || seed.Cost != 4 || seed.Reward != 191 {
 				t.Fatal(seed)
 			}
 		case "cenoura":
@@ -180,6 +180,7 @@ func TestEconomiaLucroPorCanteiroEm24Horas(t *testing.T) {
 // Ciclos alongados e seus lucros diários por canteiro.
 
 var extendedCycles = map[string]struct{ hours, dailyProfit int }{
+	"milho":     {32, 140},
 	"espinafre": {8, 51},
 	"feijao":    {12, 56},
 	"amendoim":  {20, 72},

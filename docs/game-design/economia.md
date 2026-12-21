@@ -1,6 +1,6 @@
 # Economia do cultivo e da loja
 
-Uma fazenda nova tem 40 moedas de ouro, 12 canteiros e duas safras maduras, mirtilo e cenoura. No nível 1, a conta recebe cinco notas verdes e um presente sorteado. Os estoques de gasolina e adubo começam vazios. O jogador começa com zero XP e pode plantar mirtilo, milho e cenoura. O primeiro canteiro tem mirtilo pronto. A primeira colheita dá 7 moedas e 4 XP.
+Uma fazenda nova tem 40 moedas de ouro, 12 canteiros e duas safras maduras, mirtilo e cenoura. No nível 1, a conta recebe cinco notas verdes e um presente sorteado. Os estoques de gasolina e adubo começam vazios. O jogador começa com zero XP e pode plantar mirtilo e cenoura. O milho é liberado no nível 2. O primeiro canteiro tem mirtilo pronto. A primeira colheita dá 7 moedas e 4 XP.
 
 ## Sementes e colheitas
 
@@ -17,7 +17,7 @@ A referência de 200 moedas por canteiro ao dia orienta o balanceamento. O servi
 | Cultura | Faixa | Nível | Compra | Duração | XP | Colheita em ouro |
 |---|---|---:|---:|---:|---:|---:|
 | Mirtilo | 1 | 1 | 2 ouro | 20 min | 4 | 7 |
-| Milho | 1 | 1 | 4 ouro | 32 h | 3 | 191 |
+| Milho | 1 | 2 | 4 ouro | 32 h | 3 | 191 |
 | Cenoura | 1 | 1 | 2 ouro | 16 h | 2 | 98 |
 | Feijão | 1 | 2 | 8 ouro | 12 h | 5 | 36 |
 | Espinafre | 1 | 3 | 7 ouro | 8 h | 6 | 24 |

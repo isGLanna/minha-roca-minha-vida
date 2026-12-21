@@ -5,6 +5,20 @@ import (
 	"time"
 )
 
+func TestCornUnlock(t *testing.T) {
+	now := time.Now().UTC()
+	f := New(now)
+	clear(f.Inventory)
+	cmd := Command{Type: "plant", Plot: address(2), Crop: "milho"}
+	f.XP = levelRewards[1].XPRequired - 1
+	requireRejection(t, &f, cmd, now, "level_locked")
+	f.XP++
+	coins := f.Coins
+	if err := f.Apply(cmd, now); err != nil || f.Coins != coins-4 {
+		t.Fatal(err, f.Coins)
+	}
+}
+
 func TestFarmRules(t *testing.T) {
 	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 	for name, rule := range crops {

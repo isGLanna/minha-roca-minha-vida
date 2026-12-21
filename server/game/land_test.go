@@ -47,7 +47,7 @@ func TestCincoEstagiosELimpeza(t *testing.T) {
 		if empty.stageAt(at) != "empty" || empty.PlantedAt != nil || empty.ReadyAt != nil || empty.RotAt != nil || empty.ID != 4 || empty.Col != 0 || empty.Row != 1 || f.Coins != coins || f.GreenCoins != green || f.XP != xp {
 			t.Fatal(empty, f)
 		}
-		if err := f.Apply(Command{Type: "plant", Plot: address(4), Crop: "milho"}, at.Add(untilRot)); err != nil {
+		if err := f.Apply(Command{Type: "plant", Plot: address(4), Crop: "cenoura"}, at.Add(untilRot)); err != nil {
 			t.Fatal(err)
 		}
 	}

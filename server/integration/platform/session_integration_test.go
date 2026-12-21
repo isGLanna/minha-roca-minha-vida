@@ -100,8 +100,8 @@ func TestBrowserSessionAndRealtime(t *testing.T) {
 			t.Fatal(msg)
 		}
 	}
-	send(t, second, farm.Command{ID: "a3", Type: "plant", Plot: address(0), Crop: "milho"})
-	if msg := receive[snapshot](t, second); msg.Farm.Coins != 43 || msg.Farm.Plots[0].ReadyAt == nil {
+	send(t, second, farm.Command{ID: "a3", Type: "plant", Plot: address(0), Crop: "cenoura"})
+	if msg := receive[snapshot](t, second); msg.Farm.Coins != 45 || msg.Farm.Plots[0].ReadyAt == nil {
 		t.Fatal(msg)
 	}
 	receive[snapshot](t, first)

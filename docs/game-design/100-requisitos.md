@@ -80,7 +80,7 @@ O objetivo é fazer uma visita curta valer a pena, deixar o jogador preparar a p
 | R041 | Base | Separar moedas | Exibir ouro e notas verdes com símbolos e saldos independentes. |
 | R042 | Base | Explorar categorias | Filtrar sementes, árvores, animais, construções e decorações na loja. |
 | R043 | Base | Comparar safras | Mostrar XP, duração, valor da colheita, custo de compra e nível em cada cartão. A margem diária é interna. |
-| R044 | Base | Proteger a estreia | No nível 1, oferecer mirtilo, milho e cenoura para plantio avulso. |
+| R044 | Base | Proteger a estreia | No nível 1, oferecer mirtilo e cenoura para plantio avulso. |
 | R045 | Base | Respeitar o nível | Cobrir a oferta bloqueada com máscara cinza e cadeado. Recusar a compra no servidor mesmo com saldo suficiente. |
 | R046 | Base | Decorar caminhos | Comprar pedra em Decorações, posicionar em célula livre e permitir passagem. |
 | R047 | Base | Guardar presentes | Colocar um bem recebido sem nova cobrança e sem exigir o nível de compra. |
@@ -165,12 +165,12 @@ O objetivo é fazer uma visita curta valer a pena, deixar o jogador preparar a p
 
 ## Economia e ritmo de retorno
 
-A loja oferece 26 culturas. O mirtilo abre a partida e leva 20 minutos. Cenoura e milho também estão disponíveis no nível 1 e levam 16 e 32 horas. As quatro faixas cobrem de 20 minutos a sete dias. A abóbora-gigante exige quatro dias. A semente mutante é uma compra avulsa por notas. A pitaya vem em pacotes de 15. A faixa Raras reúne essas duas sementes. O preço de colheita já inclui 2% a cada dez níveis de desbloqueio. Cada linha indica o valor integral da colheita e o XP por unidade.
+A loja oferece 26 culturas. O mirtilo abre a partida e leva 20 minutos. A cenoura leva 16 horas e está disponível no nível 1. O milho leva 32 horas e é liberado no nível 2. As quatro faixas cobrem de 20 minutos a sete dias. A abóbora-gigante exige quatro dias. A semente mutante é uma compra avulsa por notas. A pitaya vem em pacotes de 15. A faixa Raras reúne essas duas sementes. O preço de colheita já inclui 2% a cada dez níveis de desbloqueio. Cada linha indica o valor integral da colheita e o XP por unidade.
 
 | Cultura | Nível | Compra | Maturação | XP | Colher por (ouro) |
 |---|---:|---|---:|---:|---:|
 | Mirtilo | 1 | 2 ouro | 20 min | 4 | 7 |
-| Milho | 1 | 4 ouro | 32 h | 3 | 191 |
+| Milho | 2 | 4 ouro | 32 h | 3 | 191 |
 | Cenoura | 1 | 2 ouro | 16 h | 2 | 98 |
 | Feijão | 2 | 8 ouro | 12 h | 5 | 36 |
 | Espinafre | 3 | 7 ouro | 8 h | 6 | 24 |
@@ -216,8 +216,8 @@ O custo para sair do nível L é 2 × (25 + 5 × (L − 1) + ⌊(L − 1)² / 4�
 
 | Nível | XP total | Notas | Chances por faixa | Novas ofertas |
 |---:|---:|---:|---|---|
-| 1 | 0 | 5 | 70% / 25% / 5% | Mirtilo, Milho, Cenoura, Cerca de lascas, Caminho de pedras |
-| 2 | 50 | 3 | 69,6% / 25,1% / 5,3% | Feijão, Fardo de feno |
+| 1 | 0 | 5 | 70% / 25% / 5% | Mirtilo, Cenoura, Cerca de lascas, Caminho de pedras |
+| 2 | 50 | 3 | 69,6% / 25,1% / 5,3% | Milho, Feijão, Fardo de feno |
 | 3 | 110 | 4 | 69,2% / 25,2% / 5,6% | Espinafre, Galinha Leghorn Branca, Porquinho da grota, Poço de cantaria |
 | 4 | 182 | 5 | 68,8% / 25,3% / 5,9% | Amendoim, Adubo |
 | 5 | 266 | 6 | 68,4% / 25,4% / 6,2% | Galinha Caipira, Macieira da serra |

@@ -182,7 +182,7 @@ func TestRemocaoPersisteTerrenoVazio(t *testing.T) {
 	if len(f.Plots) != 1 || f.Plots[0].ID < 12 {
 		t.Fatal("reutilizou ID removido")
 	}
-	run(farm.Command{ID: "semear", Type: "plant", Plot: &f.Plots[0].ID, Crop: "milho"})
+	run(farm.Command{ID: "semear", Type: "plant", Plot: &f.Plots[0].ID, Crop: "cenoura"})
 }
 
 func TestExpansaoDuasDirecoesEConcorrencia(t *testing.T) {

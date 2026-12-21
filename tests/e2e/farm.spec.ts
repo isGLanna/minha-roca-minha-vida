@@ -195,7 +195,8 @@ test("visita, catálogo e seleção por teclado em tela estreita", async ({
     page.getByRole("button", { name: "Guia de cultivo" }),
   ).toBeFocused();
   await page.locator("#seed-picker").click();
-  await page.locator('[data-seed="milho"]').focus();
+  await expect(page.locator('[data-seed="milho"]')).toBeDisabled();
+  await page.locator('[data-seed="cenoura"]').focus();
   await page.keyboard.press("Space");
   await expect(page.locator("#seed-picker")).toHaveAttribute(
     "aria-pressed",
@@ -777,13 +778,13 @@ test("amigos se visitam, acompanham o cultivo e recebem o mesmo XP", async ({
     await expect(crop).toHaveAccessibleName(/livre/i);
     await page.locator('[data-plot="0"]').click();
     await page.getByRole("button", { name: "Escolher semente" }).click();
-    await page.locator('[data-seed="milho"]').click();
-    await expect(crop).toHaveAccessibleName(/Milho.*Semente/i);
+    await page.locator('[data-seed="cenoura"]').click();
+    await expect(crop).toHaveAccessibleName(/Cenoura.*Semente/i);
     await page.locator('[data-plot="0"]').click();
     const growing = page.locator(".entity-info");
     await expect(growing.locator("canvas")).toHaveAttribute(
       "data-sprite",
-      "milho",
+      "cenoura",
     );
     await expect(page.locator(".fertilize-plot canvas")).toHaveAttribute(
       "data-sprite",
@@ -806,7 +807,7 @@ test("amigos se visitam, acompanham o cultivo e recebem o mesmo XP", async ({
     );
     for (const client of [page, helper])
       await expect(client.locator("#level")).toContainText("5 XP");
-    await expect(page.locator("#coins")).toHaveText("123");
+    await expect(page.locator("#coins")).toHaveText("125");
     await expect(helper.locator("#coins")).toHaveText("40");
     await page.goto("about:blank");
     await expect(visited).not.toHaveAttribute("data-owner-col", /.+/);
