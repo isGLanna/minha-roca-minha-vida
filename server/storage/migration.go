@@ -120,14 +120,18 @@ func UpgradeBounds(ctx context.Context, tx pgx.Tx) error {
 	return err
 }
 
-func UpgradeTreeSlots(ctx context.Context, tx pgx.Tx) error {
+func UpgradeTreeSlots(ctx context.Context, tx pgx.Tx) error { return splitGroups(ctx, tx, "farm_tree") }
+func UpgradeAnimalSlots(ctx context.Context, tx pgx.Tx) error {
+	return splitGroups(ctx, tx, "farm_quarter")
+}
+func splitGroups(ctx context.Context, tx pgx.Tx, predicate string) error {
 	last := "00000000-0000-0000-0000-000000000000"
 	for {
 		var f farm.Farm
 		err := tx.QueryRow(ctx, `SELECT user_id::text,plots,objects,min_col,max_col,min_row,max_row FROM farms
 			WHERE user_id > $1 AND EXISTS (
 				SELECT FROM jsonb_array_elements(objects) o
-				WHERE farm_tree(o->>'kind') AND (o->>'quantity')::int > 1)
+				WHERE `+predicate+`(o->>'kind') AND (o->>'quantity')::int > 1)
 			ORDER BY user_id LIMIT 1`, last).Scan(&last, &f.Plots, &f.Objects, &f.Bounds.MinCol, &f.Bounds.MaxCol, &f.Bounds.MinRow, &f.Bounds.MaxRow)
 		if err == pgx.ErrNoRows {
 			return nil
@@ -135,7 +139,11 @@ func UpgradeTreeSlots(ctx context.Context, tx pgx.Tx) error {
 		if err != nil {
 			return err
 		}
-		f.SplitOrchards()
+		if predicate == "farm_tree" {
+			f.SplitTreesOnly()
+		} else {
+			f.SplitOrchards()
+		}
 		if _, err := tx.Exec(ctx, "UPDATE farms SET objects=$1 WHERE user_id=$2", f.Objects, last); err != nil {
 			return err
 		}

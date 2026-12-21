@@ -31,3 +31,18 @@ var TreeSlotsSQL string
 
 //go:embed migrations/013_progressao.sql
 var HarderLevelsSQL string
+
+//go:embed migrations/016_animals.sql
+var AnimalSlotsSQL string
+
+//go:embed migrations/017_footprints.sql
+var FootprintsSQL string
+
+//go:embed migrations/018_young_animals.sql
+var YoungAnimalsSQL string
+
+//go:embed migrations/019_animal_cycles.sql
+var AnimalCyclesSQL string
+
+//go:embed migrations/020_producer_rewards.sql
+var ProducerRewardsSQL string

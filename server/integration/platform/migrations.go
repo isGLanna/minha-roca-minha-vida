@@ -36,5 +36,10 @@ func migrations() []infra.Migration {
 		{SQL: storage.HarderLevelsSQL},
 		{SQL: GiftsSQL},
 		{SQL: infra.PortalSQL + "\n" + seedGameSQL},
+		{SQL: storage.AnimalSlotsSQL, Upgrade: storage.UpgradeAnimalSlots},
+		{SQL: storage.FootprintsSQL},
+		{SQL: storage.YoungAnimalsSQL},
+		{SQL: storage.AnimalCyclesSQL},
+		{SQL: storage.ProducerRewardsSQL},
 	}
 }
