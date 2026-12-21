@@ -50,7 +50,7 @@ func buildLevelRewards() []levelReward {
 		r := levelReward{Level: n, GreenCoins: 5}
 		if n > 1 {
 			r.XPRequired = rewards[i-1].XPRequired + progression.XPToAdvance(n-1)
-			r.GreenCoins += n
+			r.GreenCoins = n + 1
 		}
 		for k, w := range progression.TierWeights(n) {
 			r.TierChances[k] = float64(w) / 10

@@ -15,7 +15,7 @@ func TestSoloEAdubo(t *testing.T) {
 		{"milho", 239, true}, {"feijao", 45, false}, {"cenoura", 123, false},
 	} {
 		f := New(now)
-		f.XP = levelRewards[1].XPRequired
+		f.XP = levelRewards[3].XPRequired
 		apply := func(c Command, at time.Time, code string) {
 			t.Helper()
 			version := f.Version
@@ -51,7 +51,7 @@ func TestSoloEAdubo(t *testing.T) {
 		}
 		apply(harvest, ready, "")
 		wantCoins := 40 - rule.cost + tc.reward
-		if f.Coins != wantCoins || f.XP != levelRewards[1].XPRequired+rule.xp || f.GreenCoins != 4 || p.Fertilized || !p.NeedsTilling || p.Crop != nil {
+		if f.Coins != wantCoins || f.XP != levelRewards[3].XPRequired+rule.xp || f.GreenCoins != 4 || p.Fertilized || !p.NeedsTilling || p.Crop != nil {
 			t.Fatal(tc, p, f)
 		}
 		left := f.Inventory[tc.crop]
@@ -69,6 +69,7 @@ func TestSoloEAdubo(t *testing.T) {
 		apply(fertilize, *p.RotAt, "too_late_to_fertilize")
 	}
 	f := New(now)
+	f.XP = levelRewards[3].XPRequired
 	for _, cmd := range []Command{
 		{Type: "buy", Item: "adubo"},
 		{Type: "fertilize", Plot: address(2)},

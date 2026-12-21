@@ -7,7 +7,7 @@ import (
 )
 
 func TestMarcosDeXP(t *testing.T) {
-	if len(levelRewards) != 100 || levelRewards[99].XPRequired != 429065 {
+	if len(levelRewards) != 100 || levelRewards[99].XPRequired != 322710 {
 		t.Fatal("trilha incompleta")
 	}
 	f := New(time.Now())
@@ -15,6 +15,9 @@ func TestMarcosDeXP(t *testing.T) {
 	for i, reward := range levelRewards {
 		if reward.XPRequired != xp {
 			t.Fatal(reward, xp)
+		}
+		if i > 0 && reward.GreenCoins != i+2 {
+			t.Fatal("notas", reward.Level, reward.GreenCoins)
 		}
 		if i > 0 {
 			f.XP = xp - 1
@@ -27,7 +30,7 @@ func TestMarcosDeXP(t *testing.T) {
 			t.Fatal("nível incorreto", i, f.level())
 		}
 		extra := (i + 1) / 5
-		xp += 3*(25+5*i+i*i/4) + 4*(16*extra+4*(extra/2)*((extra+1)/2))
+		xp += 2*(25+5*i+i*i/4) + 4*(16*extra+4*(extra/2)*((extra+1)/2))
 	}
 	for old := 0; old < 2500; old++ {
 		f.XP = migratedXP(old)
@@ -39,10 +42,10 @@ func TestMarcosDeXP(t *testing.T) {
 
 func TestRecalculoSemPremioDuplicado(t *testing.T) {
 	f := New(time.Now())
-	f.XP = 1000
+	f.XP = 698
 	f.grant(levelRewards[7])
 	notes := f.GreenCoins
-	if f.level() != 7 || levelRewards[7].XPRequired != 1098 {
+	if f.level() != 7 || levelRewards[7].XPRequired != 796 {
 		t.Fatal("nível sem XP suficiente", f.level())
 	}
 	f.AwardXP(98)
@@ -51,7 +54,7 @@ func TestRecalculoSemPremioDuplicado(t *testing.T) {
 	}
 	checkPrizes(t, f, 1, 8)
 	f.AwardXP(levelRewards[8].XPRequired - f.XP)
-	if f.GreenCoins != notes+14 {
+	if f.GreenCoins != notes+10 {
 		t.Fatal("próximo prêmio ausente", f)
 	}
 	checkPrizes(t, f, 1, 8, 9)
@@ -86,7 +89,7 @@ func TestChancesExatas(t *testing.T) {
 		}
 	}
 	for i, r := range levelRewards {
-		if r.Level != i+1 || i > 0 && (r.GreenCoins != 5+r.Level || r.TierChances[2] <= levelRewards[i-1].TierChances[2]) {
+		if r.Level != i+1 || i > 0 && (r.GreenCoins != 1+r.Level || r.TierChances[2] <= levelRewards[i-1].TierChances[2]) {
 			t.Fatal(r)
 		}
 		var counts [3]int
@@ -121,24 +124,24 @@ func TestPremiosESaltosDeNivel(t *testing.T) {
 	if err := f.placePurchased(shopByID["galinha"], 165, now); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.Apply(Command{Type: "collect", Object: "item-galinha"}, now.Add(time.Minute)); err != nil {
+	if err := f.Apply(Command{Type: "collect", Object: "item-galinha"}, now.Add(24*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	if f.XP != 165 || f.level() != 3 || f.GreenCoins != 20 || objectByID(t, f, "item-galinha").Quantity != 165 {
+	if f.XP != 165 || f.level() != 3 || f.GreenCoins != 12 || objectByID(t, f, "item-galinha").Quantity != 165 {
 		t.Fatal(f)
 	}
 	checkPrizes(t, f, 1, 2, 3)
 	f = New(now)
 	f.XP = levelRewards[29].XPRequired - 1
 	f.AwardXP(levelRewards[30].XPRequired - f.XP)
-	if f.level() != 31 || f.GreenCoins != 76 {
+	if f.level() != 31 || f.GreenCoins != 68 {
 		t.Fatal(f)
 	}
 	checkPrizes(t, f, 1, 30, 31)
-	f.XP = 429064
+	f.XP = 322709
 	f.AwardXP(1)
 	f.AwardXP(100000)
-	if f.level() != 100 || f.XP != 529065 || f.GreenCoins != 181 || f.Inventory["gasolina"] != 0 {
+	if f.level() != 100 || f.XP != 422710 || f.GreenCoins != 169 || f.Inventory["gasolina"] != 0 {
 		t.Fatal(f)
 	}
 	checkPrizes(t, f, 1, 30, 31, 100)

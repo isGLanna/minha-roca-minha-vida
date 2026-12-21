@@ -66,6 +66,7 @@ func TestMoverPreservaCiclos(t *testing.T) {
 		}
 	}
 	do(Command{Type: "collect", Object: "base-macieira"})
+	f.XP = levelRewards[4].XPRequired
 	do(Command{Type: "buy", Item: "galinha"})
 	do(Command{Type: "buy", Item: "caminho", Col: address(-1), Row: address(-2)})
 	path := f.Objects[len(f.Objects)-1].ID

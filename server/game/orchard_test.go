@@ -94,3 +94,31 @@ func TestPomarECultivoAntigo(t *testing.T) {
 		t.Fatal("plantou a semente descontinuada")
 	}
 }
+
+func TestAnimalSlots(t *testing.T) {
+	now := time.Now().UTC()
+	f := New(now)
+	f.XP = levelRewards[99].XPRequired
+	f.Coins = 10000
+	ids := [4]string{}
+	for slot, kind := range []string{"galinha", "macieira", "galinha", "galinha"} {
+		cmd := Command{Type: "buy", Item: kind, Col: address(-1), Row: address(-1), Slot: address(slot)}
+		if err := f.Apply(cmd, now); err != nil {
+			t.Fatal(err)
+		}
+		ids[slot] = f.Objects[len(f.Objects)-1].ID
+		coins := f.Coins
+		if f.Apply(cmd, now) == nil || coins != f.Coins {
+			t.Fatal("ocupado")
+		}
+	}
+	ready := objectByID(t, f, ids[0]).Production.ReadyAt
+	for _, slot := range []int{0, 2, 3} {
+		if err := f.collect(ids[slot], ready); err != nil {
+			t.Fatal(err)
+		}
+		if f.collect(ids[slot], ready) == nil {
+			t.Fatal("duplicado")
+		}
+	}
+}

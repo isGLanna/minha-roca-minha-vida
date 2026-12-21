@@ -58,7 +58,7 @@ func TestPassadaMista(t *testing.T) {
 	apply(Command{Type: "buy", Item: "gasolina"})
 	before := f.XP
 	apply(combine)
-	if f.Coins != 859 || f.GreenCoins != 3 || f.XP != before+11 || f.Inventory["gasolina"] != 0 || f.Inventory[combine.Item] != 1 {
+	if f.Coins != 675 || f.GreenCoins != 3 || f.XP != before+12 || f.Inventory["gasolina"] != 0 || f.Inventory[combine.Item] != 1 {
 		t.Fatal(f)
 	}
 	requireRejection(t, &f, plow, now, "no_fuel")
@@ -70,7 +70,7 @@ func TestPassadaMista(t *testing.T) {
 	bad.Item = "milho"
 	requireRejection(t, &f, bad, now, "invalid_machine")
 	apply(plow)
-	if f.Coins != 859 || f.GreenCoins != 2 || f.Inventory["gasolina"] != 0 || f.Plots[6].Fertilized || f.Plots[2].stageAt(now) != "rotten" || f.Plots[3].stageAt(now) != "ready" || f.Plots[4].stageAt(now) != "seed" || len(f.Plots) != 12 {
+	if f.Coins != 675 || f.GreenCoins != 2 || f.Inventory["gasolina"] != 0 || f.Plots[6].Fertilized || f.Plots[2].stageAt(now) != "rotten" || f.Plots[3].stageAt(now) != "ready" || f.Plots[4].stageAt(now) != "seed" || len(f.Plots) != 12 {
 		t.Fatal(f)
 	}
 	for _, i := range []int{0, 1, 5, 6, 8} {

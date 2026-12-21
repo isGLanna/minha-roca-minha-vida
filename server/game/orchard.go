@@ -5,48 +5,67 @@ import (
 
 	"terreno/apps/backend/src/identifier"
 	"terreno/apps/backend/src/problem"
+	"terreno/farm/server/game/terrain"
 )
 
-func isTree(kind string) bool { return shopByID[kind].Category == "arvores" }
-
-func invalidTreeSlot() error {
-	return problem.New(400, "invalid_slot", "Escolha um dos quatro espaços para a árvore.")
+func usesQuarter(kind string) bool {
+	_, ok := producers[kind]
+	return ok || shopByID[kind].Category == "animais"
 }
 
-// Cada bit indica um quadrante ocupado. Outros objetos e a lavoura
-// reservam a célula inteira. A árvore em movimento libera a posição de origem.
-func (f *Farm) positionTree(tree *WorldObject, c Command) error {
+func invalidTreeSlot() error {
+	return problem.New(400, "invalid_slot", "Escolha uma posição válida para o animal ou a árvore.")
+}
+
+// A lavoura e os demais objetos reservam a célula inteira. Ao mover, a
+// origem fica livre para a nova posição, mesmo se houver sobreposição parcial.
+func (f *Farm) positionProducer(object *WorldObject, c Command) error {
+	first, end := animalSlots(object.Kind)
+	return f.positionInSlots(object, c, usesQuarter, first, end)
+}
+
+func animalSlots(kind string) (int, int) {
+	if terrain.AnimalWidth(kind) > 0 {
+		return 4, 13
+	}
+	return 0, 4
+}
+
+func (f *Farm) positionInSlots(object *WorldObject, c Command, accepts func(string) bool, first, end int) error {
 	explicit := c.Col != nil || c.Row != nil
 	if explicit && (c.Col == nil || c.Row == nil) {
 		return problem.New(400, "invalid_cell", "Informe a coluna e a linha.")
 	}
-	if c.Slot != nil && (!explicit || *c.Slot < 0 || *c.Slot >= 4) {
-		return invalidTreeSlot()
+	if c.Slot != nil {
+		if !explicit || terrain.Footprint(object.Kind, *c.Slot) == 0 {
+			return invalidTreeSlot()
+		}
+		first, end = *c.Slot, *c.Slot+1
 	}
 	if explicit && !f.Bounds.Contains(*c.Col, *c.Row) {
 		return problem.New(409, "outside_bounds", "Expanda o terreno antes de usar esta célula.")
 	}
-	const full = 15
-	used := make(map[[2]int]int, len(f.Plots)+len(f.Objects))
+	used := make(map[[2]int]uint64, len(f.Plots)+len(f.Objects))
 	for _, p := range f.Plots {
-		used[[2]int{p.Col, p.Row}] = full
+		used[[2]int{p.Col, p.Row}] = terrain.FullCell
 	}
 	for _, o := range f.Objects {
-		if o.ID == tree.ID {
+		if o.ID == object.ID {
 			continue
 		}
 		key := [2]int{o.Col, o.Row}
-		if isTree(o.Kind) {
-			used[key] |= 1 << o.Slot
+		if accepts(o.Kind) {
+			used[key] |= terrain.Footprint(o.Kind, o.Slot)
 		} else {
-			used[key] = full
+			used[key] = terrain.FullCell
 		}
 	}
 	try := func(col, row int) bool {
 		mask := used[[2]int{col, row}]
-		for i := 0; i < 4; i++ {
-			if (c.Slot == nil || i == *c.Slot) && mask&(1<<i) == 0 {
-				tree.Col, tree.Row, tree.Slot = col, row, i
+		for i := first; i < end; i++ {
+			area := terrain.Footprint(object.Kind, i)
+			if area != 0 && mask&area == 0 {
+				object.Col, object.Row, object.Slot = col, row, i
 				return true
 			}
 		}
@@ -56,9 +75,9 @@ func (f *Farm) positionTree(tree *WorldObject, c Command) error {
 		if try(*c.Col, *c.Row) {
 			return nil
 		}
-		return problem.New(409, "blocked_cell", "Essa posição está ocupada. Escolha outro espaço para a árvore.")
+		return problem.New(409, "blocked_cell", "Essa posição está ocupada. Escolha outro espaço para o animal ou a árvore.")
 	}
-	if f.Bounds.Contains(tree.Col, tree.Row) && try(tree.Col, tree.Row) {
+	if f.Bounds.Contains(object.Col, object.Row) && try(object.Col, object.Row) {
 		return nil
 	}
 	for row := f.Bounds.MinRow; row <= f.Bounds.MaxRow; row++ {
@@ -68,10 +87,10 @@ func (f *Farm) positionTree(tree *WorldObject, c Command) error {
 			}
 		}
 	}
-	return problem.New(409, "no_space", "Libere um espaço ou expanda a fazenda para colocar a árvore.")
+	return problem.New(409, "no_space", "Libere um espaço ou expanda a fazenda para colocar o animal ou a árvore.")
 }
 
-func (f *Farm) placeTree(kind string, c Command, now time.Time) error {
+func (f *Farm) placeProducer(kind string, c Command, now time.Time) error {
 	id := "item-" + kind
 	for _, o := range f.Objects {
 		if o.ID == id {
@@ -80,21 +99,30 @@ func (f *Farm) placeTree(kind string, c Command, now time.Time) error {
 		}
 	}
 	cell := preferredCell[kind]
-	tree := WorldObject{ID: id, Kind: kind, Col: cell[0], Row: cell[1], Blocking: true, Quantity: 1}
-	if err := f.positionTree(&tree, c); err != nil {
+	object := WorldObject{ID: id, Kind: kind, Col: cell[0], Row: cell[1], Blocking: shopByID[kind].Category == "arvores", Quantity: 1}
+	if err := f.positionProducer(&object, c); err != nil {
 		return err
 	}
-	tree.Production = producers[kind].Next(1, now)
-	f.Objects = append(f.Objects, tree)
+	if rule, ok := producers[kind]; ok {
+		object.Production = rule.Next(1, now)
+	}
+	f.Objects = append(f.Objects, object)
 	return nil
 }
 
 // O inventário já inclui os exemplares plantados. Ao separar grupos antigos,
 // mantemos os prazos ativos. O excesso sem espaço permanece no caderno.
-// SplitOrchards distribui grupos antigos de árvores pelos quadrantes.
-func (f *Farm) SplitOrchards() {
+// SplitOrchards distribui grupos antigos de produtores pelos quadrantes.
+func (f *Farm) SplitOrchards() { f.splitGroups(usesQuarter) }
+
+// A migração 12 ainda reserva uma célula inteira para cada grupo de animais.
+func (f *Farm) SplitTreesOnly() {
+	f.splitGroups(func(kind string) bool { return shopByID[kind].Category == "arvores" })
+}
+
+func (f *Farm) splitGroups(accepts func(string) bool) {
 	for i, group := range f.Objects {
-		if group.Quantity < 2 || !isTree(group.Kind) {
+		if group.Quantity < 2 || !accepts(group.Kind) {
 			continue
 		}
 		rule := producers[group.Kind]
@@ -107,7 +135,8 @@ func (f *Farm) SplitOrchards() {
 			next := group
 			next.Quantity = 1
 			next.ID += "-" + identifier.Hex(8)
-			if err := f.positionTree(&next, Command{}); err != nil {
+			// Migrações 12 e 16 ainda usam apenas os quadrantes originais.
+			if err := f.positionInSlots(&next, Command{}, accepts, 0, 4); err != nil {
 				break
 			}
 			ready := group.Production.ReadyAt

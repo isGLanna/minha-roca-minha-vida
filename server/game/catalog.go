@@ -8,6 +8,7 @@ import (
 )
 
 type shopCatalog struct {
+	YoungItems   []ShopItem    `json:"youngItems"`
 	Items        []ShopItem    `json:"items"`
 	RewardTiers  []rewardTier  `json:"rewardTiers"`
 	Rewards      []levelReward `json:"rewards"`
@@ -20,7 +21,7 @@ func ShopCatalog() shopCatalog {
 	for i := range tiers {
 		tiers[i].Items = slices.Clone(tiers[i].Items)
 	}
-	return shopCatalog{slices.Clone(shopItems), tiers, slices.Clone(levelRewards), slices.Clone(starterItems)}
+	return shopCatalog{slices.Clone(youngItems), slices.Clone(shopItems), tiers, slices.Clone(levelRewards), slices.Clone(starterItems)}
 }
 
 type cropCatalog struct {

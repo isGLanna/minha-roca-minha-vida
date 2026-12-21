@@ -9,7 +9,7 @@ import (
 
 func TestEconomiaConsistenciaCatalogo(t *testing.T) {
 	shop := ShopCatalog()
-	if len(shop.Items) != len(shopByID) || len(shop.Items) != 58 || len(shop.Rewards) != 100 || len(shop.RewardTiers) != 3 {
+	if len(shop.Items)+len(shop.YoungItems) != len(shopByID) || len(shop.Items) != 63 || len(shop.YoungItems) != 5 || len(shop.Rewards) != 100 || len(shop.RewardTiers) != 3 {
 		t.Fatal(len(shop.Items), len(shop.Rewards), len(shop.RewardTiers))
 	}
 	for i, reward := range shop.Rewards {
@@ -42,9 +42,19 @@ func TestEconomiaConsistenciaCatalogo(t *testing.T) {
 		}
 		if item.Category == "sementes" && item.Level == 1 {
 			unlocked = append(unlocked, item.ID)
-			starterProfit = max(starterProfit, item.dailyProfit(false))
+			// Compare culturas longas entre si. Mirtilo pressupõe 72 colheitas por dia.
+			if item.GrowSeconds >= 3600 {
+				starterProfit = max(starterProfit, item.dailyProfit(false))
+			}
 		}
 		if item.Category == "animais" || item.Category == "arvores" {
+			switch item.ID {
+			case "boi":
+				if item.GrowSeconds != 0 || item.Reward != 0 || item.XP != 0 {
+					t.Fatal("animal sem coleta com rendimento", item)
+				}
+				continue
+			}
 			rule := producers[item.ID]
 			if item.GrowSeconds <= 0 || item.GrowSeconds != rule.Seconds || item.Reward != rule.Coins || item.XP != rule.XP {
 				t.Fatal("produção não corresponde à loja", item)
@@ -52,7 +62,7 @@ func TestEconomiaConsistenciaCatalogo(t *testing.T) {
 		}
 	}
 	slices.Sort(unlocked)
-	if !slices.Equal(unlocked, []string{"cenoura", "milho"}) {
+	if !slices.Equal(unlocked, []string{"cenoura", "milho", "mirtilo"}) {
 		t.Fatal("sementes do nível inicial", unlocked)
 	}
 	catalog := CropCatalog(time.Time{})
@@ -86,7 +96,11 @@ func TestEconomiaConsistenciaCatalogo(t *testing.T) {
 				t.Fatal(seed)
 			}
 		case "mirtilo":
-			if seed.GrowSeconds != 20*60 || seed.Cost != 3 || seed.Reward != 7 {
+			if seed.Level != 1 || seed.GrowSeconds != 20*60 || seed.Cost != 2 || seed.Reward != 7 {
+				t.Fatal(seed)
+			}
+		case "espinafre":
+			if seed.Level != 3 || seed.Cost != 7 || seed.Reward != 24 {
 				t.Fatal(seed)
 			}
 		case "abobora-gigante":
@@ -151,17 +165,22 @@ func TestEconomiaLucroPorCanteiroEm24Horas(t *testing.T) {
 			if cycle, ok := extendedCycles[id]; ok {
 				minimum = cycle.dailyProfit
 			}
-			if !fertilized && shopByID[id].Tier != rareSeedTier && (profit < minimum || profit > 300) {
+			maximum := 300
+			if id == "mirtilo" {
+				// A cultura inicial rende cinco moedas a cada vinte minutos.
+				minimum, maximum = 360, 360
+			}
+			if !fertilized && shopByID[id].Tier != rareSeedTier && (profit < minimum || profit > maximum) {
 				t.Fatal("lucro fora dos limites da cultura", id, profit)
 			}
 		}
 	}
 }
 
-// Ciclos alongados sem reajuste da base de colheita.
+// Ciclos alongados e seus lucros diários por canteiro.
 
 var extendedCycles = map[string]struct{ hours, dailyProfit int }{
-	"espinafre": {8, 39},
+	"espinafre": {8, 51},
 	"feijao":    {12, 56},
 	"amendoim":  {20, 72},
 	"arroz":     {40, 48},
@@ -231,11 +250,55 @@ func TestInsumosSomenteComNotas(t *testing.T) {
 	for _, id := range []string{"adubo", "gasolina"} {
 		f := New(now)
 		f.GreenCoins = 0
+		f.XP = levelRewards[shopByID[id].Level-1].XPRequired
 		cmd := Command{Type: "buy", Item: id}
 		requireRejection(t, &f, cmd, now, "insufficient_funds")
 		f.GreenCoins, f.Coins = 1, 0
 		if err := f.Apply(cmd, now); err != nil || f.GreenCoins != 0 || f.Coins != 0 || f.Inventory[id] != 1 {
 			t.Fatal(id, err, f)
+		}
+	}
+}
+
+func TestYoungAnimalsAreNotForSale(t *testing.T) {
+	now := time.Now().UTC()
+	f := New(now)
+	f.XP = levelRewards[maxLevel-1].XPRequired
+	f.Coins = 1000
+	for _, item := range ShopCatalog().YoungItems {
+		f.Inventory[item.ID] = 1
+		for _, action := range []string{"buy", "sell"} {
+			if err := f.Apply(Command{Type: action, Item: item.ID}, now); err == nil || f.Inventory[item.ID] != 1 || f.Coins != 1000 {
+				t.Fatal(action, item.ID, err)
+			}
+		}
+	}
+}
+
+func TestFirstBlueberryAndProducerIncome(t *testing.T) {
+	now := time.Now().UTC()
+	f := New(now)
+	if ShopCatalog().Items[0].ID != "mirtilo" || CropCatalog(now).Crops[0].ID != "mirtilo" || f.Plots[0].Crop == nil || *f.Plots[0].Crop != "mirtilo" || f.Plots[0].stageAt(now) != "ready" {
+		t.Fatal("mirtilo inicial ausente")
+	}
+	if err := f.Apply(Command{Type: "harvest", Plot: address(0)}, now); err != nil || f.Coins != 47 || f.XP != 4 {
+		t.Fatal(err, f.Coins, f.XP)
+	}
+	// A renda recorrente considera a área ocupada e todos os ciclos, inclusive os de vários dias.
+	for _, item := range ShopCatalog().Items {
+		if item.Category != "animais" && item.Category != "arvores" || item.GrowSeconds == 0 {
+			continue
+		}
+		capacity := 4
+		switch item.ID {
+		case "galinha", "galinha-branca":
+			capacity = 9
+		case "cavalo", "egua", "vaca", "nelore", "holandesa":
+			capacity = 3
+		}
+		daily := item.Reward * capacity * 86400 / item.GrowSeconds
+		if daily < 160 || daily > 300 {
+			t.Errorf("%s rende %d por quadrado por dia", item.ID, daily)
 		}
 	}
 }

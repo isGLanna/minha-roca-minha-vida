@@ -40,6 +40,9 @@ func (f *Farm) storeObject(id string) error {
 		if _, initial := starterObject(id); initial {
 			f.Inventory[id] = 1
 		}
+		if i := f.youngIndex(o.Kind, id); i >= 0 {
+			f.YoungAnimals[i].Object = ""
+		}
 		f.Objects = slices.Delete(f.Objects, i, i+1)
 		return nil
 	}
@@ -50,8 +53,8 @@ func (f *Farm) restoreStarter(o WorldObject, c Command, now time.Time) error {
 	if f.Inventory[o.ID] < 1 {
 		return problem.New(409, "no_item", "Esta peça não está guardada.")
 	}
-	if isTree(o.Kind) {
-		if err := f.positionTree(&o, c); err != nil {
+	if usesQuarter(o.Kind) {
+		if err := f.positionProducer(&o, c); err != nil {
 			return err
 		}
 	} else {
@@ -123,7 +126,10 @@ func (f *Farm) placed(id string) (units, last int) {
 }
 
 func (f *Farm) inventoryCommand(c Command, item ShopItem, now time.Time) error {
-	if c.Slot != nil && (item.Category != "arvores" || c.Type == "sell") {
+	if item.InventoryOnly && c.Type != "place" {
+		return problem.New(409, "young_animal", "Filhotes não podem ser comprados nem vendidos.")
+	}
+	if c.Slot != nil && (!usesQuarter(item.ID) || c.Type == "sell") {
 		return invalidTreeSlot()
 	}
 	owned := f.Inventory[item.ID]
@@ -167,9 +173,15 @@ func (f *Farm) inventoryCommand(c Command, item ShopItem, now time.Time) error {
 	} else if owned <= placed {
 		return problem.New(409, "no_item", "Não há uma unidade guardada para colocar.")
 	}
-	if item.Category == "arvores" {
-		if err := f.placeTree(item.ID, c, now); err != nil {
+	if usesQuarter(item.ID) {
+		if err := f.placeProducer(item.ID, c, now); err != nil {
 			return err
+		}
+		if i := f.youngIndex(item.ID, ""); i >= 0 {
+			o := &f.Objects[len(f.Objects)-1]
+			f.YoungAnimals[i].Object = o.ID
+			at := f.YoungAnimals[i].GrowAt
+			o.GrowAt = &at
 		}
 	} else if item.ID == "caminho" {
 		if c.Type == "place" && c.Col == nil && c.Row == nil {

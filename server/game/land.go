@@ -26,15 +26,17 @@ type WorldObject struct {
 	Quantity   int         `json:"quantity"`
 	Production *Production `json:"production,omitempty"`
 	Slot       int         `json:"slot"`
+	BirthAt    *time.Time  `json:"birthAt,omitempty"`
+	GrowAt     *time.Time  `json:"growAt,omitempty"`
 }
 
 func initialObjects() []WorldObject {
 	return []WorldObject{
-		{"base-curral", "curral", -2, -2, true, 1, nil, 0},
-		{"base-estabulo", "estabulo", 2, -2, true, 1, nil, 0},
-		{"base-macieira", "macieira", -2, 1, true, 1, nil, 0},
-		{"base-mangueira", "mangueira", -2, 3, true, 1, nil, 0},
-		{"base-coqueiro", "coqueiro", 5, 2, true, 1, nil, 0},
+		{ID: "base-curral", Kind: "curral", Col: -2, Row: -2, Blocking: true, Quantity: 1},
+		{ID: "base-estabulo", Kind: "estabulo", Col: 2, Row: -2, Blocking: true, Quantity: 1},
+		{ID: "base-macieira", Kind: "macieira", Col: -2, Row: 1, Blocking: true, Quantity: 1},
+		{ID: "base-mangueira", Kind: "mangueira", Col: -2, Row: 3, Blocking: true, Quantity: 1},
+		{ID: "base-coqueiro", Kind: "coqueiro", Col: 5, Row: 2, Blocking: true, Quantity: 1},
 	}
 }
 
@@ -112,11 +114,11 @@ func (f *Farm) move(c Command) error {
 	if c.Object != "" {
 		for i := range f.Objects {
 			o := &f.Objects[i]
-			if o.ID == c.Object && isTree(o.Kind) {
+			if o.ID == c.Object && usesQuarter(o.Kind) {
 				if c.Col == nil || c.Row == nil {
 					return problem.New(400, "invalid_cell", "Informe a coluna e a linha.")
 				}
-				return f.positionTree(o, c)
+				return f.positionProducer(o, c)
 			}
 		}
 	}

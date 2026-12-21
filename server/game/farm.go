@@ -1,6 +1,8 @@
 package farm
 
 import (
+	"maps"
+	"slices"
 	"time"
 
 	"terreno/apps/backend/src/problem"
@@ -44,17 +46,18 @@ type Plot struct {
 }
 
 type Farm struct {
-	Coins       int            `json:"coins"`
-	GreenCoins  int            `json:"greenCoins"`
-	Inventory   map[string]int `json:"inventory"`
-	LevelPrizes []levelPrize   `json:"levelPrizes"`
-	Products    map[string]int `json:"products"`
-	XP          int            `json:"xp"`
-	Version     uint64         `json:"version"`
-	Plots       []Plot         `json:"plots"`
-	Bounds      Bounds         `json:"bounds"`
-	Objects     []WorldObject  `json:"objects"`
-	Avatar      Avatar         `json:"avatar"`
+	Coins        int            `json:"coins"`
+	GreenCoins   int            `json:"greenCoins"`
+	Inventory    map[string]int `json:"inventory"`
+	YoungAnimals []YoungAnimal  `json:"youngAnimals"`
+	LevelPrizes  []levelPrize   `json:"levelPrizes"`
+	Products     map[string]int `json:"products"`
+	XP           int            `json:"xp"`
+	Version      uint64         `json:"version"`
+	Plots        []Plot         `json:"plots"`
+	Bounds       Bounds         `json:"bounds"`
+	Objects      []WorldObject  `json:"objects"`
+	Avatar       Avatar         `json:"avatar"`
 }
 
 type Command = contracts.Command
@@ -62,11 +65,12 @@ type Command = contracts.Command
 // New prepara a fazenda inicial de uma conta.
 func New(now time.Time) Farm {
 	f := Farm{Coins: 40, Inventory: make(map[string]int), Products: make(map[string]int), Version: 1, Avatar: Avatar{Skin: "media", Shirt: "verde", Hat: "palha"}, Bounds: initialBounds, Objects: starterObjects(now), Plots: make([]Plot, 12)}
+	f.YoungAnimals = []YoungAnimal{}
 	f.grant(levelRewards[0])
 	for i := range f.Plots {
 		f.Plots[i] = Plot{ID: i, Col: i % 4, Row: i / 4}
 	}
-	for i, crop := range []string{"milho", "cenoura"} {
+	for i, crop := range []string{"mirtilo", "cenoura"} {
 		f.Plots[i].sow(crop, now.Add(-crops[crop].growsIn))
 	}
 	return f
@@ -74,6 +78,24 @@ func New(now time.Time) Farm {
 
 // Apply executa um comando e avança a versão em caso de sucesso.
 func (f *Farm) Apply(c Command, now time.Time) error {
+	if !f.HerdDue(now) {
+		return f.applyCommand(c, now)
+	}
+	// Faça aniversários e nascimentos antes da venda. Uma rejeição não
+	// pode alterar nem o rebanho nem os prazos da fazenda original.
+	next := *f
+	next.Inventory = maps.Clone(f.Inventory)
+	next.YoungAnimals = slices.Clone(f.YoungAnimals)
+	next.Objects = slices.Clone(f.Objects)
+	next.advanceHerd(now)
+	if err := next.applyCommand(c, now); err != nil {
+		return err
+	}
+	*f = next
+	return nil
+}
+
+func (f *Farm) applyCommand(c Command, now time.Time) error {
 	switch c.Type {
 	case "removeObject":
 		if err := f.storeObject(c.Object); err != nil {
@@ -184,6 +206,9 @@ func (f *Farm) Apply(c Command, now time.Time) error {
 		}
 	default:
 		return problem.New(400, "unknown_command", "Ação desconhecida.")
+	}
+	if c.Type == "buy" || c.Type == "sell" || c.Type == "place" || c.Type == "removeObject" {
+		f.pairAnimals(now, true)
 	}
 	f.Version++
 	return nil

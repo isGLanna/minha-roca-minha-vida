@@ -25,7 +25,10 @@ func TestInventarioEVenda(t *testing.T) {
 			t.Fatal(c, code, err)
 		}
 	}
+	run("buy", "gasolina", "level_locked")
+	f.XP = levelRewards[13].XPRequired
 	run("buy", "gasolina", "")
+	f.XP = 0
 	if f.Coins != 40 || f.GreenCoins != 4 || f.Inventory["gasolina"] != 1 || len(f.Objects) != 5 {
 		t.Fatal(f)
 	}
@@ -57,20 +60,21 @@ func TestInventarioEVenda(t *testing.T) {
 	if len(f.Objects) != 5 || objectByID(t, f, "base-macieira").Production == nil || f.Coins != 56 {
 		t.Fatal(f)
 	}
+	f.XP = levelRewards[4].XPRequired
 	run("buy", "galinha", "")
 	run("buy", "galinha", "")
-	now = now.Add(time.Minute)
+	now = now.Add(24 * time.Hour)
 	if err := f.Apply(Command{Type: "collect", Object: "item-galinha"}, now); err != nil {
 		t.Fatal(err)
 	}
 	due := objectByID(t, f, "item-galinha").Production.ReadyAt
 	run("buy", "galinha", "")
 	run("sell", "galinha", "")
-	if p := objectByID(t, f, "item-galinha").Production; p.Quantity != 2 || p.Coins != 4 || p.XP != 2 || p.ReadyAt != due {
+	if p := objectByID(t, f, "item-galinha").Production; p.Quantity != 1 || p.Coins != 18 || p.XP != 1 || p.ReadyAt != due {
 		t.Fatal(p)
 	}
 	run("sell", "galinha", "")
-	if p := objectByID(t, f, "item-galinha").Production; p.Quantity != 1 || p.Coins != 2 || p.XP != 1 || p.ReadyAt != due {
+	if p := objectByID(t, f, "item-galinha").Production; p.Quantity != 1 || p.Coins != 18 || p.XP != 1 || p.ReadyAt != due {
 		t.Fatal(p)
 	}
 	run("sell", "galinha", "")
@@ -129,7 +133,7 @@ func TestGuardarGrupoECaminho(t *testing.T) {
 		if err := f.Apply(Command{Type: "removeObject", Object: o.ID}, now); err != nil {
 			t.Fatal(err)
 		}
-		if n, _ := f.placed(o.Kind); n != 0 || f.Inventory[o.Kind] != o.Quantity {
+		if n, _ := f.placed(o.Kind); n+o.Quantity != f.Inventory[o.Kind] {
 			t.Fatal(o, f.Inventory)
 		}
 		if err := f.Apply(Command{Type: "place", Item: o.Kind}, now); err != nil {
