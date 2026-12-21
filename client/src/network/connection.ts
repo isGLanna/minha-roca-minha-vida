@@ -1,11 +1,12 @@
 import type { SessionUser } from "@platform/types/session";
-import type { FarmCommand, PublicFarm } from "../entities/model.ts";
+import type { Cell, FarmCommand, PublicFarm } from "../entities/model.ts";
 import type { FarmSnapshot } from "./contracts.ts";
 
 interface ConnectionOptions {
   userID: string;
   visitID?: string;
   onDenied?(): void;
+  onPresence?(position: Cell | null): void;
   onFriendsChanged?(): void;
   onChanged(user: SessionUser): void;
   onSnapshot(message: FarmSnapshot): void;
@@ -19,6 +20,7 @@ interface PendingCommand {
 }
 type SocketMessage =
   | FarmSnapshot
+  | { type: "presence"; position: Cell | null }
   | { type: "friendsChanged" }
   | { type: "error"; message: string; requestId?: string };
 
@@ -60,6 +62,19 @@ function readMessage(data: unknown): SocketMessage | null {
   }
   if (!record(value)) return null;
   if (value.type === "friendsChanged") return { type: "friendsChanged" };
+  if (value.type === "presence") {
+    const p = value.position;
+    if (p === null) return { type: "presence", position: null };
+    if (
+      record(p) &&
+      typeof p.col === "number" &&
+      typeof p.row === "number" &&
+      Number.isFinite(p.col) &&
+      Number.isFinite(p.row)
+    )
+      return { type: "presence", position: { col: p.col, row: p.row } };
+    return null;
+  }
   if (isSnapshot(value)) return value;
   if (value.type === "error" && typeof value.message === "string")
     return {
@@ -77,6 +92,7 @@ export function connectFarm({
   userID,
   visitID,
   onDenied,
+  onPresence,
   onFriendsChanged,
   onChanged,
   onSnapshot,
@@ -89,6 +105,16 @@ export function connectFarm({
   let attempts = 0;
   let synced = false;
   const pending = new Map<string, PendingCommand>();
+  let sent: Cell | null = null;
+  let latest: Cell | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  function publish() {
+    timer = undefined;
+    if (!active || !synced || socket?.readyState !== WebSocket.OPEN) return;
+    if (sent?.col === latest?.col && sent?.row === latest?.row) return;
+    socket.send(JSON.stringify({ type: "presence", position: latest }));
+    sent = latest;
+  }
   function disconnectPending() {
     for (const command of pending.values()) {
       clearTimeout(command.timer);
@@ -112,6 +138,10 @@ export function connectFarm({
       if (!active) return;
       const message = readMessage(data);
       if (!message) return;
+      if (message.type === "presence") {
+        onPresence?.(message.position);
+        return;
+      }
       if (message.type === "friendsChanged") {
         onFriendsChanged?.();
         return;
@@ -134,6 +164,10 @@ export function connectFarm({
     };
     socket.onclose = async () => {
       synced = false;
+      clearTimeout(timer);
+      timer = undefined;
+      sent = null;
+      if (active) onPresence?.(null);
       disconnectPending();
       if (!active) return;
       onStatus("Reconectando");
@@ -169,7 +203,21 @@ export function connectFarm({
   }
   open();
   return {
+    position(cell: Cell | null) {
+      latest = cell;
+      if (!cell || !sent) {
+        clearTimeout(timer);
+        publish();
+        return;
+      }
+      if (
+        timer === undefined &&
+        (cell.col !== sent.col || cell.row !== sent.row)
+      )
+        timer = setTimeout(publish, 90);
+    },
     close() {
+      clearTimeout(timer);
       active = false;
       clearTimeout(retry);
       disconnectPending();

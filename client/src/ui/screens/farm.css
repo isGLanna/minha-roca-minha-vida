@@ -778,6 +778,19 @@ body:has(.game-board.hide-hints [data-tooltip]:is(:hover, :focus)) .tooltip {
   gap: 8px;
   font-size: 0.85rem;
 }
+.game-panel .entity-actions .fertilize-plot {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 2px;
+  border-radius: 50%;
+}
+.fertilize-plot canvas {
+  width: 42px;
+  height: 42px;
+  pointer-events: none;
+}
 .game-panel .entity-removal {
   padding-top: 10px;
   border-top: 1px dashed #bd9456;

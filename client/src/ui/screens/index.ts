@@ -14,7 +14,6 @@ import type {
 import type { FarmActions } from "../../network/contracts.ts";
 import { initialBounds } from "../../rendering/camera/world.ts";
 import "./farm.css";
-import "./market.css";
 
 import { createSounds } from "../../audio/sound.ts";
 import { drawAvatar } from "../../rendering/characters/avatar.ts";
@@ -22,6 +21,7 @@ import { grandmother } from "../components/grandmother.ts";
 import "../components/grandmother.css";
 import { notify, requiredElement } from "@platform/components/index";
 import { createScene } from "../../engine/scene.ts";
+import { isBuilding } from "../../entities/buildings.ts";
 import { levelOf } from "../../entities/model.ts";
 import { harvestGain } from "../../rendering/effects/gains.ts";
 import {
@@ -30,14 +30,12 @@ import {
   initialWorld,
 } from "../../systems/farming/crops.ts";
 import { isMachine } from "../../systems/farming/mechanization.ts";
-import { inspector, isBuilding } from "../components/inspector.ts";
 import { gamePanels } from "../components/panels.ts";
 import { milestones } from "../components/rewards.ts";
-import { chooseSeed, openGuide, settings } from "../components/tools.ts";
+import { settings } from "../components/settings.ts";
 import { buildHUD, showProgress } from "../hud/hud.ts";
-import { customize } from "./character.ts";
+
 import { mountFriends } from "./friends.ts";
-import { fieldDesk } from "./notebook.ts";
 
 export function mountFarm(
   main: HTMLElement,
@@ -103,8 +101,15 @@ export function mountFarm(
     soundState = { id: state.user.id, level };
   }
   const panels = gamePanels(board),
-    friends = mountFriends(board, state, panels, actions),
-    details = inspector(
+    friends = mountFriends(board, state, panels, actions);
+  let details:
+    | ReturnType<typeof import("../components/inspector.ts").inspector>
+    | undefined;
+  let desk: ReturnType<typeof import("./notebook.ts").fieldDesk> | undefined;
+  function loadInspector(
+    inspector: typeof import("../components/inspector.ts").inspector,
+  ) {
+    details ??= inspector(
       panels,
       seeds,
       (action, id) => {
@@ -119,21 +124,41 @@ export function mountFarm(
         if (type === "object" && isBuilding(value)) setTool("storeBuildings");
         render.removeEntity(...selection);
       },
-    ),
-    desk = fieldDesk(
-      state,
-      farmActions,
-      panels.open,
-      (price) => {
-        panels.close();
-        setTool("path");
-        el("tool-hint").textContent =
-          `Caminho · clique no chão livre (${price} moedas)`;
-      },
-      pickSeed,
-      pickMachine,
-      pickFertilizer,
     );
+    return details;
+  }
+  function openDesk(
+    action: (
+      tools: ReturnType<typeof import("./notebook.ts").fieldDesk>,
+    ) => void,
+  ) {
+    void panels.load(import("./notebook.ts"), ({ fieldDesk }) => {
+      desk ??= fieldDesk(
+        state,
+        farmActions,
+        panels,
+        (price) => {
+          panels.close();
+          setTool("path");
+          el("tool-hint").textContent =
+            `Caminho · clique no chão livre (${price} moedas)`;
+        },
+        pickSeed,
+        pickMachine,
+        pickFertilizer,
+        (item, stored) => {
+          panels.close();
+          setTool(`animal:${stored ? "place" : "buy"}:${item.id}`);
+          const price = stored
+            ? "do caderno"
+            : `${item.price} ${item.currency === "coins" ? "moedas" : "notas"} por animal`;
+          el("tool-hint").textContent =
+            `${item.name} · ${price} · clique para colocar`;
+        },
+      );
+      action(desk);
+    });
+  }
   const landscape = () => (state.visiting ? state.visitFarm : state.farm);
   const serverNow = () =>
     Date.now() + (state.visiting ? state.visitOffset : state.offset);
@@ -217,7 +242,7 @@ export function mountFarm(
     if (stock > count) return true;
     if (!stock) {
       setTool("walk");
-      void desk.openShop("insumos");
+      openDesk((d) => d.openShop("insumos"));
     } else notify("Todo o adubo disponível já está na fila.");
     return false;
   }
@@ -254,10 +279,12 @@ export function mountFarm(
     setTool("select");
   }
   function seeds(plotID?: number) {
-    chooseSeed(panels.open, state.farm, (id) => {
-      pickSeed(id);
-      if (plotID !== undefined) render.actOnPlot(plotID);
-    });
+    void panels.load(import("../components/tools.ts"), ({ chooseSeed }) =>
+      chooseSeed(panels.open, state.farm, (id) => {
+        pickSeed(id);
+        if (plotID !== undefined) render.actOnPlot(plotID);
+      }),
+    );
   }
   function prepareSeed(orders: readonly Order[]) {
     if (!canFarm() || state.visiting || !state.farm) return;
@@ -350,6 +377,8 @@ export function mountFarm(
     prepareSeed,
     reserveFertilizer,
     visiting: () => Boolean(state.visiting),
+    position: actions.position,
+    ownerAvatar: () => state.visitFarm?.avatar,
     canMove: () =>
       Boolean(state.user && !state.visiting && state.status === "Sincronizado"),
     onRemove(...[type, id]) {
@@ -403,9 +432,23 @@ export function mountFarm(
         }
         setTool("walk");
       }
-      details.inspect(selection, serverNow(), Boolean(state.visiting));
+      void panels.load(import("../components/inspector.ts"), ({ inspector }) =>
+        loadInspector(inspector).inspect(
+          selection,
+          serverNow(),
+          Boolean(state.visiting),
+        ),
+      );
     },
-    onCell({ col, row }, intent) {
+    onCell({ col, row, slot }, intent, hand) {
+      if (intent === "place" && hand.startsWith("animal:")) {
+        const [, mode, item] = hand.split(":");
+        return command(
+          `cell-${col},${row},${slot}`,
+          { type: mode === "buy" ? "buy" : "place", item, col, row, slot },
+          "Animal colocado.",
+        );
+      }
       if (intent === "place") {
         if (tool === "path") setTool("walk");
         return command(
@@ -435,23 +478,27 @@ export function mountFarm(
   const openSettings = settings(board, render, sounds);
   el("settings").onclick = () => openSettings(panels, () => markView(false));
   el("guide").onclick = () =>
-    jandira.guide(openGuide(panels.open), panels.close);
+    void panels.load(import("../components/tools.ts"), ({ openGuide }) =>
+      jandira.guide(openGuide(panels.open), panels.close),
+    );
   el("shop").onclick = () => {
     sounds.play("abrir");
-    void desk.openShop();
+    openDesk((d) => d.openShop());
   };
   el("book").onclick = () => {
     sounds.play("abrir");
-    void desk.openNotebook();
+    openDesk((d) => d.openNotebook());
   };
-  el("wallet-green").onclick = desk.openPacks;
+  el("wallet-green").onclick = () => openDesk((d) => d.openPacks());
   el("character").onclick = () =>
-    customize(
-      state.farm?.avatar ?? defaultAvatar,
-      actions.send,
-      !state.user,
-      actions.enter,
-      panels,
+    void panels.load(import("./character.ts"), ({ customize }) =>
+      customize(
+        state.farm?.avatar ?? defaultAvatar,
+        actions.send,
+        !state.user,
+        actions.enter,
+        panels,
+      ),
     );
   el("release-tool").onclick = () => {
     panels.close();
@@ -484,6 +531,11 @@ export function mountFarm(
     else render.focusPlayer();
   };
   setTool("walk");
+  let displayedXP: number | null | undefined = null;
+  function setLabel(id: string, value: string) {
+    const label = el(id);
+    if (label.textContent !== value) label.textContent = value;
+  }
   let previousFarm: Farm | null | undefined;
   function update() {
     const farm = state.farm,
@@ -531,12 +583,18 @@ export function mountFarm(
       farm?.levelPrizes,
     );
     if (state.user && farm) state.welcome = false;
-    el("land-name").textContent = state.user?.name ?? "Fazenda de visita";
-    el("coins").textContent = String(farm?.coins ?? "—");
-    el("green-coins").textContent = String(farm?.greenCoins ?? "—");
-    el("connection").textContent = status();
-    el("connection").dataset.online = String(status() === "Sincronizado");
-    showProgress(main, farm?.xp);
+    setLabel("land-name", state.user?.name ?? "Fazenda de visita");
+    setLabel("coins", String(farm?.coins ?? "—"));
+    setLabel("green-coins", String(farm?.greenCoins ?? "—"));
+    setLabel("connection", status());
+    const connection = el("connection");
+    const online = String(status() === "Sincronizado");
+    if (connection.dataset.online !== online)
+      connection.dataset.online = online;
+    if (displayedXP !== farm?.xp) {
+      displayedXP = farm?.xp;
+      showProgress(main, displayedXP);
+    }
     const avatar = farm?.avatar ?? defaultAvatar;
     if (JSON.stringify(avatar) !== previousAvatar) {
       drawAvatar(
@@ -567,14 +625,15 @@ export function mountFarm(
       if (gain) render.showGain(gain);
       previousFarm = farm;
     }
-    details.update(world, now, Boolean(state.visiting));
-    desk.update();
+    details?.update(world, now, Boolean(state.visiting));
+    desk?.update();
   }
   update();
   const timer = setInterval(update, 1000);
   return {
     update,
     refreshFriends: friends.refresh,
+    setOwner: render.setOwner,
     close() {
       friends.close();
       clearInterval(timer);

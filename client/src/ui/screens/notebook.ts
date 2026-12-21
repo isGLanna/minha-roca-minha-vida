@@ -12,11 +12,11 @@ import {
   tierNames,
   walletName,
 } from "../../entities/model.ts";
-import { renderWorldItem } from "../../rendering/camera/world.ts";
-import { renderSeed } from "../../rendering/environment/crops.ts";
-import { duration, stage } from "../../systems/farming/crops.ts";
+import { stage } from "../../systems/farming/crops.ts";
 import { shopCatalog, shopCategory } from "../../systems/inventory/catalog.ts";
-import type { OpenPanel } from "../components/panels.ts";
+import { drawItem, visibleItems } from "../components/item-art.ts";
+import { displayOffer, machineStats } from "../components/offer.ts";
+import type { gamePanels } from "../components/panels.ts";
 import { currencyIcon, noteStack } from "../hud/currency.ts";
 import { markLocked } from "../hud/hud.ts";
 import { filterMarket, market } from "./market.ts";
@@ -34,108 +34,6 @@ const brl = new Intl.NumberFormat("pt-BR", {
   style: "currency",
   currency: "BRL",
 });
-export function drawItem(
-  canvas: HTMLCanvasElement,
-  item: Pick<Item, "id" | "category">,
-) {
-  if (item.category === "sementes") renderSeed(canvas, item.id);
-  else renderWorldItem(canvas, item.id.replace(/^base-/, ""));
-}
-
-const star = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffba18" stroke="#864617" stroke-width="1.8" stroke-linejoin="round" d="m12 1.5 3.2 6.6 7.2 1-5.2 5.1 1.2 7.3-6.4-3.4-6.4 3.4 1.2-7.3-5.2-5.1 7.2-1z"/><path fill="#fff1a1" d="m12 4.7 1.8 5-6.6 2.9-2.5-2.5 5.2-.8z"/></svg>`;
-const clock = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.8" fill="#fffef6" stroke="#2287aa" stroke-width="3.2"/><path d="M7 8.5 12 13l4.5-5" fill="none" stroke="#253740" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/></svg>`;
-
-function machineStats(id: string) {
-  const area = id.endsWith("-4") ? 4 : 9;
-  const stats = document.createElement("span");
-  stats.className = "machine-stats";
-  stats.innerHTML = `
-    <span role="img" aria-label="Consome 1 galão de gasolina por uso">
-      <svg class="machine-stat-icon" viewBox="0 0 28 28" aria-hidden="true">
-        <path fill="#ffca39" stroke="#743518" stroke-width="2" d="M4 3h6v5H4zM14 9V4h9v6h-3V7h-3v2z"/>
-        <path fill="#e34425" stroke="#742c15" stroke-width="2" stroke-linejoin="round" d="M3 11 7 7h4l3 3h10v15H3z"/>
-        <path fill="none" stroke="#ff9c55" stroke-width="2" d="M6 13l14 9m0-9L6 22"/>
-        <path fill="#ffed79" stroke="#913720" d="M13 11c-1 3-4 5-4 8a4 4 0 0 0 8 0c0-3-3-5-4-8"/>
-      </svg>1
-    </span>
-    <span role="img" aria-label="Área de até ${area} canteiros">
-      <svg class="machine-stat-icon" viewBox="0 0 30 26" aria-hidden="true" stroke="#4e391a" stroke-width="1.6" stroke-linejoin="round">
-        <path d="M15 2l6 4-6 4-6-4zM15 15l6 4-6 4-6-4z" fill="#a8dc49"/>
-        <path d="M7 8.5l6 4-6 4-6-4zM23 8.5l6 4-6 4-6-4z" fill="#70b643"/>
-      </svg>${area}
-    </span>`;
-  return stats;
-}
-
-type Offer = Omit<Item, "description" | "sellPrice"> &
-  Partial<Pick<Item, "description" | "sellPrice">>;
-export function displayOffer(card: HTMLElement, item: Offer) {
-  const shop = card.classList.contains("ware");
-  const heading = shop ? "h3" : "strong";
-  const action = shop
-    ? '<button type="button" class="offer-action price"></button>'
-    : '<span class="offer-action"></span>';
-  card.classList.add("offer");
-  card.classList.toggle("rare-seed", item.tier === 4);
-  card.innerHTML = `
-    <${heading} class="offer-name"></${heading}>
-    <small class="offer-level"><span></span></small>
-    <span class="item-art"><canvas width="100" height="100" aria-hidden="true"></canvas></span>
-    <span class="offer-stats"></span>
-    <small class="offer-note"></small>
-    <span class="offer-price">${currencyIcon(item.currency)}<b></b><span class="sr-only">${walletName(item.currency)}</span></span>
-    ${action}`;
-  requiredElement(card, ".offer-name").textContent =
-    item.category === "maquinas" ? item.name.split(" ×")[0] : item.name;
-  drawItem(requiredElement(card, "canvas"), item);
-  const stats = requiredElement(card, ".offer-stats");
-  if (item.category === "maquinas") {
-    stats.textContent = item.description ?? "";
-    stats.append(machineStats(item.id));
-  } else if (item.growSeconds) {
-    stats.innerHTML = `<span class="offer-production"><span>${star}XP: <b></b></span><span>${clock}<time></time></span></span><span>Colher por: <b class="offer-reward"></b><span class="sr-only"> moedas de ouro</span></span>`;
-    requiredElement(stats, "b").textContent = String(item.xp);
-    requiredElement(stats, "time").textContent = duration(item.growSeconds);
-    const bonus = 2 * Math.floor(item.level / 10);
-    if (
-      bonus &&
-      (item.category === "sementes" || item.category === "arvores")
-    ) {
-      const reward = requiredElement(stats, ".offer-reward");
-      reward.setAttribute(
-        "aria-description",
-        `Inclui ${bonus}% de bônus pelo nível de desbloqueio`,
-      );
-    }
-    requiredElement(stats, ".offer-reward").textContent =
-      item.reward.toLocaleString("pt-BR");
-  } else {
-    stats.textContent = item.description ?? "";
-    const resale = document.createElement("b");
-    resale.textContent = `Revenda por ${item.sellPrice} ${item.sellPrice === 1 ? "moeda" : "moedas"}`;
-    stats.append(resale);
-  }
-  if ((item.packSize ?? 1) > 1) {
-    const detail = document.createElement("b");
-    detail.className = "pack-size";
-    detail.textContent = `Pacote de ${item.packSize} sementes`;
-    stats.append(detail);
-  }
-  requiredElement(card, ".offer-price b").textContent =
-    item.price.toLocaleString("pt-BR");
-  const level = requiredElement(card, ".offer-level span");
-  const note = requiredElement(card, ".offer-note");
-  const actionLabel = requiredElement(card, ".offer-action");
-  return (locked: boolean, label: string, message: string) => {
-    markLocked(card, locked);
-    const tier =
-      item.tier === 4 ? "Rara" : item.tier ? `Tier ${item.tier}` : "";
-    const requirement = `Nível ${item.level}${tier ? ` · ${tier}` : ""}`;
-    if (level.textContent !== requirement) level.textContent = requirement;
-    if (note.textContent !== message) note.textContent = message;
-    if (actionLabel.textContent !== label) actionLabel.textContent = label;
-  };
-}
 function odds(reward: Catalog["rewards"][number]) {
   const chances = document.createElement("div");
   chances.className = "tier-chances";
@@ -159,12 +57,14 @@ function balanceRow(container: HTMLElement, state: GameState) {
 export function fieldDesk(
   state: GameState,
   actions: Actions,
-  openPanel: OpenPanel,
+  panels: ReturnType<typeof gamePanels>,
   placePath: (price: number) => void,
   pickSeed: (id: string) => void,
   pickMachine: (id: string) => void,
   pickFertilizer: () => void,
+  pickAnimal: (item: Item, stored: boolean) => void,
 ) {
+  const openPanel = panels.open;
   let refresh: (() => void) | undefined;
   let serial = 0;
   async function openShop(initialCategory = "") {
@@ -179,6 +79,7 @@ export function fieldDesk(
     try {
       const stock = (await shopCatalog()).items;
       if (!listing.isConnected || ticket !== serial) return;
+      const render = visibleItems(panels.signal);
       const cards = stock
         .toSorted(
           (a, b) =>
@@ -192,7 +93,7 @@ export function fieldDesk(
           const machine = item.category === "maquinas";
           const card = document.createElement("article");
           card.className = "ware";
-          const display = displayOffer(card, item);
+          const display = displayOffer(card, item, render);
           const buy = requiredElement(card, "button");
           buy.dataset.buy = item.id;
           buy.dataset.currency = item.currency;
@@ -262,6 +163,10 @@ export function fieldDesk(
               pickSeed(item.id);
               return;
             }
+            if (item.category === "animais") {
+              pickAnimal(item, false);
+              return;
+            }
             if (item.id === "caminho") {
               placePath(item.price);
               return;
@@ -287,9 +192,23 @@ export function fieldDesk(
           update();
           return { id: item.id, category: shopCategory(item), card, update };
         });
-      filterMarket(body, cards, initialCategory, levelOf(state.farm?.xp ?? 0));
+      filterMarket(
+        body,
+        cards,
+        initialCategory,
+        levelOf(state.farm?.xp ?? 0),
+        panels.signal,
+      );
+      let previousFarm = state.farm;
+      let previousStatus = state.status;
       refresh = () => {
-        if (!listing.isConnected) return;
+        if (
+          !listing.isConnected ||
+          (previousFarm === state.farm && previousStatus === state.status)
+        )
+          return;
+        previousFarm = state.farm;
+        previousStatus = state.status;
         balanceRow(wallet, state);
         for (const c of cards) c.update();
       };
@@ -393,7 +312,19 @@ export function fieldDesk(
     const tabs = Array.from(
       body.querySelectorAll<HTMLButtonElement>("[data-book-tab]"),
     );
+    const render = visibleItems(panels.signal);
     const plan = requiredElement(body, "#book-levels");
+    const historyPanel = requiredElement<HTMLElement>(body, "#book-history");
+    let tiers: Catalog["rewardTiers"] = [];
+    function showTab() {
+      if (!rewards.length) return;
+      if (!plan.hidden && !track.childElementCount) {
+        drawLevels();
+        inventoryKey = "";
+      }
+      if (!historyPanel.hidden && !pools.childElementCount) drawPools(tiers);
+      update();
+    }
     const history = requiredElement(body, ".prize-history");
     const pools = requiredElement(body, ".prize-pools");
     const track = requiredElement(plan, ".level-track");
@@ -421,6 +352,7 @@ export function fieldDesk(
             `#book-${other.dataset.bookTab}`,
           ).hidden = other !== tab;
         }
+        showTab();
         dialog.scrollTop = 0;
         if (!plan.hidden && levelOf(state.farm?.xp ?? 0) > 1) scrollToLevel();
       };
@@ -523,7 +455,7 @@ export function fieldDesk(
             card.className = "level-offer";
             card.innerHTML =
               '<span class="item-art"><canvas width="80" height="80" aria-hidden="true"></canvas></span><b></b>';
-            drawItem(requiredElement(card, "canvas"), offer);
+            render(requiredElement(card, "canvas"), offer);
             requiredElement(card, "b").textContent = offer.name;
             list.append(card);
           }
@@ -585,7 +517,29 @@ export function fieldDesk(
         note.textContent = "1 saco por canteiro";
         add("useFertilizer", "Adubar", pickFertilizer);
       } else if (item.id !== "gasolina" && stored > 0) {
-        add("place", "Colocar", () => changeInventory("place", item));
+        add("place", "Colocar", () =>
+          item.category === "animais"
+            ? pickAnimal(item, true)
+            : changeInventory("place", item),
+        );
+      }
+      if (item.inventoryOnly) {
+        const deadlines = (state.farm?.youngAnimals ?? [])
+          .filter((a) => a.kind === item.id)
+          .map((a) => Date.parse(a.growAt));
+        const next = Math.min(...deadlines);
+        note.textContent +=
+          " · " +
+          (Number.isFinite(next)
+            ? "Cresce até " +
+              new Date(next).toLocaleString("pt-BR", {
+                day: "2-digit",
+                month: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : item.description);
+        return row;
       }
       if (!item.sellPrice) {
         note.textContent = "Peça inicial · sem revenda";
@@ -645,9 +599,10 @@ export function fieldDesk(
             (placed.get(object.kind) ?? 0) + object.quantity,
           );
       }
-      drawHistory(farm?.levelPrizes ?? []);
+      if (!historyPanel.hidden) drawHistory(farm?.levelPrizes ?? []);
       const key = JSON.stringify([
         owned,
+        farm?.youngAnimals,
         products,
         [...placed],
         level,
@@ -723,10 +678,10 @@ export function fieldDesk(
       if (ticket !== serial || !book.isConnected) return;
       for (const item of catalog.items) items.set(item.id, item);
       rewards = catalog.rewards;
-      drawPools(catalog.rewardTiers);
-      drawLevels();
+      tiers = catalog.rewardTiers;
+      for (const item of catalog.youngItems ?? []) items.set(item.id, item);
       for (const item of catalog.starterItems ?? []) items.set(item.id, item);
-      update();
+      showTab();
       if (!plan.hidden) scrollToLevel();
     } catch {
       if (!book.isConnected) return;

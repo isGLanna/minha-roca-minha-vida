@@ -53,6 +53,7 @@ export function filterMarket(
   cards: Card[],
   initial: string,
   level: number,
+  signal: AbortSignal,
 ) {
   const listing = requiredElement<HTMLElement>(body, ".wares");
   const message = requiredElement(body, ".shop-message");
@@ -87,26 +88,29 @@ export function filterMarket(
   listing.onscroll = syncArrows;
   const observer = new ResizeObserver(syncArrows);
   observer.observe(listing);
+  signal.addEventListener("abort", () => observer.disconnect(), { once: true });
 
   function select(category: string, group = "") {
     let count = 0;
     const seeds = seedGroups.find((g) => g.name === group);
     for (const { id, category: kind, card } of cards) {
-      card.hidden = Boolean(
+      const hidden = Boolean(
         (category && kind !== category) || (seeds && !seeds.ids.includes(id)),
       );
-      if (!card.hidden) count++;
+      if (card.hidden !== hidden) card.hidden = hidden;
+      if (!hidden) count++;
     }
     listing.classList.toggle("single-offer", count === 1);
     listing.classList.toggle("short-list", count <= 5);
     groups.hidden = category !== "sementes";
+    const selectedButtons: HTMLButtonElement[] = [];
     for (const nav of [filter, groups]) {
       for (const b of nav.querySelectorAll("button")) {
         const selected =
           b.dataset.category === category || b.dataset.group === group;
-        b.setAttribute("aria-pressed", String(selected));
-        if (selected && nav.scrollWidth > nav.clientWidth)
-          b.scrollIntoView({ block: "nearest", inline: "nearest" });
+        if (b.getAttribute("aria-pressed") !== String(selected))
+          b.setAttribute("aria-pressed", String(selected));
+        if (selected) selectedButtons.push(b);
       }
     }
     const total = count === 1 ? "1 item" : `${count} itens`;
@@ -120,6 +124,11 @@ export function filterMarket(
             : `Nível ${level}`;
     message.textContent = `${total} · ${detail}`;
     listing.scrollTop = 0;
+    for (const b of selectedButtons) {
+      const nav = b.parentElement;
+      if (nav && nav.scrollWidth > nav.clientWidth)
+        b.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
     syncArrows();
   }
   const categories = new Set(cards.map(({ category }) => category));

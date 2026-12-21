@@ -27,9 +27,19 @@ export async function createFarmSession(
     visitOffset: 0,
     offset: 0,
     status: "Visitante",
-    selected: "milho",
+    selected: "mirtilo",
   };
 
+  // Se o socket demorar, libere a tela com o estado de reconexão do jogo.
+  let release: () => void;
+  const ready = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let timeout: number | undefined;
+  function loaded() {
+    clearTimeout(timeout);
+    release();
+  }
   let mounted: ReturnType<typeof mountFarm> | null = null;
   let connection: ReturnType<typeof connectFarm> | null = null;
   let visitConnection: ReturnType<typeof connectFarm> | null = null;
@@ -39,15 +49,22 @@ export async function createFarmSession(
       showAccount(
         "Entre ou crie uma conta para cultivar e salvar sua própria fazenda.",
       ),
+    position(cell) {
+      if (!state.visiting) connection?.position(cell);
+    },
     visit(friend) {
       if (!state.user || friend.id === state.user.id) return;
       endVisit();
+      connection?.position(null);
       state.visiting = friend;
       visitConnection = connectFarm({
         userID: state.user.id,
         visitID: friend.id,
         onChanged: authenticate,
         onExpired: () => authenticate(null),
+        onPresence(position) {
+          mounted?.setOwner(position);
+        },
         onDenied() {
           actions.home();
           notify("Esta fazenda não está disponível para visitas.");
@@ -82,6 +99,7 @@ export async function createFarmSession(
   };
   function endVisit() {
     visitConnection?.close();
+    mounted?.setOwner(null);
     visitConnection = null;
     state.visiting = state.visitFarm = null;
     state.visitStatus = "";
@@ -100,6 +118,7 @@ export async function createFarmSession(
         if (!("inventory" in message.farm)) return;
         if (state.farm && message.farm.version < state.farm.version) return;
         state.farm = message.farm;
+        loaded();
         state.offset = Date.parse(message.serverTime) - Date.now();
         mounted?.update();
       },
@@ -117,6 +136,7 @@ export async function createFarmSession(
   }
 
   function close() {
+    loaded();
     endVisit();
     mounted?.close();
     mounted = null;
@@ -137,11 +157,13 @@ export async function createFarmSession(
     });
     mounted?.update();
     if (user) startConnection();
+    else loaded();
   }
 
   function mount(user: SessionUser | null, welcome: boolean) {
+    timeout = window.setTimeout(loaded, 8000);
     setUser(user, welcome);
     mounted = mountFarm(main, state, actions);
   }
-  return { close, mount, setUser };
+  return { close, mount, setUser, ready };
 }

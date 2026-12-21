@@ -1,6 +1,7 @@
 import type { Mutation } from "@platform/types/api";
 import type {
   Catalog,
+  Cell,
   Farm,
   FarmCommand,
   GameState,
@@ -76,5 +77,6 @@ export type FarmActions = {
   enter(): void;
   visit(friend: Friend): void;
   home(): void;
+  position(cell: Cell | null): void;
   send(command: FarmCommand): Promise<FarmSnapshot>;
 };
