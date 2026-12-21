@@ -1,5 +1,18 @@
 [
   {
+    "id": "mirtilo",
+    "name": "Mirtilo",
+    "category": "sementes",
+    "currency": "coins",
+    "price": 2,
+    "description": "Pequenos frutos de um azul profundo amadurecem em cachos.",
+    "level": 1,
+    "sellPrice": 1,
+    "tier": 1,
+    "xp": 4,
+    "growSeconds": 1200
+  },
+  {
     "id": "milho",
     "name": "Milho",
     "category": "sementes",
@@ -39,26 +52,13 @@
     "growSeconds": 43200
   },
   {
-    "id": "mirtilo",
-    "name": "Mirtilo",
-    "category": "sementes",
-    "currency": "coins",
-    "price": 3,
-    "description": "Pequenos frutos de um azul profundo amadurecem em cachos.",
-    "level": 3,
-    "sellPrice": 1,
-    "tier": 1,
-    "xp": 4,
-    "growSeconds": 1200
-  },
-  {
     "id": "espinafre",
     "name": "Espinafre",
     "category": "sementes",
     "currency": "coins",
     "price": 7,
     "description": "Folhas verdes e largas dão corpo ao canteiro.",
-    "level": 2,
+    "level": 3,
     "sellPrice": 3,
     "tier": 1,
     "xp": 6,
@@ -158,13 +158,23 @@
   },
   {
     "id": "galinha",
-    "name": "Galinha pintada",
+    "name": "Galinha Caipira",
     "category": "animais",
     "currency": "coins",
     "price": 10,
-    "description": "Uma ave de penas salpicadas e passo ligeiro.",
-    "level": 1,
+    "description": "Põe um ovo no ninho.",
+    "level": 5,
     "sellPrice": 2
+  },
+  {
+    "id": "galinha-branca",
+    "name": "Galinha Leghorn Branca",
+    "category": "animais",
+    "currency": "coins",
+    "price": 26,
+    "description": "Põe um ovo no ninho.",
+    "level": 3,
+    "sellPrice": 8
   },
   {
     "id": "porco",
@@ -172,18 +182,18 @@
     "category": "animais",
     "currency": "coins",
     "price": 25,
-    "description": "Tem focinho redondo e orelhas que caem para a frente.",
+    "description": "Fareja uma trufa.",
     "level": 3,
     "sellPrice": 6
   },
   {
     "id": "vaca",
-    "name": "Vaca malhada do pasto",
+    "name": "Vaca Girolando",
     "category": "animais",
     "currency": "coins",
     "price": 35,
-    "description": "Manchas largas destacam a pelagem desta moradora do pasto.",
-    "level": 9,
+    "description": "Produz um balde de leite.",
+    "level": 7,
     "sellPrice": 7
   },
   {
@@ -192,19 +202,94 @@
     "category": "animais",
     "currency": "coins",
     "price": 22,
-    "description": "Um manto de lã encaracolada cobre o lombo.",
+    "description": "Produz um novelo de lã.",
     "level": 11,
     "sellPrice": 5
   },
   {
     "id": "cavalo",
-    "name": "Cavalo castanho",
+    "name": "Cavalo Mangalarga Marchador",
     "category": "animais",
     "currency": "greenCoins",
-    "price": 45,
-    "description": "Crina escura e pelagem castanha de uma ponta à outra.",
+    "price": 6,
+    "description": "Faz fretes. Com uma égua, gera potros.",
     "level": 25,
-    "sellPrice": 4
+    "sellPrice": 5
+  },
+  {
+    "id": "egua",
+    "name": "Égua Mangalarga Marchador",
+    "category": "animais",
+    "currency": "greenCoins",
+    "price": 7,
+    "description": "Com um cavalo, dá um potro em 7 a 14 dias.",
+    "level": 25,
+    "sellPrice": 6
+  },
+  {
+    "id": "nelore",
+    "name": "Vaca Nelore",
+    "category": "animais",
+    "currency": "coins",
+    "price": 42,
+    "description": "Dá leite. Com um boi, gera bezerros.",
+    "level": 9,
+    "sellPrice": 12
+  },
+  {
+    "id": "holandesa",
+    "name": "Vaca Holandesa",
+    "category": "animais",
+    "currency": "coins",
+    "price": 50,
+    "description": "Dá leite. Com um boi, gera bezerros.",
+    "level": 12,
+    "sellPrice": 16
+  },
+  {
+    "id": "boi",
+    "name": "Boi Nelore",
+    "category": "animais",
+    "currency": "coins",
+    "price": 45,
+    "description": "Com uma vaca, dá um bezerro em 7 a 14 dias.",
+    "level": 10,
+    "sellPrice": 14
+  },
+  {
+    "id": "pintinho",
+    "name": "Pintinho",
+    "category": "animais",
+    "inventoryOnly": true,
+    "description": "Cresce em 2 a 7 dias, no terreno ou no inventário."
+  },
+  {
+    "id": "bezerro",
+    "name": "Bezerro",
+    "category": "animais",
+    "inventoryOnly": true,
+    "description": "Cresce em 2 a 7 dias, no terreno ou no inventário."
+  },
+  {
+    "id": "potro",
+    "name": "Potro",
+    "category": "animais",
+    "inventoryOnly": true,
+    "description": "Cresce em 2 a 7 dias, no terreno ou no inventário."
+  },
+  {
+    "id": "leitao",
+    "name": "Leitão",
+    "category": "animais",
+    "inventoryOnly": true,
+    "description": "Cresce em 2 a 7 dias, no terreno ou no inventário."
+  },
+  {
+    "id": "cordeiro",
+    "name": "Cordeiro",
+    "category": "animais",
+    "inventoryOnly": true,
+    "description": "Cresce em 2 a 7 dias, no terreno ou no inventário."
   },
   {
     "id": "macieira",
@@ -353,7 +438,7 @@
     "currency": "greenCoins",
     "price": 1,
     "description": "Uma dose por canteiro aumenta em 25% o ouro da próxima colheita.",
-    "level": 1,
+    "level": 4,
     "sellPrice": 1
   },
   {
@@ -363,7 +448,7 @@
     "currency": "greenCoins",
     "price": 1,
     "description": "Abastece aradores, fertilizadores e colheitadeiras.",
-    "level": 1,
+    "level": 14,
     "sellPrice": 1
   },
   {
