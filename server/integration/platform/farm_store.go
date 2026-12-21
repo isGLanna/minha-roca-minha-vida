@@ -39,14 +39,25 @@ func (s *store) Farm(key string, c *farm.Command, now time.Time) (farm.Farm, mod
 	}
 	if c == nil {
 		err := read(s.DB.QueryRow(ctx, query, key, now))
-		if err == nil {
-			f.RefreshStages(now)
+		if err != nil {
+			return f, sess, err
 		}
-		return f, sess, err
+		if !f.HerdDue(now) {
+			f.RefreshStages(now)
+			return f, sess, nil
+		}
+		// Uma aba concorrente pode ter recebido a cria após a primeira leitura.
+		f = farm.Farm{}
 	}
 	err := decorators.Transaction(ctx, s.DB, func(tx pgx.Tx) error {
 		if err := read(tx.QueryRow(ctx, query+" FOR UPDATE OF f FOR SHARE OF s", key, now)); err != nil {
 			return err
+		}
+		if c == nil {
+			if !f.RefreshHerd(now) {
+				return nil
+			}
+			return storage.Save(ctx, tx, sess.UserID, f)
 		}
 		duplicate, err := storage.ReserveCommand(ctx, tx, sess.UserID, "", *c)
 		if err != nil || duplicate {

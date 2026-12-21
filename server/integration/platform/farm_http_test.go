@@ -28,7 +28,7 @@ func TestEconomiaCatalogoPublico(t *testing.T) {
 		RewardTiers         []struct{ Tier int }
 	}
 	get("/api/shop", &shop)
-	if len(shop.Items) != 58 || len(shop.StarterItems) != 5 || len(shop.Rewards) != 100 || len(shop.RewardTiers) != 3 || shop.Rewards[1].XPRequired != 75 {
+	if len(shop.Items) != 63 || len(shop.StarterItems) != 5 || len(shop.Rewards) != 100 || len(shop.RewardTiers) != 3 || shop.Rewards[1].XPRequired != 50 {
 		t.Fatal(len(shop.Items), len(shop.StarterItems), len(shop.Rewards), len(shop.RewardTiers))
 	}
 	var catalog struct {

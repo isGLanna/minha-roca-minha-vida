@@ -97,7 +97,7 @@ func TestLegacyImportPreservesLoginSessionAndProgress(t *testing.T) {
 		t.Fatal(restored, err)
 	}
 	key := services.Digest([]byte(newToken))
-	purchase, _, err := s.Farm(key, &farm.Command{ID: "compra", Type: "buy", Item: "galinha"}, now)
+	purchase, _, err := s.Farm(key, &farm.Command{ID: "compra", Type: "buy", Item: "galinha-branca"}, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestLegacyImportPreservesLoginSessionAndProgress(t *testing.T) {
 		t.Fatal("sessão revogada reapareceu")
 	}
 	current, _, err := s.Farm(key, nil, now)
-	if err != nil || current.Version != purchase.Version || current.Inventory["galinha"] != 1 || current.Inventory["gasolina"] != 0 {
+	if err != nil || current.Version != purchase.Version || current.Inventory["galinha-branca"] != 1 || current.Inventory["gasolina"] != 0 {
 		t.Fatal(current, err)
 	}
 	// Uma nova origem com a mesma identidade legada precisa de reconciliação explícita.
@@ -338,17 +338,17 @@ func TestMigrarXPDeV5(t *testing.T) {
 		}
 		f, _, err := s.Farm(key, &move, now)
 		s.DB.Close()
-		if err != nil || f.XP != 159 || farm.LevelForXP(f.XP) != 2 || f.Version != 2 || f.GreenCoins != 5 || len(f.Inventory) != 1 || f.Inventory["gasolina"] != 1 || f.LevelPrizes == nil || len(f.LevelPrizes) != 0 {
+		if err != nil || f.XP != 159 || farm.LevelForXP(f.XP) != 3 || f.Version != 2 || f.GreenCoins != 5 || len(f.Inventory) != 1 || f.Inventory["gasolina"] != 1 || f.LevelPrizes == nil || len(f.LevelPrizes) != 0 {
 			t.Fatal(f, err)
 		}
 	}
 	f, _, err := old.Farm(key, &farm.Command{Type: "harvest", Plot: address(1), ID: "depois"}, now)
-	if err != nil || f.XP != 164 || farm.LevelForXP(f.XP) != 2 || f.Inventory["gasolina"] != 1 || f.GreenCoins != 5 {
+	if err != nil || f.XP != 164 || farm.LevelForXP(f.XP) != 3 || f.Inventory["gasolina"] != 1 || f.GreenCoins != 5 {
 		t.Fatal(f, err)
 	}
 	checkPrizesIntegration(t, f)
-	f.AwardXP(1)
-	checkPrizesIntegration(t, f, 3)
+	f.AwardXP(xpRequired(4) - f.XP)
+	checkPrizesIntegration(t, f, 4)
 }
 
 func TestUpgradeProducaoV2(t *testing.T) {
@@ -397,9 +397,16 @@ func TestUpgradeProducaoV2(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := objectByID(t, f, "item-galinha").Production
+	var hens []string
 	placed := 0
 	for _, obj := range f.Objects {
+		if obj.Kind == "galinha" {
+			p := obj.Production
+			if obj.Quantity != 1 || p == nil || p.Quantity != 1 || p.Coins != 18 || p.XP != 1 || p.ReadyAt.After(now) {
+				t.Fatal("produção individual da galinha migrada", obj)
+			}
+			hens = append(hens, obj.ID)
+		}
 		if obj.Kind == "macieira" && obj.ID != "base-macieira" {
 			placed += obj.Quantity
 			if obj.Quantity != 1 {
@@ -407,23 +414,29 @@ func TestUpgradeProducaoV2(t *testing.T) {
 			}
 		}
 	}
-	if placed != 5 || f.Inventory["macieira"] != 5 || len(f.Objects) != 11 {
-		t.Fatal("A migração não individualizou o pomar", f.Objects, f.Inventory)
+	if placed != 5 || f.Inventory["macieira"] != 5 || len(hens) != 3 || len(f.Objects) != 13 {
+		t.Fatal("A migração não individualizou o pomar e as galinhas", f.Objects, f.Inventory)
 	}
-	if p == nil || p.Quantity != 3 || p.Coins != 6 || p.XP != 3 || p.ReadyAt.After(now) || f.Version != 15 || f.Products == nil || f.Coins != 34 || f.Inventory["galinha"] != 3 {
+	// A abertura agenda a primeira cria para o par de galinhas migradas.
+	if f.Version != 16 || f.Products == nil || f.Coins != 34 || f.Inventory["galinha"] != 3 {
 		t.Fatal(f)
 	}
-	c := farm.Command{ID: "coleta", Type: "collect", Object: "item-galinha"}
-	f, _, err = s.Farm(key, &c, now)
-	if err != nil || f.Products["ovo"] != 3 || f.Coins != 40 || f.XP != 30 || f.GreenCoins != 7 {
-		t.Fatal(f, err)
+	for _, id := range hens {
+		c := farm.Command{ID: "coleta-" + id, Type: "collect", Object: id}
+		f, _, err = s.Farm(key, &c, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if f.Products["ovo"] != 3 || f.Coins != 88 || f.XP != 30 || f.GreenCoins != 7 {
+		t.Fatal(f)
 	}
 	again, err := openStore(dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer again.DB.Close()
-	c.ID = "antes-da-hora"
+	c := farm.Command{ID: "antes-da-hora", Type: "collect", Object: "item-galinha"}
 	if _, _, err = again.Farm(key, &c, now); err == nil || normalizedError(err, "").Code != "production_wait" {
 		t.Fatal(err)
 	}

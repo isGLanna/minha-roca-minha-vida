@@ -51,7 +51,7 @@ func TestDurabilityIsolationAndConcurrentHarvest(t *testing.T) {
 	}
 	defer s.DB.Close()
 	f, _, err := s.Farm(key, nil, now.Add(time.Minute))
-	if err != nil || f.Coins != 231 || f.Plots[0].Crop != nil {
+	if err != nil || f.Coins != 47 || f.Plots[0].Crop != nil {
 		t.Fatal(f, err)
 	}
 	f, _, err = s.Farm(services.Digest([]byte(other)), nil, now)

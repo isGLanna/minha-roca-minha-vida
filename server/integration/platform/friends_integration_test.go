@@ -119,27 +119,32 @@ func TestConvitesEVisita(t *testing.T) {
 			t.Fatal(msg)
 		}
 	}
+	if _, err := a.store.DB.Exec(t.Context(), "UPDATE farms SET xp=$2 WHERE user_id=$1", sol.ID, xpRequired(5)); err != nil {
+		t.Fatal(err)
+	}
 	send(t, owner, farm.Command{ID: "compra", Type: "buy", Item: "galinha"})
 	bought := receive[snapshot](t, owner).Farm
 	if msg := receive[snapshot](t, visitor); msg.Farm.Version != bought.Version || msg.RequestID != "" || msg.Owner == nil || msg.Owner.ID != sol.ID {
 		t.Fatal(msg)
 	}
-	clock.Add(31)
 	harvest := farm.Command{ID: "colheita", Type: "harvest", Plot: address(0)}
 	for _, step := range []struct {
 		command     farm.Command
 		gain, total int
 	}{
-		{harvest, 3, 3},
-		{harvest, 0, 3},
-		{farm.Command{ID: "fruta", Type: "collect", Object: "base-macieira"}, 1, 4},
-		{farm.Command{ID: "ovo", Type: "collect", Object: "item-galinha"}, 1, 5},
+		{harvest, 4, 4},
+		{harvest, 0, 4},
+		{farm.Command{ID: "fruta", Type: "collect", Object: "base-macieira"}, 1, 5},
+		{farm.Command{ID: "ovo", Type: "collect", Object: "item-galinha"}, 1, 6},
 	} {
+		if step.command.ID == "ovo" {
+			clock.Add(int64(testShopItem("galinha").GrowSeconds))
+		}
 		send(t, visitor, step.command)
 		if msg := receive[snapshot](t, visitor); msg.RequestID != step.command.ID || msg.HelperXP != step.gain || msg.Farm.Plots[0].Crop != nil || msg.Farm.Coins != 0 {
 			t.Fatal(msg)
 		}
-		if msg := receive[snapshot](t, owner); msg.Farm.XP != step.total || msg.RequestID != "" {
+		if msg := receive[snapshot](t, owner); msg.Farm.XP != xpRequired(5)+step.total || msg.RequestID != "" {
 			t.Fatal(msg)
 		}
 		if msg := receive[snapshot](t, helper); msg.Farm.XP != step.total || msg.Farm.Coins != 40 || msg.Farm.GreenCoins != 5 || len(msg.Farm.Products) != 0 || msg.Farm.Plots[0].Crop == nil || msg.RequestID != "" {
@@ -149,7 +154,7 @@ func TestConvitesEVisita(t *testing.T) {
 	var saved snapshot
 	request(t, "GET", base+"/api/farm", nil, cSol, 200, &saved)
 	f := saved.Farm
-	if !f.Plots[0].NeedsTilling || f.Coins != bought.Coins+196 || f.GreenCoins != bought.GreenCoins || f.Products["ovo"] != 1 || f.Products["maca"] != 1 || f.XP != 5 || f.Version != bought.Version+3 {
+	if !f.Plots[0].NeedsTilling || f.Coins != bought.Coins+105 || f.GreenCoins != bought.GreenCoins || f.Products["ovo"] != 1 || f.Products["maca"] != 1 || f.XP != xpRequired(5)+6 || f.Version != bought.Version+3 {
 		t.Fatal(f)
 	}
 	send(t, helper, harvest)
@@ -223,6 +228,9 @@ func TestAjudaConcorrente(t *testing.T) {
 	if err != nil || successes != 1 || f.XP != 2 || total != 2 || f.Coins != 138 || f.Version != 2 {
 		t.Fatal(successes, total, f, err)
 	}
+	if _, err := s.DB.Exec(t.Context(), "UPDATE farms SET xp=$2 WHERE user_id=$1", owner.ID, xpRequired(4)); err != nil {
+		t.Fatal(err)
+	}
 	// A ajuda em solo adubado mantém a divisão de recompensas.
 	for _, c := range []farm.Command{
 		{ID: "preparo", Type: "till", Col: address(1), Row: address(0)},
@@ -245,7 +253,7 @@ func TestAjudaConcorrente(t *testing.T) {
 		t.Fatal(v.HelperXP, v.Helper, err)
 	}
 	saved, _, err := s.Farm(key, nil, at)
-	if err != nil || saved.Coins != 373 || saved.Inventory["adubo"] != 0 || saved.XP != 5 || saved.GreenCoins != 4 || saved.Plots[1].Col != -2 || saved.Plots[1].Row != 5 || !saved.Plots[1].NeedsTilling || saved.Plots[1].Fertilized {
+	if err != nil || saved.Coins != 373 || saved.Inventory["adubo"] != 0 || saved.XP != xpRequired(4)+3 || saved.GreenCoins != 4 || saved.Plots[1].Col != -2 || saved.Plots[1].Row != 5 || !saved.Plots[1].NeedsTilling || saved.Plots[1].Fertilized {
 		t.Fatal(saved, err)
 	}
 }
@@ -312,7 +320,7 @@ func TestPremioPorAjudaEReenvio(t *testing.T) {
 	if _, _, _, err = s.Friends(b, &FriendAction{Action: "accept", UserID: owner.ID}, now); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = s.DB.Exec(context.Background(), `UPDATE farms SET xp=CASE WHEN user_id=$1 THEN 74 ELSE 164 END,
+	if _, err = s.DB.Exec(context.Background(), `UPDATE farms SET xp=CASE WHEN user_id=$1 THEN 49 ELSE 109 END,
 		inventory=inventory || CASE WHEN user_id=$1 THEN '{"uva":2}'::jsonb ELSE '{"galinha":1}'::jsonb END`, owner.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -331,11 +339,11 @@ func TestPremioPorAjudaEReenvio(t *testing.T) {
 		}
 	}
 	f, _, err := s.Farm(a, nil, now)
-	if err != nil || f.XP != 77 || f.Version != 2 || f.GreenCoins != 12 || f.Inventory["uva"] != 2 || f.Coins != 231 {
+	if err != nil || f.XP != 53 || f.Version != 2 || f.GreenCoins != 8 || f.Inventory["uva"] != 2 || f.Coins != 47 {
 		t.Fatal(f, err)
 	}
 	g, _, err := s.Farm(b, nil, now)
-	if err != nil || g.XP != 167 || g.Version != 2 || g.GreenCoins != 13 || g.Inventory["galinha"] != 1 || g.Inventory["uva"] != 0 || g.Coins != 40 || len(g.Objects) != 5 {
+	if err != nil || g.XP != 113 || g.Version != 2 || g.GreenCoins != 9 || g.Inventory["galinha"] != 1 || g.Inventory["uva"] != 0 || g.Coins != 40 || len(g.Objects) != 5 {
 		t.Fatal(g, err)
 	}
 	checkPrizesIntegration(t, f, 1, 2)
@@ -381,7 +389,7 @@ func TestPremioPorAjudaEReenvio(t *testing.T) {
 		}
 	}
 	f, _, err = s.Farm(a, nil, now)
-	if err != nil || success != 1 || f.Inventory["uva"] != 0 || f.GreenCoins != 12 || f.Version != 4 || f.Coins != 231+testShopItem("uva").SellPrice {
+	if err != nil || success != 1 || f.Inventory["uva"] != 0 || f.GreenCoins != 8 || f.Version != 4 || f.Coins != 47+testShopItem("uva").SellPrice {
 		t.Fatal(success, f, err)
 	}
 }

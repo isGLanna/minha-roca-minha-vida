@@ -19,11 +19,15 @@ import (
 type snapshot = network.Snapshot[farm.Farm, Friend]
 
 type peer struct {
-	conn      *websocket.Conn
-	key, user string
-	owner     *Friend
-	send      chan any
-	done      chan struct{}
+	conn          *websocket.Conn
+	key, user     string
+	owner         *Friend
+	bounds        farm.Bounds
+	position      *network.Position
+	movedAt       time.Time
+	presenceTimer *time.Timer
+	send          chan any
+	done          chan struct{}
 }
 
 // Ordena os commits e as publicações de cada fazenda sem manter o mutex
@@ -57,6 +61,12 @@ func (a *app) drop(p *peer) {
 		return
 	}
 	delete(a.clients, p)
+	if p.presenceTimer != nil {
+		p.presenceTimer.Stop()
+	}
+	if p.position != nil {
+		a.broadcastPresence(p.user)
+	}
 	close(p.done)
 	p.conn.Close()
 }
@@ -147,6 +157,7 @@ func (a *app) sendFarm(p *peer, f farm.Farm, id string, xp int, now time.Time) {
 		a.queue(p, network.Snapshot[network.PublicFarm, Friend]{Type: "snapshot", Farm: network.VisitorScene(f), Owner: p.owner, RequestID: id, HelperXP: xp, ServerTime: now})
 		return
 	}
+	p.bounds = f.Bounds
 	a.queue(p, snapshot{Type: "snapshot", Farm: f, RequestID: id, ServerTime: now})
 }
 func (a *app) broadcast(userID string, f farm.Farm, sender *peer, requestID string, xp int, now time.Time) {
@@ -213,6 +224,11 @@ func (a *app) socket(w http.ResponseWriter, r *http.Request) {
 	p.user = sess.UserID
 	a.clients[p] = struct{}{}
 	a.sendFarm(p, f, "", 0, now)
+	if p.owner != nil {
+		if pos := a.ownerPosition(p.owner.ID); pos != nil {
+			a.queue(p, network.Presence{Type: "presence", Position: pos})
+		}
+	}
 	a.mu.Unlock()
 	defer func() { a.mu.Lock(); a.drop(p); a.mu.Unlock() }()
 	go p.write(sess.Expires.Sub(now))
@@ -226,6 +242,11 @@ func (a *app) socket(w http.ResponseWriter, r *http.Request) {
 		}
 		var c farm.Command
 		if msgType != websocket.TextMessage || !validators.DecodeObject(raw, &c) {
+			var presence network.Presence
+			if msgType == websocket.TextMessage && validators.DecodeObject(raw, &presence) && presence.Type == "presence" {
+				a.updatePresence(p, presence.Position)
+				continue
+			}
 			a.mu.Lock()
 			if _, ok := a.clients[p]; ok {
 				a.queue(p, problem.New(400, "invalid_json", "Comando inválido."))

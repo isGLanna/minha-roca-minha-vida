@@ -12,11 +12,14 @@ import (
 func TestReciboDeAdubo(t *testing.T) {
 	now := time.Now().UTC()
 	s := testStore(t)
-	_, token, err := s.Register("Lia", "solo@example.test", "1234", now)
+	u, token, err := s.Register("Lia", "solo@example.test", "1234", now)
 	if err != nil {
 		t.Fatal(err)
 	}
 	key := services.Digest([]byte(token))
+	if _, err := s.DB.Exec(t.Context(), "UPDATE farms SET xp=$2 WHERE user_id=$1", u.ID, xpRequired(4)); err != nil {
+		t.Fatal(err)
+	}
 	var saved farm.Farm
 	for _, cmd := range []farm.Command{
 		{ID: "compra-1", Type: "buy", Item: "adubo"},
