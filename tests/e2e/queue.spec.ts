@@ -1,4 +1,4 @@
-import { expect, test, testUrl } from "./platform.ts";
+import { expect, prepareFarm, test, testUrl } from "./platform.ts";
 
 test("a fila conserva a ordem, a espécie e a ferramenta até a confirmação de cada trabalho", async ({
   page,
@@ -10,6 +10,7 @@ test("a fila conserva a ordem, a espécie e a ferramenta até a confirmação de
   page.on("websocket", (ws) =>
     ws.on("framesent", ({ payload }) => {
       const command = JSON.parse(payload.toString());
+      if (command.type === "presence") return;
       commands.push([
         command.type,
         command.crop ?? command.plot ?? command.col,
@@ -24,7 +25,8 @@ test("a fila conserva a ordem, a espécie e a ferramenta até a confirmação de
     },
   });
   expect(reg.status()).toBe(201);
-  await page.goto(base);
+  prepareFarm((await reg.json()).user.id, "xp=182");
+  await page.goto(`${base}/#fazenda`);
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
   const lot = (id: number) => page.locator(`[data-plot="${id}"]`);
   const seed = async (id: string) => {
@@ -83,14 +85,29 @@ test("novo destino substitui a caminhada sem cancelar o trabalho", async ({
     },
   });
   expect(reg.status()).toBe(201);
-  await page.goto(base);
+  await page.goto(`${base}/#fazenda`);
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
   await page.locator("#whole-view").click();
   const scene = page.locator(".scene");
   const field = page.locator(".plot-buttons");
   await field.focus();
   await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("ArrowDown");
+  // Troca a direção dentro do mesmo quadro para detectar qualquer salto.
+  const positions = await scene.evaluate(async (element) => {
+    const field = element.querySelector<HTMLElement>(".plot-buttons");
+    if (!field) throw new Error("Controle da fazenda ausente");
+    for (let frame = 0; frame < 120; frame++) {
+      await new Promise(requestAnimationFrame);
+      const before = Number(element.getAttribute("data-player-col"));
+      if (before >= -0.1 || before <= -0.45) continue;
+      field.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+      );
+      return [before, Number(element.getAttribute("data-player-col"))];
+    }
+    throw new Error("O personagem não passou pelo primeiro trecho.");
+  });
+  expect(positions[1]).toBe(positions[0]);
   await expect(scene).toHaveAttribute("data-queue", "1");
   await expect(scene).toHaveAttribute("data-player-col", "-1");
   await expect(scene).toHaveAttribute("data-player-row", "0");

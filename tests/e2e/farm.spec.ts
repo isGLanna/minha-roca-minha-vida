@@ -2,8 +2,11 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@farm-playwright";
 import type { Catalog } from "../../client/src/entities/model.ts";
-import { stage } from "../../client/src/systems/farming/crops.ts";
-import { expect, test, testUrl } from "./platform.ts";
+import {
+  harvestCountdown,
+  stage,
+} from "../../client/src/systems/farming/crops.ts";
+import { expect, prepareFarm, test, testUrl } from "./platform.ts";
 
 declare global {
   interface Window {
@@ -13,36 +16,6 @@ declare global {
     clicked: number;
     workLog: { event: "send" | "ack"; plot: number; time: number }[];
   }
-}
-function prepareFarm(id: string, updates: string) {
-  const project = process.env.ROCA_TEST_COMPOSE;
-  if (!project) return test.skip(true, "Requer banco descartável");
-  execFileSync(
-    "docker",
-    [
-      "compose",
-      "-p",
-      project,
-      "-f",
-      "compose.yaml",
-      "exec",
-      "-T",
-      "postgres",
-      "psql",
-      "-U",
-      "terreiro",
-      "-d",
-      "terreiro",
-      "-v",
-      "ON_ERROR_STOP=1",
-      "-v",
-      `id=${id}`,
-    ],
-    {
-      cwd: fileURLToPath(new URL("../../../Terreno Games/", import.meta.url)),
-      input: `UPDATE farms SET ${updates} WHERE user_id=:'id'::uuid;`,
-    },
-  );
 }
 test("loja, caderno, terreno inteiro e sessão recuperada em outra janela", async ({
   page,
@@ -68,34 +41,36 @@ test("loja, caderno, terreno inteiro e sessão recuperada em outra janela", asyn
   await page.context().addCookies(cookies);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(base);
+  await page.goto(`${base}/#fazenda`);
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
   await page.getByRole("button", { name: "Visão inteira do terreno" }).click();
   await expect(page.locator(".game-board")).toHaveClass(/world-view/);
   await page.getByRole("button", { name: "Loja", exact: true }).click();
-  await expect(page.locator(".ware")).toHaveCount(58);
+  await expect(page.locator(".ware")).toHaveCount(63);
   const categories = page.getByRole("navigation", {
     name: "Categorias da loja",
   });
   await expect(categories.getByRole("button")).toHaveCount(8);
   await expect(page.locator('.price[data-currency="greenCoins"]')).toHaveCount(
-    7,
+    8,
   );
-  await expect(page.locator('.price[data-currency="coins"]')).toHaveCount(51);
+  await expect(page.locator('.price[data-currency="coins"]')).toHaveCount(55);
   await categories.getByRole("button", { name: "Decorações" }).click();
   await expect(page.locator(".ware:visible")).toHaveCount(5);
   await page.locator('[data-buy="cerca"]').click();
   await expect(page.locator(".shop-message")).toContainText("adquirido");
   await categories.getByRole("button", { name: "Sementes" }).click();
   await expect(page.locator(".ware:visible")).toHaveCount(26);
-  await expect(page.locator(".ware:visible .price:enabled")).toHaveCount(2);
+  await expect(page.locator(".ware:visible .price:enabled")).toHaveCount(3);
   await expect(page.locator(".ware").first()).toContainText("XP");
   await expect(page.locator(".ware").first()).toContainText("Colher por");
   await expect(page.locator(".game-panel")).not.toContainText("Lucro por dia");
   await expect(page.locator('[data-buy="mutante"]')).toBeDisabled();
   await expect(page.locator('[data-buy="uva"]')).toBeDisabled();
   await expect(page.locator(".ware.locked .item-lock").first()).toBeVisible();
-  await expect(page.locator('[data-buy="mirtilo"]')).toBeDisabled();
+  await expect(
+    page.locator(".ware:visible").first().locator('[data-buy="mirtilo"]'),
+  ).toBeEnabled();
   await page.locator('[data-buy="cenoura"]').click();
   await expect(page.locator(".game-panel")).toBeHidden();
   await expect(page.locator(".plot-buttons")).toHaveAttribute(
@@ -126,7 +101,7 @@ test("loja, caderno, terreno inteiro e sessão recuperada em outra janela", asyn
   });
   try {
     const reopened = await again.newPage();
-    await reopened.goto(base);
+    await reopened.goto(`${base}/#fazenda`);
     await expect(reopened.locator("#nome-conta")).toHaveText("Lia");
     await expect(reopened.locator("#green-coins")).toHaveText("4");
     await expect(reopened.locator("#coins")).toHaveText("34");
@@ -165,6 +140,7 @@ test("recupera o estado confirmado após a queda da conexão", async ({
     data: { name: "Ana", email, password: "senha-de-teste-12" },
   });
   expect(response.status()).toBe(201);
+  prepareFarm((await response.json()).user.id, "xp=182");
   const { cookies } = await request.storageState();
   await page.context().addCookies(cookies);
   // A interrupção simulada fecha o socket real. A retomada usa a rede e o banco reais.
@@ -177,14 +153,14 @@ test("recupera o estado confirmado após a queda da conexão", async ({
       }
     };
   });
-  await page.goto(base);
+  await page.goto(`${base}/#fazenda`);
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
   await page.locator('[data-plot="0"]').click({ button: "right" });
-  await expect(page.locator("#coins")).toHaveText("231");
+  await expect(page.locator("#coins")).toHaveText("47");
   await page.evaluate(() => window.gameSocket.close());
   await expect(page.locator("#connection")).toHaveText("Reconectando");
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
-  await expect(page.locator("#coins")).toHaveText("231");
+  await expect(page.locator("#coins")).toHaveText("47");
   await expect(page.locator('[data-plot="0"]')).toHaveAttribute(
     "aria-label",
     /esgotada/i,
@@ -192,14 +168,14 @@ test("recupera o estado confirmado após a queda da conexão", async ({
   await page.locator("#nav-jogos").click();
   await page.locator('.game-card a[href="#fazenda"]').click();
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
-  await expect(page.locator("#coins")).toHaveText("231");
+  await expect(page.locator("#coins")).toHaveText("47");
 });
 
 test("visita, catálogo e seleção por teclado em tela estreita", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(testUrl());
+  await page.goto(`${testUrl()}/#fazenda`);
   await expect(page.getByText("Fazenda de visita")).toBeVisible();
   await page.locator("#whole-view").click();
   await expect(page.locator("[data-plot]")).toHaveCount(12);
@@ -243,10 +219,10 @@ test("conta planta e colhe uma safra real, sincroniza abas e recupera o personag
     password = "0426";
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(testUrl());
+  await page.goto(`${testUrl()}/#fazenda`);
   await expect(page.locator('[data-plot="0"]')).toHaveAttribute(
     "aria-label",
-    /Milho/,
+    /Mirtilo/,
   );
   if (process.env.ROCA_CAPTURA)
     await page.screenshot({ path: process.env.ROCA_CAPTURA, fullPage: true });
@@ -256,16 +232,16 @@ test("conta planta e colhe uma safra real, sincroniza abas e recupera o personag
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha", { exact: true }).fill(password);
   const other = await context.newPage();
-  await other.goto(testUrl());
+  await other.goto(`${testUrl()}/#fazenda`);
   await expect(other.locator("#land-name")).toHaveText("Fazenda de visita");
   await page.getByRole("button", { name: "Criar conta e jogar" }).click();
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
   await expect(other.locator("#connection")).toHaveText("Sincronizado");
   await page.locator('[data-plot="0"]').click({ button: "right" });
-  await expect(other.locator("#coins")).toHaveText("231");
+  await expect(other.locator("#coins")).toHaveText("47");
   const gain = page.locator(".harvest-gain");
-  await expect(gain.locator(".gain-xp")).toContainText("3");
-  await expect(gain.locator(".gain-gold")).toContainText("191");
+  await expect(gain.locator(".gain-xp")).toContainText("4");
+  await expect(gain.locator(".gain-gold")).toContainText("7");
   const lot = page.locator('[data-plot="0"]');
   await expect(lot).toHaveAttribute("data-stage", "depleted");
   await lot.hover();
@@ -278,11 +254,18 @@ test("conta planta e colhe uma safra real, sincroniza abas e recupera o personag
     .getByRole("button", { name: "Arar com a pá", exact: true })
     .click();
   await expect(lot).toHaveAttribute("data-stage", "empty");
+  const { user } = await (
+    await page.request.get(`${testUrl()}/api/session`)
+  ).json();
+  // O adubo só é vendido a partir do nível 4.
+  prepareFarm(user.id, "xp=182");
+  await page.reload();
+  await expect(page.locator("#level")).toContainText("182 XP");
   await page.locator("#shop").click();
   await page.locator("[data-category=insumos]").click();
   await page.locator("[data-buy=adubo]").click();
   await expect(page.locator("#green-coins")).toHaveText("4");
-  await expect(page.locator("#coins")).toHaveText("231");
+  await expect(page.locator("#coins")).toHaveText("47");
   await page.keyboard.press("Escape");
   await page.locator("#book").click();
   await page.locator("[data-use-fertilizer=adubo]").click();
@@ -296,7 +279,7 @@ test("conta planta e colhe uma safra real, sincroniza abas e recupera o personag
   await page.locator("#seed-picker").click();
   await page.locator('[data-seed="milho"]').click();
   await page.locator('[data-plot="0"]').click();
-  await expect(other.locator("#coins")).toHaveText("227");
+  await expect(other.locator("#coins")).toHaveText("43");
   await expect(other.locator('[data-plot="0"]')).toHaveAttribute(
     "aria-label",
     /Milho/i,
@@ -321,7 +304,7 @@ test("conta planta e colhe uma safra real, sincroniza abas e recupera o personag
     .getByRole("dialog")
     .getByRole("button", { name: "Entrar", exact: true })
     .click();
-  await expect(page.locator("#coins")).toHaveText("227");
+  await expect(page.locator("#coins")).toHaveText("43");
   await page.locator("#character").click();
   await expect(
     page.getByRole("radio", { name: "Rosa", exact: true }),
@@ -332,9 +315,6 @@ test("conta planta e colhe uma safra real, sincroniza abas e recupera o personag
   await expect(page.getByLabel("Camisa")).toHaveValue("azul");
   await expect(page.getByLabel("Acessório")).toHaveValue("nenhum");
   await page.keyboard.press("Escape");
-  const { user } = await (
-    await page.request.get(`${testUrl()}/api/session`)
-  ).json();
   prepareFarm(
     user.id,
     `plots=jsonb_set(plots,'{0}',(plots->0) || jsonb_build_object('plantedAt', now()-interval '32 hours', 'readyAt', now()-interval '1 second', 'rotAt', now()+interval '16 hours'))`,
@@ -346,11 +326,11 @@ test("conta planta e colhe uma safra real, sincroniza abas e recupera o personag
     { timeout: 55000 },
   );
   await page.locator('[data-plot="0"]').click({ button: "right" });
-  await expect(page.locator("#coins")).toHaveText("466");
+  await expect(page.locator("#coins")).toHaveText("282");
   await expect(page.locator("#green-coins")).toHaveText("4");
   await expect(lot).toHaveAttribute("data-fertilized", "false");
   await expect(lot).toHaveAttribute("data-stage", "depleted");
-  await expect(page.locator("#level")).toContainText("6 XP");
+  await expect(page.locator("#level")).toContainText("185 XP");
   expect(errors).toEqual([]);
 });
 test("pá, personagem, objetos, zoom e expansão pelas duas bordas inferiores", async ({
@@ -367,10 +347,13 @@ test("pá, personagem, objetos, zoom e expansão pelas duas bordas inferiores", 
     },
   });
   expect(res.status()).toBe(201);
-  prepareFarm((await res.json()).user.id, "xp=1685,green_coins=12");
+  prepareFarm((await res.json()).user.id, "xp=1230,green_coins=12");
   await context.addCookies((await request.storageState()).cookies);
   const other = await context.newPage();
-  await Promise.all([page.goto(base), other.goto(base)]);
+  await Promise.all([
+    page.goto(`${base}/#fazenda`),
+    other.goto(`${base}/#fazenda`),
+  ]);
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
   await expect(other.locator("#connection")).toHaveText("Sincronizado");
   const scene = page.locator(".scene"),
@@ -483,10 +466,18 @@ test("pá, personagem, objetos, zoom e expansão pelas duas bordas inferiores", 
   await expect(page.locator(".game-board")).toHaveClass(/hide-hints/);
   await page.locator("#guide").click();
   await page.locator("#shop").click();
-  await expect(page.locator(".ware")).toHaveCount(58);
+  await expect(page.locator(".ware")).toHaveCount(63);
   await expect(page.locator("dialog:modal")).toHaveCount(0);
   await other.close();
 });
+test("contagem da colheita conserva os segundos em minutos exatos", () => {
+  expect(harvestCountdown(28 * 60_000)).toBe("28 min 0 s");
+  expect(harvestCountdown(3_600_000)).toBe("1 h 0 min 0 s");
+  expect(harvestCountdown(1)).toBe("1 s");
+  expect(harvestCountdown(0)).toBe("0 s");
+  expect(harvestCountdown(-5000)).toBe("0 s");
+});
+
 test("transições nos cinco estágios e borda exata do apodrecimento", () => {
   const plantedAt = "2026-01-01T00:00:00.000Z";
   for (const growth of [45000, 30 * 3600000]) {
@@ -567,7 +558,7 @@ test("a pá recupera uma safra vencida sem alterar a carteira", async ({
     },
   );
   await page.context().addCookies((await request.storageState()).cookies);
-  await page.goto(base);
+  await page.goto(`${base}/#fazenda`);
   const plot = page.locator('[data-plot="0"]');
   await expect(plot).toHaveAttribute("aria-label", /apodrecid|podre/i);
   await page.locator("#tool-till").click();
@@ -591,6 +582,8 @@ test("clique direito, câmera independente e coleta presencial de frutos e ovos"
     },
   });
   expect(res.status()).toBe(201);
+  const farmId = (await res.json()).user.id;
+  prepareFarm(farmId, "xp=266");
   await page.context().addCookies((await request.storageState()).cookies);
   await page.addInitScript(() => {
     const send = WebSocket.prototype.send;
@@ -610,11 +603,23 @@ test("clique direito, câmera independente e coleta presencial de frutos e ovos"
       return send.call(this, data);
     };
   });
-  await page.goto(base);
+  await page.goto(`${base}/#fazenda`);
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
   await page.locator("#shop").click();
   await page.locator('[data-buy="galinha"]').click();
-  await expect(page.locator("#coins")).toHaveText("30");
+  await expect(page.locator("#coins")).toHaveText("40");
+  await page
+    .locator(".scene")
+    .evaluate((el: HTMLElement) => {
+      const { cameraX, cameraY, cameraScale } = el.dataset;
+      const rect = el.getBoundingClientRect();
+      return {
+        x: rect.x + Number(cameraX) + 77 * Number(cameraScale),
+        y: rect.y + Number(cameraY) + 32 * 6.5 * Number(cameraScale),
+      };
+    })
+    .then(({ x, y }) => page.mouse.click(x, y));
+  await expect(page.locator("#coins")).toHaveText("30", { timeout: 12000 });
   await page.keyboard.press("Escape");
   await page.locator("#whole-view").click();
   const scene = page.locator(".scene");
@@ -630,12 +635,15 @@ test("clique direito, câmera independente e coleta presencial de frutos e ovos"
       south = center(4);
     return o.map((v, i) => v - 2 * (south[i] - v));
   });
+  const initialRow = await scene.getAttribute("data-player-row");
   await page.mouse.click(ground[0], ground[1]);
   await page.waitForTimeout(380);
-  await expect(scene).toHaveAttribute("data-player-row", "-1");
+  await expect(scene).toHaveAttribute("data-player-row", initialRow ?? "");
   await page.mouse.click(ground[0], ground[1], { button: "right" });
-  await expect(scene).toHaveAttribute("data-player-row", "-2");
-  await expect(page.locator("#coins")).toHaveText("30");
+  await expect(scene).toHaveAttribute("data-player-row", "-2", {
+    timeout: 15000,
+  });
+  await expect(page.locator("#coins")).toHaveText("30", { timeout: 12000 });
   await page.locator('[data-kind="macieira"]').click();
   await expect(page.locator(".entity-info")).toContainText("Maçã × 1");
   await page.keyboard.press("Escape");
@@ -643,8 +651,10 @@ test("clique direito, câmera independente e coleta presencial de frutos e ovos"
   await page.mouse.click(ground[0], ground[1], { button: "right" });
   await expect(scene).toHaveAttribute("data-queue", "2");
   const tree = page.locator('[data-kind="macieira"]');
-  await expect(page.locator("#coins")).toHaveText("33");
-  await expect(scene).toHaveAttribute("data-player-row", "-2");
+  await expect(page.locator("#coins")).toHaveText("110");
+  await expect(scene).toHaveAttribute("data-player-row", "-2", {
+    timeout: 15000,
+  });
   expect(await page.evaluate(() => window.collections.length)).toBe(1);
   const [order] = await page.evaluate(() => window.collections);
   expect(order.id).toBe("base-macieira");
@@ -669,15 +679,21 @@ test("clique direito, câmera independente e coleta presencial de frutos e ovos"
   await expect(scene).toHaveAttribute("data-player-col", player);
   await page.locator("#whole-view").click();
   const hen = page.locator('[data-kind="galinha"]');
-  await expect(hen).toHaveAttribute("data-production-ready", "true", {
-    timeout: 35000,
-  });
+  await expect(hen).toHaveAttribute("data-slot", "4");
+  await expect(hen).toHaveAttribute("data-production-ready", "false");
+  // Adianta só o ovo no banco descartável, sem esperar um dia real.
+  prepareFarm(
+    farmId,
+    `objects=(SELECT jsonb_agg(CASE WHEN obj->>'kind'='galinha' THEN jsonb_set(obj,'{production,readyAt}',to_jsonb(now()-interval '1 second')) ELSE obj END ORDER BY n) FROM jsonb_array_elements(objects) WITH ORDINALITY AS animals(obj,n))`,
+  );
+  await page.reload();
+  await expect(hen).toHaveAttribute("data-production-ready", "true");
   await expect(hen).toHaveAccessibleName(/Ovo disponível para recolher/i);
   await hen.click();
   await expect(page.locator(".entity-info")).toContainText("Ovo × 1");
   await page.keyboard.press("Escape");
   await hen.click({ button: "right" });
-  await expect(page.locator("#coins")).toHaveText("35");
+  await expect(page.locator("#coins")).toHaveText("128", { timeout: 15000 });
   await page.reload();
   await page.locator("#book").click();
   await expect(page.locator(".products")).toContainText("Maçã × 1");
@@ -698,7 +714,7 @@ test("amigos se visitam, acompanham o cultivo e recebem o mesmo XP", async ({
       data: { name, email, password: "0123" },
     });
     expect(res.status()).toBe(201);
-    await client.goto(base);
+    await client.goto(`${base}/#fazenda`);
     await expect(client.locator("#connection")).toHaveText("Sincronizado");
     return email;
   };
@@ -729,41 +745,79 @@ test("amigos se visitam, acompanham o cultivo e recebem o mesmo XP", async ({
     await expect(helper.locator("#visit-name")).toHaveText("Fazenda de Lia");
     await expect(helper.locator("#shop")).toBeHidden();
     await expect(helper.locator("#connection")).toHaveText("Sincronizado");
+    const visited = helper.locator(".scene");
+    await expect(visited).toHaveAttribute("data-owner-col", "0");
+    await expect(visited).toHaveAttribute("data-owner-row", "-1");
+    await page.locator(".plot-buttons").press("ArrowUp");
+    await expect(page.locator(".scene")).toHaveAttribute(
+      "data-player-row",
+      "-2",
+    );
+    await expect(visited).toHaveAttribute("data-owner-row", "-2");
+    await expect(visited).toHaveAttribute("data-player-row", "-1");
     const crop = helper.locator('[data-plot="0"]');
     await crop.click();
-    await expect(helper.locator(".entity-info")).toContainText("3 XP cada");
+    await expect(helper.locator(".entity-lines p").first()).toHaveText(
+      "Colheita em 0 s",
+    );
+    await expect(helper.locator(".entity-info")).toContainText("4 XP cada");
     await expect(helper.locator(".entity-info")).toContainText("Apodrece em");
     await expect(page.locator("#coins")).toHaveText("40");
     await helper.keyboard.press("Escape");
     await crop.click({ button: "right" });
-    await expect(page.locator("#coins")).toHaveText("231");
+    await expect(page.locator("#coins")).toHaveText("47");
     await expect(page.locator("#green-coins")).toHaveText("5");
     await expect(helper.locator("#green-coins")).toHaveText("5");
-    await expect(helper.locator(".harvest-gain .gain-xp")).toContainText("3");
+    await expect(helper.locator(".harvest-gain .gain-xp")).toContainText("4");
     await expect(helper.locator(".harvest-gain .gain-gold")).toHaveCount(0);
     await expect(crop).toHaveAccessibleName(/esgotada/i);
     for (const client of [page, helper])
-      await expect(client.locator("#level")).toContainText("3 XP");
+      await expect(client.locator("#level")).toContainText("4 XP");
     await page.locator('[data-plot="0"]').click({ button: "right" });
     await expect(crop).toHaveAccessibleName(/livre/i);
     await page.locator('[data-plot="0"]').click();
     await page.getByRole("button", { name: "Escolher semente" }).click();
     await page.locator('[data-seed="milho"]').click();
     await expect(crop).toHaveAccessibleName(/Milho.*Semente/i);
+    await page.locator('[data-plot="0"]').click();
+    const growing = page.locator(".entity-info");
+    await expect(growing.locator("canvas")).toHaveAttribute(
+      "data-sprite",
+      "milho",
+    );
+    await expect(page.locator(".fertilize-plot canvas")).toHaveAttribute(
+      "data-sprite",
+      "adubo",
+    );
+    await expect(growing.locator("p")).toHaveText([
+      /^Colheita em .*\d+ s$/,
+      /^Recompensa · \d+ moedas · \d+ XP$/,
+    ]);
+    await expect(
+      page.getByRole("button", { name: "Adubar · 1 saco" }),
+    ).toBeVisible();
+    await expect(growing).not.toContainText("Com adubo, a colheita rende");
+    await expect(growing).not.toContainText("Apodrece em");
+    await page.keyboard.press("Escape");
     await helper.locator('[data-kind="macieira"]').click({ button: "right" });
     await expect(helper.locator('[data-kind="macieira"]')).toHaveAttribute(
       "data-production-ready",
       "false",
     );
     for (const client of [page, helper])
-      await expect(client.locator("#level")).toContainText("4 XP");
-    await expect(page.locator("#coins")).toHaveText("230");
+      await expect(client.locator("#level")).toContainText("5 XP");
+    await expect(page.locator("#coins")).toHaveText("123");
     await expect(helper.locator("#coins")).toHaveText("40");
+    await page.goto("about:blank");
+    await expect(visited).not.toHaveAttribute("data-owner-col", /.+/);
+    await page.goto(`${base}/#fazenda`);
+    await expect(visited).toHaveAttribute("data-owner-col", "0");
     await helper.locator("#return-home").click();
+    await expect(visited).not.toHaveAttribute("data-owner-col", /.+/);
     await expect(helper.locator("#shop")).toBeVisible();
     await expect(crop).toHaveAccessibleName(/Pronto para colher/i);
     await helper.reload();
-    await expect(helper.locator("#level")).toContainText("4 XP");
+    await expect(helper.locator("#level")).toContainText("5 XP");
     await expect(helper.locator("#coins")).toHaveText("40");
   } finally {
     await helper.close();
@@ -781,7 +835,7 @@ test("caminho de pedras é decoração comprada ao posicionar em solo livre", as
       password: "4321",
     },
   });
-  await page.goto(base);
+  await page.goto(`${base}/#fazenda`);
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
   const tiles = page.locator('[data-kind="caminho"]');
   await expect(tiles).toHaveCount(0);
@@ -807,7 +861,7 @@ test("a água se move em camada recortada e respeita a preferência de movimento
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto(testUrl());
+  await page.goto(`${testUrl()}/#fazenda`);
   await page.locator("#whole-view").click();
   const water = page.locator(".river-motion");
   await expect(water).toBeVisible();
@@ -845,18 +899,31 @@ test("arrastar preserva objetos, culturas e solo e respeita os destinos ocupados
   page,
 }) => {
   const base = testUrl();
-  await page.request.post(`${base}/api/register`, {
+  const registration = await page.request.post(`${base}/api/register`, {
     data: {
       name: "Iara",
       email: `mover-${crypto.randomUUID()}@example.test`,
       password: "0456",
     },
   });
-  await page.goto(base);
+  prepareFarm((await registration.json()).user.id, "xp=266");
+  await page.goto(`${base}/#fazenda`);
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
   await page.locator("#shop").click();
   await page.locator('[data-buy="galinha"]').click();
-  await expect(page.locator("#coins")).toHaveText("30");
+  await expect(page.locator("#coins")).toHaveText("40");
+  await page
+    .locator(".scene")
+    .evaluate((el: HTMLElement) => {
+      const { cameraX, cameraY, cameraScale } = el.dataset;
+      const rect = el.getBoundingClientRect();
+      return {
+        x: rect.x + Number(cameraX) + 77 * Number(cameraScale),
+        y: rect.y + Number(cameraY) + 32 * 6.5 * Number(cameraScale),
+      };
+    })
+    .then(({ x, y }) => page.mouse.click(x, y));
+  await expect(page.locator("#coins")).toHaveText("30", { timeout: 12000 });
   await page.keyboard.press("Escape");
   await page.locator("#whole-view").click();
   const scene = page.locator(".scene"),
@@ -911,11 +978,12 @@ test("arrastar preserva objetos, culturas e solo e respeita os destinos ocupados
   await drag(tree, 0, 4);
   await drag(building, 4, -1);
   await drag(animal, 1, 4);
+  await expect(animal).toHaveAttribute("data-slot", "8");
   const empty = page.locator('[data-plot="2"]');
   await page.locator("#shop").click();
   await page.locator("[data-category=insumos]").click();
   await page.locator("[data-buy=adubo]").click();
-  await expect(page.locator("#coins")).toHaveText("30");
+  await expect(page.locator("#coins")).toHaveText("30", { timeout: 12000 });
   await page.keyboard.press("Escape");
   await empty.click();
   await page
@@ -929,14 +997,15 @@ test("arrastar preserva objetos, culturas e solo e respeita os destinos ocupados
   await expect(empty).toHaveAttribute("data-row", "-1");
   await expect(empty).toHaveAttribute("data-fertilized", "true");
   await expect(ripe).toHaveAttribute("data-col", "4");
-  await expect(ripe).toHaveAccessibleName(/Milho.*Pronto/i);
+  await expect(ripe).toHaveAccessibleName(/Mirtilo.*Pronto/i);
   await expect(animal).toHaveAttribute("data-col", "1");
+  await expect(animal).toHaveAttribute("data-slot", "8");
   await expect(building).toHaveAttribute("data-col", "4");
   await expect(tree).toHaveAttribute("data-row", "4");
   await expect(tree).toHaveAttribute("data-production-ready", "true");
   await tree.click();
   await expect(page.locator(".entity-info")).toContainText("Maçã");
-  await expect(page.locator("#coins")).toHaveText("30");
+  await expect(page.locator("#coins")).toHaveText("30", { timeout: 12000 });
 });
 
 test("colheita aguarda 300 ms ao chegar e pode ser cancelada", async ({
@@ -967,7 +1036,7 @@ test("colheita aguarda 300 ms ao chegar e pode ser cancelada", async ({
       return send.call(this, data);
     };
   });
-  await page.goto(base);
+  await page.goto(`${base}/#fazenda`);
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
   const lot = page.locator('[data-plot="0"]');
   await lot.click({ button: "right" });
@@ -976,7 +1045,7 @@ test("colheita aguarda 300 ms ao chegar e pode ser cancelada", async ({
   await expect(page.locator("#coins")).toHaveText("40");
   await lot.click({ button: "right" });
   await expect(page.locator(".work-meter")).toBeVisible();
-  await expect(page.locator("#coins")).toHaveText("231");
+  await expect(page.locator("#coins")).toHaveText("47");
   const times = await page.evaluate(() => window.times);
   expect(times).toHaveLength(1);
   expect(times[0]).toBeGreaterThanOrEqual(299);
@@ -1019,7 +1088,7 @@ test("dois canteiros vizinhos exigem duas ações completas em sequência", asyn
       return send.call(this, data);
     };
   });
-  await page.goto(base);
+  await page.goto(`${base}/#fazenda`);
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
   await page.evaluate(() => {
     for (const id of [0, 1]) {
@@ -1044,7 +1113,7 @@ test("dois canteiros vizinhos exigem duas ações completas em sequência", asyn
     ["ack", 1],
   ]);
   expect(log[2].time - log[1].time).toBeGreaterThanOrEqual(410);
-  await expect(page.locator("#coins")).toHaveText("329");
+  await expect(page.locator("#coins")).toHaveText("145");
 });
 
 test("o nível 2 sorteia um único presente e preserva o histórico", async ({
@@ -1085,21 +1154,21 @@ test("o nível 2 sorteia um único presente e preserva o histórico", async ({
     ],
     {
       cwd: fileURLToPath(new URL("../../../Terreno Games/", import.meta.url)),
-      input: "UPDATE farms SET xp=72 WHERE user_id=:'jogador'::uuid;",
+      input: "UPDATE farms SET xp=47 WHERE user_id=:'jogador'::uuid;",
     },
   );
-  await page.goto(base);
-  await expect(page.locator("#level")).toContainText("72 XP");
+  await page.goto(`${base}/#fazenda`);
+  await expect(page.locator("#level")).toContainText("47 XP");
   await page.locator('[data-plot="0"]').click({ button: "right" });
   await expect(page.locator(".level-gift")).toContainText("Nível 2");
-  await expect(page.locator("#green-coins")).toHaveText("12");
+  await expect(page.locator("#green-coins")).toHaveText("8");
   const prizes = async () =>
     (await (await page.request.get(`${base}/api/farm`)).json()).farm
       .levelPrizes;
   const history = await prizes();
   expect(history).toHaveLength(2);
   const prize = history[1];
-  expect(prize.greenCoins).toBe(7);
+  expect(prize.greenCoins).toBe(3);
   const { rewardTiers, items }: Catalog = await (
     await page.request.get(`${base}/api/shop`)
   ).json();
@@ -1120,11 +1189,11 @@ test("o nível 2 sorteia um único presente e preserva o histórico", async ({
     name,
   );
   await expect(page.locator('.prize-history [data-level="2"]')).toContainText(
-    "7 notas verdes",
+    "3 notas verdes",
   );
   await page.reload();
   expect(await prizes()).toEqual(history);
-  await expect(page.locator("#level")).toContainText("75 XP");
+  await expect(page.locator("#level")).toContainText("50 XP");
   await expect(page.locator(".level-gift")).toBeHidden();
   await page.locator("#shop").click();
   await expect(page.locator('[data-buy="uva"]')).toBeDisabled();
@@ -1154,7 +1223,7 @@ test("guardar e recolocar peças e remover apenas canteiros vazios", async ({
       password: "5401",
     },
   });
-  await page.goto(base);
+  await page.goto(`${base}/#fazenda`);
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
   await page.locator("#whole-view").click();
   await page.locator("#tool-till").click();
@@ -1207,17 +1276,17 @@ test("ganhos flutuam sem fundo e somem após a colheita", async ({ page }) => {
     },
   });
   expect(reg.status()).toBe(201);
-  await page.goto(base);
+  await page.goto(`${base}/#fazenda`);
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
   await page.locator('[data-plot="0"]').click({ button: "right" });
   const gain = page.locator(".harvest-gain");
-  await expect(gain.locator(".gain-gold")).toContainText("+191");
-  await expect(gain.locator(".gain-xp")).toContainText("+3");
+  await expect(gain.locator(".gain-gold")).toContainText("+7");
+  await expect(gain.locator(".gain-xp")).toContainText("+4");
   await expect(gain).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(gain).toHaveCount(0);
   await page.locator("#whole-view").click();
   await page.locator('[data-kind="macieira"]').click({ button: "right" });
-  await expect(gain.locator(".gain-gold")).toContainText("+3", {
+  await expect(gain.locator(".gain-gold")).toContainText("+80", {
     timeout: 10000,
   });
   await expect(gain.locator(".gain-xp")).toContainText("+1");
@@ -1238,12 +1307,12 @@ test("o XP atual corrige o nível sem pagar de novo um prêmio antigo", async ({
   ).json();
   prepareFarm(
     user.id,
-    `xp=1095,level_prizes=level_prizes || '[{"level":8,"item":"arroz","quantity":1,"greenCoins":13,"tier":1}]'::jsonb`,
+    `xp=793,level_prizes=level_prizes || '[{"level":8,"item":"arroz","quantity":1,"greenCoins":13,"tier":1}]'::jsonb`,
   );
-  await page.goto(base);
+  await page.goto(`${base}/#fazenda`);
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
   await page.locator("#book").click();
-  await expect(page.locator(".level-line")).toHaveText("Nível 7 · 1095 XP");
+  await expect(page.locator(".level-line")).toHaveText("Nível 7 · 793 XP");
   await page.locator("[data-book-tab=levels]").click();
   await expect(page.locator('.level-track [data-level="8"]')).toContainText(
     "Prêmio já recebido",
@@ -1251,11 +1320,11 @@ test("o XP atual corrige o nível sem pagar de novo um prêmio antigo", async ({
   await expect(page.locator(".next-gift")).toContainText("Nível 9");
   await page.keyboard.press("Escape");
   await page.locator('[data-plot="0"]').click({ button: "right" });
-  await expect(page.locator("#level")).toContainText("1098 XP");
+  await expect(page.locator("#level")).toContainText("796 XP");
   await expect(page.locator("#green-coins")).toHaveText("5");
   await expect(page.locator(".level-gift")).toBeHidden();
   await page.locator("#book").click();
-  await expect(page.locator(".level-line")).toHaveText("Nível 8 · 1098 XP");
+  await expect(page.locator(".level-line")).toHaveText("Nível 8 · 796 XP");
 });
 
 test("bordas de expansão só aparecem com nível e notas suficientes", async ({
@@ -1275,25 +1344,61 @@ test("bordas de expansão só aparecem com nível e notas suficientes", async ({
   const options = layer.locator("button:visible");
   const load = async (xp: number, notes: number) => {
     prepareFarm(user.id, `xp=${xp}, green_coins=${notes}`);
-    await page.goto(base);
+    await page.goto(`${base}/#fazenda`);
     await page.reload();
     await expect(page.locator("#connection")).toHaveText("Sincronizado");
     await page.locator("#whole-view").click();
   };
-  await load(398, 50);
+  await load(265, 50);
   await expect(layer).toBeHidden();
-  await load(399, 4);
+  await load(266, 4);
   await expect(layer).toBeHidden();
-  await load(399, 50);
+  await load(266, 50);
   await expect(options).toHaveCount(2);
   await options.first().click();
   await expect(page.locator("#green-coins")).toHaveText("45");
   await expect(layer).toBeHidden();
   await expect(options).toHaveCount(0);
-  await load(1685, 7);
+  await load(1230, 7);
   await expect(options).toHaveCount(2);
   await page.setViewportSize({ width: 390, height: 844 });
   await options.last().click();
   await expect(page.locator("#green-coins")).toHaveText("0");
   await expect(layer).toBeHidden();
+});
+
+test("filhote cresce no caderno sem compra nem revenda", async ({
+  page,
+  request,
+}) => {
+  const base = testUrl();
+  const res = await request.post(`${base}/api/register`, {
+    data: {
+      name: "Lia",
+      email: `crias-${crypto.randomUUID()}@example.test`,
+      password: "senha-fazenda-432",
+    },
+  });
+  expect(res.status()).toBe(201);
+  const { user } = await res.json();
+  await page.context().addCookies((await request.storageState()).cookies);
+  prepareFarm(
+    user.id,
+    `inventory=inventory || '{"bezerro":1}'::jsonb,young_animals=jsonb_build_array(jsonb_build_object('kind','bezerro','adult','nelore','growAt',now()+interval '3 days'))`,
+  );
+  await page.goto(`${base}/#fazenda`);
+  await page.locator("#book").click();
+  const inventory = page.locator(".inventory");
+  await expect(inventory).toContainText("Bezerro × 1");
+  await expect(inventory).toContainText("Cresce até");
+  await expect(inventory.locator('[data-place="bezerro"]')).toHaveCount(1);
+  await expect(inventory.locator('[data-sell="bezerro"]')).toHaveCount(0);
+  prepareFarm(
+    user.id,
+    `young_animals=jsonb_set(young_animals,'{0,growAt}',to_jsonb(now()-interval '1 second'))`,
+  );
+  await page.reload();
+  await page.locator("#book").click();
+  await expect(inventory).toContainText("Vaca Nelore × 1");
+  await expect(inventory).not.toContainText("Bezerro");
 });

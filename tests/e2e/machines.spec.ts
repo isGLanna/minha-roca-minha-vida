@@ -21,8 +21,8 @@ test("nível 60, compra de pacote, colheita e preparo em lote", async ({
   ).json();
   const { rewards } = await (await page.request.get(`${base}/api/shop`)).json();
   expect(rewards).toHaveLength(100);
-  expect(rewards[99].xpRequired).toBe(429065);
-  expect(rewards[99].greenCoins).toBe(105);
+  expect(rewards[99].xpRequired).toBe(322710);
+  expect(rewards[99].greenCoins).toBe(101);
   execFileSync(
     "docker",
     [

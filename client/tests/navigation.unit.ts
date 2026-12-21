@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {
+  fits,
+  footprint,
+  slotAt,
+  stepSlot,
+} from "../src/entities/footprint.ts";
 import type { Cell } from "../src/entities/model.ts";
 import {
   canTraverse,
@@ -11,6 +17,62 @@ import {
 
 const bounds = { minCol: -2, maxCol: 5, minRow: -2, maxRow: 5 };
 const start = { col: 0, row: -1 };
+
+test("a posição no centro de cada área volta ao mesmo espaço de plantio ou criação", () => {
+  for (const [kind, slots] of [
+    ["macieira", [0, 1, 2, 3]],
+    ["porco", [0, 1, 2, 3]],
+    ["carneiro", [0, 1, 2, 3]],
+    ["galinha", [4, 5, 6, 7, 8, 9, 10, 11, 12]],
+    ["pintinho", [4, 5, 6, 7, 8, 9, 10, 11, 12]],
+    ["cavalo", [4, 5, 7, 8, 10, 11]],
+    ["holandesa", [4, 5, 7, 8, 10, 11]],
+  ] as const) {
+    for (const slot of slots) {
+      const { x, y, width, height } = footprint(slot, kind);
+      assert.equal(
+        slotAt(kind, (x + width / 2) / 6, (y + height / 2) / 6),
+        slot,
+      );
+    }
+  }
+});
+
+test("posições antigas, nonos e retângulos respeitam colisões em ambos os eixos", () => {
+  const objects = new Map();
+  const allowed = (kind: string, slot: number, except?: string) =>
+    fits(kind, { ...start, slot }, new Map(), objects, except);
+  const put = (kind: string, slot: number) => {
+    const object = { ...start, kind, slot, id: kind };
+    objects.set("0,-1", object);
+    objects.set(`0,-1,${slot}`, object);
+  };
+  put("vaca", 0);
+  for (const slot of [4, 5, 7, 8])
+    assert.equal(allowed("galinha", slot), false);
+  for (const slot of [6, 9, 10, 11, 12])
+    assert.equal(allowed("galinha-branca", slot), true);
+  put("egua", 10);
+  assert.equal(allowed("bezerro", 11), false);
+  assert.equal(allowed("bezerro", 12), true);
+  assert.equal(allowed("egua", 11, "egua"), true);
+  assert.equal(allowed("egua", 12, "egua"), false);
+  assert.equal(allowed("macieira", 3), false);
+  assert.equal(allowed("macieira", 1), true);
+});
+
+test("o teclado navega entre colunas reservando duas casas para bovinos", () => {
+  assert.deepEqual(stepSlot({ ...start, slot: 5 }, "nelore", 1, 0), {
+    col: 1,
+    row: -1,
+    slot: 4,
+  });
+  assert.deepEqual(stepSlot({ ...start, slot: 4 }, "potro", 0, -1), {
+    col: 0,
+    row: -2,
+    slot: 10,
+  });
+});
 const bed = new Set(
   Array.from({ length: 12 }, (_, i) => `${i % 4},${Math.floor(i / 4)}`),
 );
@@ -129,4 +191,22 @@ test("a fileira de árvores deixa passagem mesmo com todos os quadrantes ocupado
       [],
     );
   }
+});
+
+test("no meio do passo, continua ou inverte sem saltar para o centro", () => {
+  const otherEnd = { col: -0.5, row: -1 };
+  const interrupted = { position: { col: -0.32, row: -1 }, otherEnd };
+  const path = (col: number) =>
+    walkingPath(
+      start,
+      { col, row: -1 },
+      bounds,
+      new Set(),
+      new Map(),
+      false,
+      interrupted,
+    );
+  assert.deepEqual(path(-1), [otherEnd, { col: -1, row: -1 }]);
+  assert.deepEqual(path(0), [start]);
+  assert.deepEqual(path(1)?.[0], start);
 });

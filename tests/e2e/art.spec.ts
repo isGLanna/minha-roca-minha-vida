@@ -36,13 +36,14 @@ test("dicas da avó acompanham a colheita, o preparo e o plantio. O som é opcio
     },
   });
   expect(register.ok()).toBeTruthy();
-  await page.goto(base);
+  await page.goto(`${base}/#fazenda`);
   const card = page.locator(".zefa");
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
   await expect(card).toHaveAccessibleName("Conselho da Vó Jandira");
   await expect(card.locator("strong")).toHaveText("Vó Jandira");
   await expect(card).toContainText("tocar a vida na roça");
   await expect(card).toHaveAttribute("data-step", "harvest");
+  await expect(card).toContainText("mirtilo");
   const crop = page.locator('[data-plot="0"]');
   await crop.click({ button: "right" });
   await expect(card).toHaveAttribute("data-step", "till", { timeout: 12000 });
@@ -69,12 +70,12 @@ test("dicas da avó acompanham a colheita, o preparo e o plantio. O som é opcio
   await expect(card).toBeVisible();
 });
 
-test("a feira exibe arte nas 58 ofertas e filtra as 26 sementes sem repetição", async ({
+test("a feira exibe arte nas 63 ofertas e filtra as 26 sementes sem repetição", async ({
   page,
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(testUrl());
+  await page.goto(`${testUrl()}/#fazenda`);
   await expect(page.locator(".zefa")).toBeVisible();
   await page
     .locator(".zefa img")
@@ -89,7 +90,17 @@ test("a feira exibe arte nas 58 ofertas e filtra as 26 sementes sem repetição"
   await snap("roca-zefa");
   await page.locator("#shop").click();
   const cards = page.locator(".ware");
-  await expect(cards).toHaveCount(58);
+  await expect(cards).toHaveCount(63);
+  // A loja desenha cada item quando o cartão entra na área visível.
+  await cards.evaluateAll(async (nodes) => {
+    for (const node of nodes) {
+      node.scrollIntoView({ block: "nearest", behavior: "instant" });
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
+    }
+    nodes[0].scrollIntoView({ block: "start", behavior: "instant" });
+  });
   const machines = await page
     .locator(".ware:has(.machine-stats) canvas")
     .evaluateAll((nodes: HTMLCanvasElement[]) =>
@@ -177,7 +188,9 @@ test("a feira exibe arte nas 58 ofertas e filtra as 26 sementes sem repetição"
   await snap("feira-arvores", ".game-panel");
   await page.locator("[data-category=animais]").click();
   await expect(page.locator(".seed-filters")).toBeHidden();
-  await expect(page.locator(".ware:visible")).toHaveCount(5);
+  await expect(page.locator(".ware:visible")).toHaveCount(10);
+  for (const id of ["pintinho", "leitao", "cordeiro", "potro", "bezerro"])
+    await expect(page.locator(`[data-buy="${id}"]`)).toHaveCount(0);
   await snap("feira-animais", ".game-panel");
   await page.locator("[data-category=sementes]").click();
   for (const [width, height] of [
