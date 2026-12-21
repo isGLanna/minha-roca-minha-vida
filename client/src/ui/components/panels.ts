@@ -1,4 +1,4 @@
-import { requiredElement } from "@platform/components/index";
+import { notify, requiredElement } from "@platform/components/index";
 export type OpenPanel = (
   kind: string,
   title: string,
@@ -16,8 +16,23 @@ export function gamePanels(board: HTMLElement) {
   const closeButton = requiredElement(dialog, "button");
   const heading = requiredElement(dialog, "h2");
   const body = requiredElement<HTMLElement>(dialog, ".panel-body");
+  let version = 0;
+  let content = new AbortController();
+  async function load<T>(module: Promise<T>, show: (result: T) => void) {
+    const ticket = ++version;
+    try {
+      const result = await module;
+      if (ticket === version && board.isConnected) show(result);
+    } catch (error) {
+      if (ticket === version && board.isConnected)
+        notify("Não foi possível abrir a tela. Tente novamente.");
+      console.error(error);
+    }
+  }
   let trigger: HTMLElement | null = null;
   function close() {
+    version++;
+    content.abort();
     if (!dialog.open) return;
     const restore = dialog.contains(document.activeElement);
     dialog.close();
@@ -26,6 +41,9 @@ export function gamePanels(board: HTMLElement) {
     trigger = null;
   }
   const open: OpenPanel = (kind, title, markup) => {
+    version++;
+    content.abort();
+    content = new AbortController();
     const active = document.activeElement;
     if (active instanceof HTMLElement && !dialog.contains(active))
       trigger = active;
@@ -40,6 +58,7 @@ export function gamePanels(board: HTMLElement) {
     return body;
   };
   function onEscape(event: KeyboardEvent) {
+    if (event.key === "Escape") version++;
     if (
       event.key === "Escape" &&
       dialog.open &&
@@ -60,8 +79,14 @@ export function gamePanels(board: HTMLElement) {
     observer.observe(platform, { attributes: true, attributeFilter: ["open"] });
   return {
     open,
+    load,
+    get signal() {
+      return content.signal;
+    },
     close,
     dispose() {
+      version++;
+      content.abort();
       observer.disconnect();
       document.removeEventListener("keydown", onEscape);
       dialog.remove();

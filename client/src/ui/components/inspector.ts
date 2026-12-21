@@ -1,10 +1,17 @@
 import { requiredElement } from "@platform/components/index";
 import type { EntitySelection, Tool } from "../../engine/scene/types.ts";
+import { isBuilding } from "../../entities/buildings.ts";
 import type { Plot, PublicFarm, WorldObject } from "../../entities/model.ts";
 import { harvestCoins, objectNames } from "../../entities/model.ts";
 import { renderWorldItem } from "../../rendering/camera/world.ts";
-import { drawCrop } from "../../rendering/environment/crops.ts";
-import { crops, duration, stage } from "../../systems/farming/crops.ts";
+import { animalArt } from "../../rendering/characters/animals.ts";
+import { renderSeed } from "../../rendering/environment/crops.ts";
+import {
+  crops,
+  duration,
+  harvestCountdown,
+  stage,
+} from "../../systems/farming/crops.ts";
 import { interaction } from "../../systems/interaction/interaction.ts";
 import type { gamePanels } from "./panels.ts";
 
@@ -22,21 +29,7 @@ const phases = {
   rotten: "Plantação apodrecida",
 };
 const fertileSoil = "Terra escura · Adubada (+25% em moedas)";
-const animals = new Set(["galinha", "vaca", "carneiro", "porco", "cavalo"]);
-const buildings = new Set([
-  "cabana",
-  "celeiro",
-  "estabulo",
-  "curral",
-  "moinho",
-  "oficina",
-  "poco",
-]);
-
-export function isBuilding(value: WorldObject) {
-  return buildings.has(value.kind) && !value.production;
-}
-
+const animals = new Set(Object.keys(animalArt));
 class Entity<T extends EntityValue> {
   readonly value: T;
   readonly name: string;
@@ -55,6 +48,17 @@ class Entity<T extends EntityValue> {
     return [
       this.category + (quantity > 1 ? ` · ${quantity} unidades` : ""),
       `Coluna ${col} · Linha ${row}`,
+      ...("growAt" in this.value && this.value.growAt
+        ? [
+            "Cresce até " +
+              new Date(this.value.growAt).toLocaleString("pt-BR", {
+                day: "2-digit",
+                month: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit",
+              }),
+          ]
+        : []),
     ];
   }
   draw(canvas: HTMLCanvasElement, _now: number) {
@@ -88,87 +92,41 @@ class Soil extends Entity<Plot> {
   }
 }
 
-// Toda produção usa o relógio do servidor e a mesma ficha, inclusive em visitas.
-class Producer<T extends EntityValue> extends Entity<T> {
-  readonly production: Production;
-  constructor(
-    value: T,
-    name: string,
-    category: string,
-    production: Production,
-  ) {
-    super(value, name, category);
-    this.production = production;
-  }
-  phase(now: number): keyof typeof phases | "growing" {
-    return Date.parse(this.production.readyAt) <= now ? "ready" : "growing";
-  }
-  info(now: number, visiting: boolean) {
-    const p = this.production,
-      phase = this.phase(now);
-    const lines = super.info(now, visiting);
-    if (phase === "rotten")
-      return [
-        ...lines,
-        phases.rotten,
-        "Safra perdida · 0 moedas · 0 XP",
-        visiting
-          ? "O dono pode limpar este canteiro."
-          : "Use a pá para limpar o canteiro.",
-      ];
-    const ready = phase === "ready";
-    lines.push(
-      ready
-        ? phases.ready
-        : `${phase === "growing" ? p.label : phases[phase]} em produção · Colheita em ${duration(Math.ceil((Date.parse(p.readyAt) - now) / 1000))}`,
-    );
-    lines.push(
-      `${p.label} × ${p.quantity} · Ciclo de ${duration(p.cooldownSeconds)}`,
-    );
-    lines.push(`Recompensa · ${p.coins} moedas · ${p.xp} XP`);
-    if ("fertilized" in this.value && this.value.fertilized)
-      lines.push(fertileSoil);
-    else if ("crop" in this.value && this.value.crop && !ready && !visiting)
-      lines.push(
-        `Com adubo, a colheita rende ${harvestCoins(p.coins, true)} moedas.`,
-      );
-    if ("rotAt" in this.value && this.value.rotAt)
-      lines.push(
-        `Apodrece em ${duration(Math.ceil((Date.parse(this.value.rotAt) - now) / 1000))}`,
-      );
-    if (visiting)
-      lines.push(
-        `Você e o dono ganham ${p.xp} XP cada. O dono recebe os produtos e as moedas.`,
-      );
-    if (ready)
-      lines.push("Clique com o botão direito ou mantenha o toque para colher.");
-    return lines;
-  }
-}
-
 type PlantedPlot = Plot & { crop: string; readyAt: string };
-class Plant extends Producer<PlantedPlot> {
+class Plant extends Entity<PlantedPlot> {
   constructor(plot: PlantedPlot) {
-    const crop = crops[plot.crop];
-    super(plot, crop.name, `Canteiro ${plot.id + 1}`, {
-      label: crop.name,
-      quantity: 1,
-      cooldownSeconds: crop.seconds,
-      readyAt: plot.readyAt,
-      coins: harvestCoins(crop.payout, plot.fertilized),
-      xp: crop.xp,
-    });
+    super(plot, crops[plot.crop].name, "Plantação");
   }
   phase(now: number) {
     return stage(this.value, now);
   }
-  draw(canvas: HTMLCanvasElement, now: number) {
-    const ctx = canvas.getContext("2d");
-    if (ctx) drawCrop(ctx, this.value.crop, 56, 91, 100, this.phase(now));
+  info(now: number, visiting: boolean) {
+    const plot = this.value;
+    const crop = crops[plot.crop];
+    const phase = this.phase(now);
+    if (phase === "rotten")
+      return [phases.rotten, "Recompensa · 0 moedas · 0 XP"];
+    const coins = harvestCoins(crop.payout, plot.fertilized);
+    const reward = visiting
+      ? `Recompensa · ${coins} moedas para o dono · ${crop.xp} XP cada`
+      : `Recompensa · ${coins} moedas · ${crop.xp} XP`;
+    const lines = [
+      `Colheita em ${harvestCountdown(Date.parse(plot.readyAt) - now)}`,
+      reward,
+    ];
+    if (phase === "ready" && plot.rotAt)
+      lines.push(
+        `Apodrece em ${duration(Math.ceil((Date.parse(plot.rotAt) - now) / 1000))}`,
+      );
+    return lines;
+  }
+  draw(canvas: HTMLCanvasElement) {
+    renderSeed(canvas, this.value.crop);
   }
 }
 
-class ProducingObject extends Producer<WorldObject> {
+class ProducingObject extends Entity<WorldObject> {
+  readonly production: Production;
   constructor(obj: WorldObject, name: string, production: Production) {
     super(
       obj,
@@ -176,8 +134,54 @@ class ProducingObject extends Producer<WorldObject> {
       animals.has(obj.kind)
         ? "Animal"
         : `Árvore frutífera · posição ${(obj.slot ?? 0) + 1} de 4`,
-      production,
     );
+    this.production = production;
+  }
+  phase(now: number): "ready" | "growing" {
+    return Date.parse(this.production.readyAt) <= now ? "ready" : "growing";
+  }
+  info(now: number, visiting: boolean) {
+    const p = this.production,
+      phase = this.phase(now);
+    const lines = super.info(now, visiting);
+    const ready = phase === "ready";
+    lines.push(
+      ready
+        ? phases.ready
+        : `${p.label} em produção · Colheita em ${duration(Math.ceil((Date.parse(p.readyAt) - now) / 1000))}`,
+    );
+    lines.push(
+      `${p.label} × ${p.quantity} · Ciclo de ${duration(p.cooldownSeconds)}`,
+    );
+    lines.push(`Recompensa · ${p.coins} moedas · ${p.xp} XP`);
+    if (!visiting && "birthAt" in this.value && this.value.birthAt) {
+      const days = Math.ceil((Date.parse(this.value.birthAt) - now) / 86400000);
+      const baby =
+        this.value.kind === "egua"
+          ? "Potro"
+          : this.value.kind === "porco"
+            ? "Leitão"
+            : this.value.kind === "carneiro"
+              ? "Cordeiro"
+              : this.value.kind.startsWith("galinha")
+                ? "Pintinho"
+                : "Bezerro";
+      lines.push(
+        days > 0
+          ? baby +
+              " no inventário em até " +
+              days +
+              (days === 1 ? " dia" : " dias")
+          : baby + " a caminho. Confira o inventário após a próxima ação.",
+      );
+    }
+    if (visiting)
+      lines.push(
+        `Você e o dono ganham ${p.xp} XP cada. O dono recebe os produtos e as moedas.`,
+      );
+    if (ready)
+      lines.push("Clique com o botão direito ou mantenha o toque para colher.");
+    return lines;
   }
   draw(canvas: HTMLCanvasElement, now: number) {
     renderWorldItem(canvas, this.value.kind, this.phase(now) === "ready");
@@ -193,7 +197,15 @@ function entity(value: EntityValue) {
   const name = objectNames[value.kind] ?? "Objeto";
   return value.production
     ? new ProducingObject(value, name, value.production)
-    : new Entity(value, name, isBuilding(value) ? "Construção" : "Decoração");
+    : new Entity(
+        value,
+        name,
+        animals.has(value.kind)
+          ? "Animal"
+          : isBuilding(value)
+            ? "Construção"
+            : "Decoração",
+      );
 }
 
 function removal(
@@ -225,10 +237,14 @@ function removal(
       note.textContent =
         "Depois, clique em outras construções para guardá-las também.";
     }
-    if (value.production) {
+    if (value.production || value.kind === "boi") {
       button.onclick = () => {
         note.textContent =
-          "A produção atual será perdida. Ao recolocar, começa um novo ciclo.";
+          value.kind === "boi" || value.kind === "cavalo"
+            ? "Guardar o último macho reinicia o prazo das crias."
+            : value.birthAt
+              ? "Guardar reinicia a produção e o prazo da cria."
+              : "A produção atual será perdida. Ao recolocar, começa um novo ciclo.";
         note.setAttribute("role", "alert");
         const cancel = document.createElement("button");
         cancel.type = "button";
@@ -290,6 +306,7 @@ export function inspector(
         button.textContent = label;
         button.onclick = click;
         controls.append(button);
+        return button;
       };
       if (phase === "empty") option("Escolher semente", () => seeds(value.id));
       const plow = interaction(value, undefined, "plow", visiting, now).left;
@@ -297,8 +314,17 @@ export function inspector(
         option(plow === "clear" ? "Limpar com a pá" : "Arar com a pá", () =>
           act("plow", value.id),
         );
-      else if (interaction(value, undefined, "fertilize", visiting, now).left)
-        option("Adubar · 1 saco", () => act("fertilize", value.id));
+      else if (interaction(value, undefined, "fertilize", visiting, now).left) {
+        const label = "Adubar · 1 saco";
+        const button = option("", () => act("fertilize", value.id));
+        button.classList.add("fertilize-plot");
+        button.title = label;
+        button.setAttribute("aria-label", label);
+        const icon = document.createElement("canvas");
+        icon.setAttribute("aria-hidden", "true");
+        renderWorldItem(icon, "adubo");
+        button.append(icon);
+      }
       if (controls.childElementCount) body.append(controls);
     }
     if (!visiting) removal(body, selection, remove);

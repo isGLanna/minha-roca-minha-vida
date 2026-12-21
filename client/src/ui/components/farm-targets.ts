@@ -5,14 +5,16 @@ import type {
   RenderState,
   SceneEntry,
 } from "../../engine/scene/types.ts";
+import { footprint } from "../../entities/footprint.ts";
 import type { Cell, Plot, WorldObject } from "../../entities/model.ts";
 import { objectNames } from "../../entities/model.ts";
 import {
   type Camera,
-  isTree,
   treeCellAt,
   treeSlot,
+  usesQuarter,
 } from "../../rendering/camera/world.ts";
+import { animalArt } from "../../rendering/characters/animals.ts";
 import { crops, duration, stage } from "../../systems/farming/crops.ts";
 import { producerReady } from "../../systems/interaction/interaction.ts";
 
@@ -36,9 +38,13 @@ export function plotLabel(plot: Plot, now: number) {
 
 function describeObject(object: WorldObject, now: number) {
   const label = objectNames[object.kind] ?? object.kind;
-  const name = isTree(object)
-    ? `${label} · posição ${(treeSlot(object) ?? 0) + 1} de 4`
-    : label;
+  const slot = treeSlot(object);
+  const name =
+    slot !== undefined
+      ? slot >= 4
+        ? `${label} · posição ${slot - 3} de 9${footprint(slot, object.kind).width === 4 ? " · ocupa dois espaços" : ""}`
+        : `${label} · posição ${slot + 1} de 4`
+      : label;
   return object.production && producerReady(object, now)
     ? `${name} · ${object.production.label} disponível para recolher`
     : name;
@@ -98,17 +104,44 @@ export function farmTargets(overlay: HTMLElement) {
     const wanted = new Set<string>();
     let firstPlot: HTMLButtonElement | undefined;
     for (const entry of entries) {
-      if (entries.length > 160 && !(entry.object && isTree(entry.value)))
+      if (entries.length > 160 && !(entry.object && usesQuarter(entry.value)))
         continue;
       const { value, object, x, y } = entry,
         key = `${object ? "obj" : "plot"}-${value.id}`;
-      const tree = object && isTree(value);
+      const quarter = object && usesQuarter(value);
+      const tree = quarter && object && !Object.hasOwn(animalArt, value.kind);
       const kind = object ? value.kind : undefined;
+      const area = footprint(treeSlot(value), kind);
+      const small = area.width === 2;
       const high =
         kind === "moinho" || kind === "estabulo" || kind === "celeiro";
       const path = kind === "caminho";
-      const size = tree ? 106 : object && !path ? (high ? 108 : 68) : 152,
-        h = tree ? 124 : object && !path ? (high ? 123 : 66) : 64;
+      const size = tree
+          ? 106
+          : quarter
+            ? small
+              ? 34
+              : area.width === 4
+                ? 62
+                : 48
+            : object && !path
+              ? high
+                ? 108
+                : 68
+              : 152,
+        h = tree
+          ? 124
+          : quarter
+            ? small
+              ? 34
+              : area.width === 4
+                ? 48
+                : 46
+            : object && !path
+              ? high
+                ? 123
+                : 66
+              : 64;
       const sx = camera.x + x * camera.scale,
         sy = camera.y + (y - (object && !path ? h / 2 - 5 : 0)) * camera.scale;
       if (
@@ -138,9 +171,13 @@ export function farmTargets(overlay: HTMLElement) {
       b.style.zIndex =
         !object && tool !== "walk" ? "8500" : String(Math.round(y + 5000));
       b.dataset.cell = cellKey(value);
-      if (tree) {
+      if (quarter) {
         b.dataset.slot = String(treeSlot(value));
-        b.style.clipPath = treeOutline(x, y, byObject);
+        b.style.clipPath = tree
+          ? treeOutline(x, y, byObject)
+          : small
+            ? "ellipse(42% 41%)"
+            : "ellipse(43% 42%)";
       }
       b.dataset.col = String(value.col);
       b.dataset.row = String(value.row);

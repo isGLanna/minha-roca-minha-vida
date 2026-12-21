@@ -12,7 +12,7 @@ const portrait = new URL(
   "../../../../assets/characters/grandmother.webp",
   import.meta.url,
 ).href;
-const image = `<img alt="" width="86" height="86" src="${portrait}">`;
+const image = `<img loading="lazy" alt="" width="86" height="86" src="${portrait}">`;
 const stamps = Object.values(botany);
 interface Memory extends LetterProgress {
   steps: string[];
@@ -131,9 +131,16 @@ export function grandmother(board: HTMLElement, state: GameState) {
     if (card.hidden) return;
     const step = lesson(memory.steps, state.farm.plots, now());
     const welcome = "Agora é você que vai tocar a vida na roça.";
+    const tip =
+      step === "harvest" &&
+      state.farm.plots.some(
+        (p) => p.crop === "mirtilo" && stage(p, now()) === "ready",
+      )
+        ? "Colha o mirtilo com o botão direito ou segure o toque."
+        : lessons[step];
     const hint = !state.user
       ? `${welcome} Entre pra começar.`
-      : (memory.steps.length ? "" : `${welcome} `) + lessons[step];
+      : (memory.steps.length ? "" : `${welcome} `) + tip;
     if (text.textContent !== hint) text.textContent = hint;
     card.dataset.step = step;
   };

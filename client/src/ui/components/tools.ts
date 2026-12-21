@@ -1,14 +1,12 @@
 import { requiredElement } from "@platform/components/index";
-import type { createSounds } from "../../audio/sound.ts";
 import { seasonName } from "../../engine/seasons.ts";
 import type { Farm } from "../../entities/model.ts";
 import { harvestCoins, levelOf } from "../../entities/model.ts";
 import { drawCrop } from "../../rendering/environment/crops.ts";
 import { crops, duration } from "../../systems/farming/crops.ts";
 import { actionMs } from "../../systems/interaction/interaction.ts";
-import { hudCredits } from "../hud/hud.ts";
-import { displayOffer } from "../screens/notebook.ts";
-import type { gamePanels, OpenPanel } from "./panels.ts";
+import { displayOffer } from "./offer.ts";
+import type { OpenPanel } from "./panels.ts";
 
 const phases = [
   ["seed", "Semente"],
@@ -23,9 +21,10 @@ export function openGuide(open: OpenPanel) {
     "Guia de cultivo",
     `<ol class="guide">
     <li><b>${seasonName()} na fazenda</b> · A paisagem muda no primeiro dia de cada mês, à meia-noite de Brasília. O ciclo segue verão, outono, inverno e primavera. O clima não interfere na produção.</li>
+    <li><b>Filhotes</b> · Junte vaca e boi, égua e cavalo, duas galinhas, dois porcos ou dois carneiros. Em 7 a 14 dias, confira o inventário. A cria cresce em 2 a 7 dias, mesmo guardada. Sem espaço no terreno, o adulto vai para o inventário. Filhotes não são vendidos.</li>
     <li><b>Caminhar</b> · Clique com o botão direito no destino. No toque, mantenha o dedo no destino. No teclado, use as setas ou WASD com o terreno em foco.</li>
     <li><b>Consultar</b> · Com as mãos livres, clique com o botão esquerdo ou toque em um objeto ou canteiro para ver sua ficha. Use × para guardar a ferramenta sem cancelar a fila.</li>
-    <li><b>Guardar e remover</b> · Na ficha, escolha Guardar no inventário. Use Colocar no caderno para devolver a peça ao mapa. Árvores e animais recomeçam a produção ao voltar. Para manter o ciclo, arraste a peça. Até quatro árvores cabem no mesmo quadrado. Em canteiros sem plantação, escolha Remover canteiro para recuperar o adubo aplicado.</li>
+    <li><b>Guardar e remover</b> · Na ficha, escolha Guardar no inventário. Use Colocar no caderno para devolver a peça ao mapa. Árvores e animais recomeçam a produção ao voltar. Para manter o ciclo, arraste a peça. Na loja, selecione o animal e clique nos espaços livres. Cada colocação cobra uma unidade. Cada quadrado comporta nove aves ou filhotes. Bovinos e equinos adultos ocupam dois espaços vizinhos. Porcos, carneiros e árvores usam um quarto. O prisma rosa indica que já dá para colher. Clique com o botão direito no animal. Em canteiros sem plantação, escolha Remover canteiro para recuperar o adubo aplicado.</li>
     <li><b>Mover objetos</b> · Na sua fazenda, arraste um objeto ou canteiro e solte em um espaço livre. A produção continua no novo lugar.</li>
     <li><b>Mover a câmera</b> · Arraste o chão livre ou segure o botão central do mouse e arraste. A roda ajusta o zoom e o botão do mapa enquadra o terreno inteiro.</li>
     <li><b>Expandir</b> · Passe o mouse sobre a borda inferior esquerda ou inferior direita para ver a prévia. A cada cinco níveis, você pode comprar duas fileiras desse lado. A primeira expansão custa 5 notas e cada nova expansão custa 2 notas a mais. As bordas aparecem quando você alcança o nível exigido e tem notas suficientes. No celular, toque uma vez para ver e outra para confirmar.</li>
@@ -116,66 +115,4 @@ export function chooseSeed(
     button.onclick = () => choose(id);
     list.append(button);
   }
-}
-
-export function settings(
-  board: HTMLElement,
-  scene: { focusPlayer(): void },
-  sounds: ReturnType<typeof createSounds>,
-) {
-  const key = "terreiro.fazenda.preferencias";
-  let preferences = { glow: true, hints: true };
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
-    if (saved && typeof saved === "object")
-      preferences = {
-        glow: !("glow" in saved) || saved.glow !== false,
-        hints: !("hints" in saved) || saved.hints !== false,
-      };
-  } catch {
-    /* Armazenamento indisponível. */
-  }
-  function apply() {
-    board.classList.toggle("muted-effects", !preferences.glow);
-    board.classList.toggle("hide-hints", !preferences.hints);
-  }
-  apply();
-  return (panels: ReturnType<typeof gamePanels>, onCenter: () => void) => {
-    const body = panels.open(
-      "settings",
-      "Configurações",
-      `<label class="game-pref"><input type="checkbox" id="game-glow"> Brilho dos botões</label>
-    <label class="game-pref"><input type="checkbox" id="game-hints"> Dicas das ferramentas</label>
-    <label class="game-pref"><input type="checkbox" id="game-sound"> Sons da roça</label>
-    <button type="button" class="button" id="center-view">Centrar no personagem</button><details><summary>Créditos da arte</summary>${hudCredits}
-    <small class="hud-credits">Ilustrações, personagens e sons criados para Minha Roça, Minha Vida com auxílio de IA. Efeitos gerados no navegador.</small></details>`,
-    );
-    const audio = requiredElement<HTMLInputElement>(body, "#game-sound");
-    audio.checked = sounds.enabled();
-    audio.disabled = !(
-      globalThis.AudioContext || "webkitAudioContext" in globalThis
-    );
-    audio.onchange = async () => {
-      audio.checked = sounds.toggle();
-      if (audio.checked && (await sounds.start())) sounds.play("ativar");
-    };
-    for (const name of ["glow", "hints"] as const) {
-      const option = requiredElement<HTMLInputElement>(body, `#game-${name}`);
-      option.checked = preferences[name];
-      option.onchange = () => {
-        preferences[name] = option.checked;
-        apply();
-        try {
-          localStorage.setItem(key, JSON.stringify(preferences));
-        } catch {
-          /* Mantém a preferência durante a partida. */
-        }
-      };
-    }
-    requiredElement(body, "#center-view").onclick = () => {
-      panels.close();
-      scene.focusPlayer();
-      onCenter();
-    };
-  };
 }

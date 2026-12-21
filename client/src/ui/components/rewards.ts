@@ -8,7 +8,7 @@ import {
 } from "../../entities/model.ts";
 import { shopCatalog } from "../../systems/inventory/catalog.ts";
 import { currencyIcon } from "../hud/currency.ts";
-import { drawItem } from "../screens/notebook.ts";
+import { drawItem } from "./item-art.ts";
 import "./rewards.css";
 
 // As premiações vêm do servidor. A animação não envia comandos econômicos.
