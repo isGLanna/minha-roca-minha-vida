@@ -1,8 +1,14 @@
 import { requiredElement } from "@platform/components/index";
+import { fits, slotAt } from "../entities/footprint.ts";
 import type { Avatar, Cell, Plot, WorldObject } from "../entities/model.ts";
 import { levelOf, objectNames } from "../entities/model.ts";
 import { FarmCamera } from "../rendering/camera/farm-camera.ts";
-import { initialBounds, isTree, treeSlot } from "../rendering/camera/world.ts";
+import {
+  initialBounds,
+  treeSlot,
+  usesQuarter,
+} from "../rendering/camera/world.ts";
+import { animalArt } from "../rendering/characters/animals.ts";
 import type { Gain } from "../rendering/effects/gains.ts";
 import { createRenderer } from "../rendering/scene/renderer.ts";
 import { expansionOffer } from "../systems/construction/expansion.ts";
@@ -75,6 +81,9 @@ export function createScene(
     tool: Tool = "walk";
   let now = Date.now(),
     closed = false;
+  let position: Cell = player;
+  let segmentOrigin: Cell = player;
+  let otherEnd: Cell | undefined;
   let route: Cell[] = [],
     segmentStart = 0,
     animation = 0,
@@ -83,14 +92,25 @@ export function createScene(
   let structure = "",
     renderTime = 0;
 
-  const describe = (cell: Cell) => describeCell(cell, byPlot, byObject, now);
+  const describe = (cell: Cell) => {
+    if (tool.startsWith("animal:") && cell.slot !== undefined) {
+      const free = fits(tool.split(":")[2], cell, byPlot, byObject);
+      const position = cell.slot >= 4 ? cell.slot - 3 : cell.slot + 1;
+      return `Coluna ${cell.col}, linha ${cell.row}, posição ${position} · ${free ? "Espaço livre" : "Espaço ocupado"}`;
+    }
+    return describeCell(cell, byPlot, byObject, now);
+  };
   const announce = targets.announce;
   function syncPlayer() {
-    scene.dataset.playerCol = String(player.col);
-    scene.dataset.playerRow = String(player.row);
+    position = segmentOrigin = player;
+    otherEnd = undefined;
     cameraController.follow(player);
   }
   function stopWalking() {
+    if (route.length && position !== player) {
+      segmentOrigin = position;
+      if (route[0] !== player) otherEnd = route[0];
+    }
     if (animation) cancelAnimationFrame(animation);
     animation = 0;
     route = [];
@@ -101,7 +121,15 @@ export function createScene(
       skipOrder("Destino indisponível.");
       return;
     }
-    const path = walkingPath(player, cell, bounds, blocked, byObject, approach);
+    const path = walkingPath(
+      player,
+      cell,
+      bounds,
+      blocked,
+      byObject,
+      approach,
+      position === player ? undefined : { position, otherEnd },
+    );
     if (path === null) {
       const msg = "Não há um caminho livre até esse ponto.";
       actions.onBlocked?.(msg);
@@ -128,7 +156,8 @@ export function createScene(
     announce(order ? `A caminho de ${describe(cell)}.` : "Caminhando.");
     paint(true);
   }
-  const segmentDuration = () => Math.max(1, travelTime(player, route[0]));
+  const segmentDuration = () =>
+    Math.max(1, travelTime(segmentOrigin, route[0]));
   function tick(time: number) {
     animation = 0;
     if (closed || !route.length) return;
@@ -140,13 +169,23 @@ export function createScene(
     // Processa os segmentos percorridos entre quadros, inclusive ao voltar à aba.
     while (route.length) {
       const next = route[0],
-        dx = next.col - player.col,
-        dy = next.row - player.row;
+        dx = next.col - segmentOrigin.col,
+        dy = next.row - segmentOrigin.row;
       const horizontal = Math.sign(dx - dy),
         depth = Math.sign(dx + dy);
       facing = { horizontal, depth };
       const duration = segmentDuration();
-      if (time - segmentStart < duration) break;
+      if (time - segmentStart < duration) {
+        const progress = Math.max(0, (time - segmentStart) / duration);
+        position =
+          progress === 0
+            ? segmentOrigin
+            : {
+                col: segmentOrigin.col + dx * progress,
+                row: segmentOrigin.row + dy * progress,
+              };
+        break;
+      }
       route.shift();
       player = next;
       segmentStart += duration;
@@ -177,6 +216,15 @@ export function createScene(
           `Selecione pelo menos quatro canteiros válidos. Nenhum galão foi gasto.`,
         );
       return;
+    }
+    if (tool.startsWith("animal:")) {
+      const kind = tool.split(":")[2];
+      if (cell.slot === undefined)
+        cell = { ...cell, slot: slotAt(kind, 0.5, 0.5) };
+      if (!fits(kind, cell, byPlot, byObject)) {
+        actions.onBlocked("Escolha um espaço livre para o animal.");
+        return;
+      }
     }
     const order = actionAt(cell);
     const key = cellKey(cell);
@@ -218,10 +266,9 @@ export function createScene(
   }
   function dropAvailable(source: Target, cell: Cell | null) {
     if (!cell || !inside(cell, bounds) || targetAt(cell)) return false;
-    if (source.type === "object" && isTree(source.value)) {
-      const key = tileKey(cell),
-        existing = byObject.get(key);
-      if (byPlot.has(key) || (existing && !isTree(existing))) return false;
+    if (source.type === "object" && usesQuarter(source.value)) {
+      if (!fits(source.value.kind, cell, byPlot, byObject, source.value.id))
+        return false;
     }
     return targetAt(source.value)?.value.id === source.value.id;
   }
@@ -292,8 +339,38 @@ export function createScene(
     targets,
     expansion,
   });
+  let owner: Cell | null = null;
+  let ownerFacing = { horizontal: 0, depth: 1 };
+  let ownerAnimation = 0;
+  function setOwner(target: Cell | null) {
+    cancelAnimationFrame(ownerAnimation);
+    ownerAnimation = 0;
+    const from = owner;
+    if (!target || !from || !motion || travelTime(from, target) > 750) {
+      owner = target;
+      ownerFacing = { horizontal: 0, depth: 1 };
+      paint(true);
+      return;
+    }
+    const { col, row } = from;
+    const dx = target.col - col,
+      dy = target.row - row;
+    ownerFacing = { horizontal: Math.sign(dx - dy), depth: Math.sign(dx + dy) };
+    const start = performance.now();
+    function step(time: number) {
+      const progress = Math.max(0, Math.min(1, (time - start) / 90));
+      owner = {
+        col: col + dx * progress,
+        row: row + dy * progress,
+      };
+      ownerAnimation = progress < 1 ? requestAnimationFrame(step) : 0;
+      paint(true);
+    }
+    ownerAnimation = requestAnimationFrame(step);
+  }
   function paint(force = false) {
     if (closed) return;
+    const ownerAvatar = actions.ownerAvatar();
     renderer.paint(
       {
         gesture: input.gesture,
@@ -303,7 +380,7 @@ export function createScene(
         pendingAction: queue.pendingAction,
         route,
         bounds,
-        player,
+        player: position,
         cursor,
         now,
         motion,
@@ -312,9 +389,18 @@ export function createScene(
         tool,
         structure,
         visiting: actions.visiting(),
+        position: actions.position,
+        owner:
+          owner && ownerAvatar
+            ? {
+                ...owner,
+                avatar: ownerAvatar,
+                facing: ownerFacing,
+                cycle: ownerAnimation ? performance.now() / 500 : 0,
+              }
+            : null,
         avatar,
         renderTime,
-        segmentStart,
         byObject,
         byPlot,
         playerVisible,
@@ -328,6 +414,7 @@ export function createScene(
       force,
     );
   }
+  let animalTimer = 0;
   observer.observe(scene);
   function render(
     list: readonly Plot[],
@@ -363,14 +450,21 @@ export function createScene(
     byPlot = new Map(plots.map((p) => [cellKey(p), p]));
     if (state !== structure) {
       structure = state;
+      window.clearInterval(animalTimer);
+      if (objects.some((o) => Object.hasOwn(animalArt, o.kind))) {
+        animalTimer = window.setInterval(() => {
+          if (motion && !document.hidden && !animation && scene.isConnected)
+            paint(true);
+        }, 110);
+      }
       byObject = new Map();
       for (const object of objects) {
         byObject.set(tileKey(object), object);
-        if (isTree(object)) byObject.set(cellKey(object), object);
+        if (usesQuarter(object)) byObject.set(cellKey(object), object);
       }
       blocked = new Set([
         ...byPlot.keys(),
-        ...objects.filter((o) => o.blocking && !isTree(o)).map(tileKey),
+        ...objects.filter((o) => o.blocking && !usesQuarter(o)).map(tileKey),
       ]);
       if (
         input.gesture?.source &&
@@ -427,7 +521,7 @@ export function createScene(
   }
   render.removeEntity = (...[type, value]: EntitySelection) => {
     const cell: Cell = integerCell(value);
-    if (type === "object" && isTree(value)) cell.slot = treeSlot(value);
+    if (type === "object" && usesQuarter(value)) cell.slot = treeSlot(value);
     const current = actionAt(cell);
     if (current.type !== type || targetAt(cell)?.value.id !== value.id) return;
     requestOrder(cell, current, "remove", {
@@ -452,6 +546,8 @@ export function createScene(
     input.setTool(value, seed);
     tool = value;
     cursor = integerCell(player);
+    if (tool.startsWith("animal:"))
+      cursor.slot = slotAt(tool.split(":")[2], 0.5, 0.5);
     paint(true);
   };
   render.setMotion = (value: boolean) => {
@@ -469,13 +565,16 @@ export function createScene(
       paint(true);
     }
   };
+  render.setOwner = setOwner;
   render.closeExpansion = expansion.close;
   render.showGain = (gain: Gain) => renderer.showGain(gain, motion);
   render.clearGains = renderer.clearGains;
   render.fit = () => cameraController.fit();
-  render.focusPlayer = () => cameraController.focusOn(player);
+  render.focusPlayer = () => cameraController.focusOn(position);
   render.close = () => {
     closed = true;
+    cancelAnimationFrame(ownerAnimation);
+    window.clearInterval(animalTimer);
     renderer.close();
     queue.close();
     input.releaseGesture();

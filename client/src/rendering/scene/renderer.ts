@@ -7,6 +7,7 @@ import type {
   Target,
 } from "../../engine/scene/types.ts";
 import { updateSeason, weatherLayer } from "../../engine/seasons.ts";
+import { fits, footprint } from "../../entities/footprint.ts";
 import { stage } from "../../systems/farming/crops.ts";
 import {
   drawPass,
@@ -17,7 +18,6 @@ import {
   actionMs,
   producerReady,
 } from "../../systems/interaction/interaction.ts";
-import { travelTime } from "../../systems/navigation/navigation.ts";
 import type { expansionControls } from "../../ui/components/expansion.ts";
 import type { farmTargets } from "../../ui/components/farm-targets.ts";
 import type { FarmCamera } from "../camera/farm-camera.ts";
@@ -26,8 +26,8 @@ import {
   cellPoint,
   drawObject,
   drawWorld,
-  isTree,
   project,
+  usesQuarter,
 } from "../camera/world.ts";
 import { context2D } from "../canvas.ts";
 import { drawFarmer } from "../characters/farmer.ts";
@@ -36,10 +36,18 @@ import { floatingGains } from "../effects/gains.ts";
 import { waterLayer } from "../effects/water.ts";
 import { drawQueue, workMeter } from "../effects/work.ts";
 import { paintPlot } from "../environment/plot.ts";
+import { TileCache } from "./tile-cache.ts";
 
 type Layer =
   | (SceneEntry & { player?: false })
-  | { player: true; x: number; y: number; object?: never; value?: never };
+  | {
+      player: true;
+      owner?: boolean;
+      x: number;
+      y: number;
+      object?: never;
+      value?: never;
+    };
 interface RendererOptions {
   signal: AbortSignal;
   input: ReturnType<typeof bindSceneInput>;
@@ -52,6 +60,22 @@ function sceneCanvas(scene: HTMLElement, selector: string) {
   return canvas;
 }
 
+function outline(slot?: number, kind?: string) {
+  const { width, height } = footprint(slot, kind);
+  const path = new Path2D();
+  for (const [u, v] of [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ]) {
+    const [x, y] = project((u * width) / 12, (v * height) / 12);
+    path.lineTo(x, y);
+  }
+  path.closePath();
+  return path;
+}
+
 export function createRenderer(
   scene: HTMLElement,
   overlay: HTMLElement,
@@ -60,7 +84,13 @@ export function createRenderer(
 ) {
   const canvas = sceneCanvas(scene, ".entity-canvas");
   const backdrop = sceneCanvas(scene, ".soil-canvas");
+  const tiles = new TileCache();
+  function attribute(key: string, value: string) {
+    if (scene.dataset[key] !== value) scene.dataset[key] = value;
+  }
   const ctx = context2D(canvas);
+  let routeHead: Cell | undefined;
+  let routeDots = new Path2D();
   const bg = context2D(backdrop);
   const water = waterLayer(scene, signal);
   const weather = weatherLayer(scene, signal);
@@ -70,36 +100,47 @@ export function createRenderer(
     frameKey = "",
     targetKey = "";
   function drawMoving(
-    source: Target,
-    cell: Cell | null,
+    source: Target | string,
+    cell: Cell,
     camera: Camera,
     now: number,
-    dropAvailable: RenderState["dropAvailable"],
+    valid: boolean,
   ) {
-    if (!cell) return;
-    const [x, y] = cellPoint(cell),
-      valid = dropAvailable(source, cell);
+    const kind =
+      typeof source === "string"
+        ? source
+        : source.type === "object"
+          ? source.value.kind
+          : undefined;
+    const [x, y] = cellPoint({ ...cell, kind });
     ctx.save();
     ctx.translate(x, y);
-    const quarter = source.type === "object" && isTree(source.value);
-    const tile = new Path2D(
-      quarter ? "M-38 0L0-16L38 0L0 16Z" : "M-77 0L0-32L77 0L0 32Z",
-    );
-    if (quarter) {
+    const tile = outline(cell.slot, kind);
+    if (cell.slot !== undefined) {
       ctx.lineWidth = 1.5 / camera.scale;
       ctx.strokeStyle = "#fff6ce";
-      for (let slot = 0; slot < 4; slot++) {
+      const start = cell.slot < 4 ? 0 : 4;
+      const unit = outline(start);
+      for (let slot = start; slot < (start === 0 ? 4 : 13); slot++) {
         const [qx, qy] = cellPoint({ ...cell, slot });
         ctx.save();
         ctx.translate(qx - x, qy - y);
-        ctx.stroke(tile);
+        ctx.stroke(unit);
         ctx.restore();
       }
     }
     ctx.fillStyle = valid ? "#aafa75bb" : "#ff635dcc";
     ctx.fill(tile);
     ctx.globalAlpha = valid ? 0.84 : 0.44;
-    if (source.type === "plot") paintPlot(ctx, source.value, now, false);
+    if (typeof source === "string")
+      drawObject(ctx, {
+        ...cell,
+        kind: source,
+        id: "",
+        quantity: 1,
+        blocking: false,
+      });
+    else if (source.type === "plot") paintPlot(ctx, source.value, now, false);
     else drawObject(ctx, source.value, producerReady(source.value, now));
     ctx.globalAlpha = 1;
     ctx.strokeStyle = valid ? "#e0ff8e" : "#ff302e";
@@ -135,7 +176,6 @@ export function createRenderer(
       visiting,
       avatar,
       renderTime,
-      segmentStart,
       byObject,
       byPlot,
       playerVisible,
@@ -148,29 +188,34 @@ export function createRenderer(
     } = state;
     input.updatePointer();
     const moving = gesture?.dragged && gesture.source;
-    scene.dataset.drag = moving
-      ? dropAvailable(moving, gesture.destination)
-        ? "valid"
-        : "blocked"
-      : "";
+    attribute(
+      "drag",
+      moving
+        ? dropAvailable(moving, gesture.destination)
+          ? "valid"
+          : "blocked"
+        : "",
+    );
     const offer = orders.some((o) => o.intent === "expand")
       ? null
       : availableExpansion;
     const preview = offer && expansion.active();
     const camera = cameraController.update(bounds);
-    scene.dataset.zoom = String(cameraController.zoom);
-    scene.dataset.cameraX = String(camera.x);
-    scene.dataset.cameraY = String(camera.y);
-    scene.dataset.queue = String(orders.length);
-    scene.dataset.order =
+    attribute("zoom", String(cameraController.zoom));
+    attribute("cameraX", String(camera.x));
+    attribute("cameraY", String(camera.y));
+    attribute("queue", String(orders.length));
+    attribute(
+      "order",
       workTimer && pendingAction
         ? pendingAction.intent
-        : (pendingAction?.type ?? (route.length ? "walk" : "idle"));
-    scene.dataset.cameraScale = camera.scale.toFixed(4);
-    scene.dataset.playerCol = String(player.col);
-    scene.dataset.playerRow = String(player.row);
-    scene.dataset.cursorCol = String(cursor.col);
-    scene.dataset.cursorRow = String(cursor.row);
+        : (pendingAction?.type ?? (route.length ? "walk" : "idle")),
+    );
+    attribute("cameraScale", camera.scale.toFixed(4));
+    attribute("playerCol", String(player.col));
+    attribute("playerRow", String(player.row));
+    attribute("cursorCol", String(cursor.col));
+    attribute("cursorRow", String(cursor.row));
     const climate = updateSeason(now);
     const backgroundKey = [
       climate,
@@ -226,7 +271,10 @@ export function createRenderer(
       .filter((e) => !e.object)
       .map((e) => stage(e.value, now))
       .join("/");
+    if (!visiting) state.position(playerVisible ? player : null);
+    const owner = state.owner;
     const nextFrame = [
+      JSON.stringify(owner),
       offer?.cost,
       producers,
       visiting,
@@ -240,6 +288,7 @@ export function createRenderer(
     ].join("|");
     if (!force && nextFrame === frameKey) return;
     frameKey = nextFrame;
+    tiles.begin(climate, camera.scale * dpr);
     ctx.resetTransform();
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
@@ -251,13 +300,18 @@ export function createRenderer(
       ctx.fillStyle = "#fff3b5";
       ctx.strokeStyle = "#766c3c";
       ctx.lineWidth = 1.3;
-      for (const node of route) {
-        const [x, y] = cellPoint(node);
-        ctx.beginPath();
-        ctx.ellipse(x, y, 3.2, 2, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+      // O motor consome a rota pela frente e substitui a lista ao recalcular.
+      if (routeHead !== route[0]) {
+        routeHead = route[0];
+        routeDots = new Path2D();
+        for (const node of route) {
+          const [x, y] = cellPoint(node);
+          routeDots.moveTo(x + 3.2, y);
+          routeDots.ellipse(x, y, 3.2, 2, 0, 0, Math.PI * 2);
+        }
       }
+      ctx.fill(routeDots);
+      ctx.stroke(routeDots);
       ctx.restore();
     }
     const active =
@@ -265,36 +319,40 @@ export function createRenderer(
       (tool !== "walk" || overlay.contains(document.activeElement)
         ? cellKey(cursor)
         : null);
-    if (active && !preview) {
+    const placing = tool.startsWith("animal:") ? tool.split(":")[2] : undefined;
+    if (active && !preview && !placing) {
       const [col, row, slot] = active.split(",").map(Number),
-        [x, y] = cellPoint({ col, row, slot });
+        kind = slot === undefined ? undefined : byObject.get(active)?.kind,
+        [x, y] = cellPoint({ col, row, slot, kind });
       ctx.save();
       ctx.translate(x, y);
       ctx.fillStyle = "#fff2b832";
       ctx.strokeStyle = "#efe19b";
       ctx.lineWidth = 2;
-      if (slot !== undefined) ctx.scale(0.5, 0.5);
-      const diamond = new Path2D("M-75 0L0-31L75 0L0 31Z");
+      const diamond = outline(slot, kind);
       ctx.fill(diamond);
       ctx.stroke(diamond);
       ctx.restore();
     }
-    const progress = route.length
-      ? Math.max(
-          0,
-          Math.min(
-            1,
-            (renderTime - segmentStart) /
-              Math.max(1, travelTime(player, route[0])),
-          ),
-        )
-      : 0;
-    const dest = route[0] ?? player,
-      px = player.col + (dest.col - player.col) * progress,
-      py = player.row + (dest.row - player.row) * progress;
-    const [x, y] = project(px, py);
+    const [x, y] = project(player.col, player.row);
     const layers: Layer[] = entries;
     if (playerVisible) layers.push({ player: true, x, y });
+    let ownerPoint: [number, number] | undefined;
+    if (owner) {
+      const [ox, oy] = project(owner.col, owner.row);
+      // Ao chegar, os dois podem ocupar a mesma célula.
+      const offset =
+        playerVisible && Math.abs(ox - x) < 32 && Math.abs(oy - y) < 22
+          ? 34
+          : 0;
+      ownerPoint = [ox + offset, oy];
+      layers.push({ player: true, owner: true, x: ownerPoint[0], y: oy });
+      scene.dataset.ownerCol = String(owner.col);
+      scene.dataset.ownerRow = String(owner.row);
+    } else {
+      delete scene.dataset.ownerCol;
+      delete scene.dataset.ownerRow;
+    }
     layers.sort(
       (a, b) =>
         Number(b.object === true && b.value.kind === "caminho") -
@@ -311,14 +369,18 @@ export function createRenderer(
       ctx.translate(entry.x, entry.y);
       if (
         entry.object &&
-        isTree(entry.value) &&
+        usesQuarter(entry.value) &&
+        entry.value.blocking &&
         ((selected && behindCanopy(entry, ...selected)) ||
+          (ownerPoint && behindCanopy(entry, ...ownerPoint)) ||
           (playerVisible && behindCanopy(entry, x, y)))
       )
         ctx.globalAlpha = 0.38;
       if (moving && entry.value && moving.key === cellKey(entry.value))
         ctx.globalAlpha = 0.28;
-      if (entry.player) {
+      if (entry.player && entry.owner && owner) {
+        drawFarmer(ctx, owner.avatar, owner.facing, owner.cycle);
+      } else if (entry.player) {
         const working = workTimer && motion && pendingAction;
         drawFarmer(
           ctx,
@@ -329,8 +391,21 @@ export function createRenderer(
           working ? Math.min(1, (performance.now() - workStart) / actionMs) : 0,
         );
       } else if (entry.object)
-        drawObject(ctx, entry.value, producerReady(entry.value, now));
-      else paintPlot(ctx, entry.value, now, cellKey(entry.value) === active);
+        drawObject(
+          ctx,
+          entry.value,
+          producerReady(entry.value, now),
+          motion ? performance.now() : 0,
+          tiles,
+        );
+      else
+        paintPlot(
+          ctx,
+          entry.value,
+          now,
+          cellKey(entry.value) === active,
+          tiles,
+        );
       ctx.restore();
     }
     if (isMachine(tool) && active && !preview && !gesture?.dragged) {
@@ -348,8 +423,26 @@ export function createRenderer(
       x,
       y,
     );
-    if (moving && gesture)
-      drawMoving(moving, gesture.destination, camera, now, dropAvailable);
+    if (moving && gesture?.destination)
+      drawMoving(
+        moving,
+        gesture.destination,
+        camera,
+        now,
+        dropAvailable(moving, gesture.destination),
+      );
+    else if (placing && active && !preview && !gesture?.dragged) {
+      const [col, row, slot] = active.split(",").map(Number);
+      const cell = { col, row, slot };
+      if (slot !== undefined)
+        drawMoving(
+          placing,
+          cell,
+          camera,
+          now,
+          fits(placing, cell, byPlot, byObject),
+        );
+    }
   }
 
   return {
@@ -362,6 +455,7 @@ export function createRenderer(
     },
     clearGains: gains.clear,
     close() {
+      tiles.clear();
       gains.clear();
       scene.querySelector(".work-meter")?.remove();
     },

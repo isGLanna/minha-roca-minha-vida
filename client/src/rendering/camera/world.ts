@@ -1,4 +1,5 @@
 import { season } from "../../engine/seasons.ts";
+import { footprint, slotAt } from "../../entities/footprint.ts";
 import type { Bounds, Cell, WorldObject } from "../../entities/model.ts";
 import { animalArt } from "../characters/animals.ts";
 import { buildings } from "../environment/buildings.ts";
@@ -7,6 +8,7 @@ import { decorations } from "../environment/decorations.ts";
 import { drawDetails, drawStones } from "../environment/landscape.ts";
 import { renderMachine } from "../environment/machines.ts";
 import { orchard } from "../environment/orchard.ts";
+import type { TileCache } from "../scene/tile-cache.ts";
 
 type Context = CanvasRenderingContext2D;
 type Point = readonly [number, number];
@@ -22,31 +24,33 @@ export function project(col: number, row: number): Point {
 
 type Position = Cell & { kind?: string };
 
-export function isTree(obj?: Position | { kind: string }) {
-  return !!obj?.kind && Object.hasOwn(orchard, obj.kind);
+export function usesQuarter(obj?: Position | { kind: string }) {
+  return (
+    !!obj?.kind && (Object.hasOwn(orchard, obj.kind) || animals.has(obj.kind))
+  );
 }
 
 export function treeSlot(pos: Position) {
-  return pos.kind ? (isTree(pos) ? (pos.slot ?? 0) : undefined) : pos.slot;
+  return pos.kind ? (usesQuarter(pos) ? (pos.slot ?? 0) : undefined) : pos.slot;
 }
 
-// Primeiro bit é a meia coluna, segundo bit é a meia linha.
+// A posição visual fica no centro da área ocupada, inclusive nos retângulos.
 export function cellPoint(pos: Position): Point {
   const slot = treeSlot(pos);
-  return slot === undefined
-    ? project(pos.col, pos.row)
-    : project(
-        pos.col + (slot & 1 ? 0.25 : -0.25),
-        pos.row + (slot & 2 ? 0.25 : -0.25),
-      );
+  if (slot === undefined) return project(pos.col, pos.row);
+  const { x, y, width, height } = footprint(slot, pos.kind);
+  return project(
+    pos.col + (x + width / 2 - 3) / 6,
+    pos.row + (y + height / 2 - 3) / 6,
+  );
 }
 
-export function treeCellAt(x: number, y: number) {
+export function treeCellAt(x: number, y: number, kind = "") {
   const cell = cellAt(x, y);
   const [cx, cy] = project(cell.col, cell.row);
   const u = (x - cx) / tile.x,
     v = (y - cy) / tile.y;
-  return { ...cell, slot: (u + v >= 0 ? 1 : 0) + (v - u >= 0 ? 2 : 0) };
+  return { ...cell, slot: slotAt(kind, (u + v + 1) / 2, (v - u + 1) / 2) };
 }
 
 export function cellAt(x: number, y: number) {
@@ -409,13 +413,13 @@ const animals = new Set(Object.keys(animalArt));
 const drawings: Record<string, (ctx: Context, ready: boolean) => void> = {
   ...buildings,
   ...decorations,
-  ...animalArt,
+
   ...orchard,
 };
 const sprites = new Map<string, HTMLCanvasElement>();
 // Cada estação reutiliza seus próprios desenhos durante a caminhada.
 function model(id: string, ready: boolean) {
-  if (!Object.hasOwn(drawings, id)) return;
+  if (!animals.has(id) && !Object.hasOwn(drawings, id)) return;
   const key = `${season()}/${id}${Object.hasOwn(orchard, id) && ready ? "-frutos" : ""}`;
   let canvas = sprites.get(key);
   if (!canvas) {
@@ -424,7 +428,8 @@ function model(id: string, ready: boolean) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.scale(2.56, 2.56);
-    drawings[id](ctx, ready);
+    if (animals.has(id)) animalArt[id as keyof typeof animalArt](ctx);
+    else drawings[id](ctx, ready);
     if (!Object.hasOwn(orchard, id)) drawDetails(ctx, id, animals.has(id));
     sprites.set(key, canvas);
   }
@@ -446,11 +451,21 @@ const widths: Record<string, number> = {
   goiabeira: 108,
   cajueiro: 117,
   cajazeira: 122,
-  galinha: 44,
-  porco: 60,
-  cavalo: 71,
-  vaca: 69,
-  carneiro: 56,
+  galinha: 36,
+  "galinha-branca": 36,
+  pintinho: 31,
+  porco: 56,
+  leitao: 37,
+  carneiro: 54,
+  cordeiro: 37,
+  cavalo: 76,
+  egua: 76,
+  potro: 40,
+  vaca: 73,
+  boi: 73,
+  holandesa: 73,
+  nelore: 73,
+  bezerro: 40,
   lagoa: 106,
   cerca: 90,
   feno: 66,
@@ -480,8 +495,25 @@ function paving(c: Context, seed: number) {
   });
 }
 
-function landmark(c: Context, kind: string, seed: number, ready: boolean) {
+function landmark(
+  c: Context,
+  kind: string,
+  seed: number,
+  ready: boolean,
+  time = 0,
+) {
   if (kind === "caminho") return paving(c, seed);
+  if (time && animals.has(kind)) {
+    const size = widths[kind];
+    shadow(c, size * 0.42);
+    c.save();
+    c.scale(size / 100, size / 100);
+    c.translate(-50, -89.5);
+    animalArt[kind as keyof typeof animalArt](c, time);
+    drawDetails(c, kind, true);
+    c.restore();
+    return;
+  }
   const img = model(kind, ready);
   if (!img) return;
   const width = widths[kind] ?? 98;
@@ -520,24 +552,49 @@ export function drawWorld(
   ground(c, camera, w, h, bounds);
   c.restore();
 }
-export function drawObject(c: Context, object: WorldObject, ready = false) {
+export function drawObject(
+  c: Context,
+  object: WorldObject,
+  ready = false,
+  time = 0,
+  tiles?: TileCache,
+) {
+  const hen = object.kind === "galinha" || object.kind === "galinha-branca";
+  const animal = animals.has(object.kind);
+  c.save();
   c.save();
   const scale =
-    object.kind === "caminho" ? 1 : animals.has(object.kind) ? 1.4 : 1.22;
+    object.kind === "caminho" ? 1 : animal ? (hen ? 1.05 : 0.84) : 1.22;
   c.scale(scale, scale);
-  landmark(
-    c,
-    object.kind,
-    Math.abs(Math.round((object.col + 9) * 83 + (object.row + 9) * 37)),
-    ready,
+  const seed = Math.abs(
+    Math.round((object.col + 9) * 83 + (object.row + 9) * 37),
   );
+  if (tiles && object.kind === "caminho")
+    tiles.draw(c, `path/${seed}`, (brush) => paving(brush, seed));
+  else
+    landmark(
+      c,
+      object.kind,
+      seed,
+      ready,
+      animal && time
+        ? time + object.col * 983 + object.row * 1559 + (object.slot ?? 0) * 707
+        : 0,
+    );
   if (object.quantity > 1) annotation(c, object.quantity);
-  if (ready && animals.has(object.kind)) {
+  c.restore();
+  if (ready && animal) {
     c.save();
-    c.translate(-17, -3);
-    oval(c, 0, 1, 8, 8, "#344f3d");
-    oval(c, 0, -1, 7, 7, "#fff2c7");
-    line(c, "M-3-1l2 2.2 4.4-5", "#47734b", 1.9);
+    c.translate(0, -widths[object.kind] * scale * 0.87 - 4);
+    // Prisma triangular visto de cima. A aresta mais clara fica à esquerda.
+    const prism = "M-9 -13L-4 -16H9L3 -3L-2 0Z";
+    line(c, prism, "#fff1fa", 3.5);
+    fill(c, prism, "#ff519f");
+    fill(c, "M-9 -13L-4 -16H9L4 -13Z", "#ffbee1");
+    fill(c, "M4 -13L9 -16L3 -3L-2 0Z", "#b3196b");
+    line(c, "M-8 -13H4L-2 -1", "#ff8cc7", 1);
+    line(c, "M-6 -11L-4 -7", "#ffe2f1", 1.4);
+    line(c, prism, "#7b2057", 1.2);
     c.restore();
   }
   c.restore();

@@ -1,5 +1,6 @@
 import type { Plot } from "../../entities/model.ts";
 import { stage } from "../../systems/farming/crops.ts";
+import type { TileCache } from "../scene/tile-cache.ts";
 import { drawCrop } from "./crops.ts";
 import { drawSoil } from "./soil.ts";
 
@@ -29,10 +30,17 @@ export function paintPlot(
   plot: Plot,
   now: number,
   active: boolean,
+  tiles?: TileCache,
 ) {
   c.save();
   c.scale(0.88, 0.88);
-  drawSoil(c, plot, active);
+  if (tiles)
+    tiles.draw(
+      c,
+      `soil/${plot.id}/${Number(!!plot.needsTilling) * 2 + Number(!!plot.fertilized)}/${+active}`,
+      (brush) => drawSoil(brush, plot, active),
+    );
+  else drawSoil(c, plot, active);
   c.restore();
   if (!plot.crop) return;
   const phase = stage(plot, now);

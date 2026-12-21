@@ -62,14 +62,13 @@ export class FarmCamera {
       this.#focus = [x, y];
   }
 
-  pointerCell(event: MouseEvent, overlay: HTMLElement, quarter = false) {
+  pointerCell(event: MouseEvent, overlay: HTMLElement, kind?: string) {
     const camera = this.view;
     if (!camera) return null;
     const rect = overlay.getBoundingClientRect();
-    return (quarter ? treeCellAt : cellAt)(
-      (event.clientX - rect.left - camera.x) / camera.scale,
-      (event.clientY - rect.top - camera.y) / camera.scale,
-    );
+    const x = (event.clientX - rect.left - camera.x) / camera.scale;
+    const y = (event.clientY - rect.top - camera.y) / camera.scale;
+    return kind ? treeCellAt(x, y, kind) : cellAt(x, y);
   }
 
   panTo(point: Point, bounds: Bounds) {

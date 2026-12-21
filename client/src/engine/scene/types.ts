@@ -14,6 +14,7 @@ export type Tool =
   | "walk"
   | "plow"
   | "path"
+  | `animal:${"buy" | "place"}:${string}`
   | "select"
   | "fertilize"
   | "storeBuildings"
@@ -82,6 +83,8 @@ export type PlotAction = (plot: Plot, intent: Intent, order?: Order) => Result;
 export interface SceneActions {
   canMove(): boolean;
   visiting(): boolean;
+  position(cell: Cell | null): void;
+  ownerAvatar(): Avatar | undefined;
   onBlocked(message: string): void;
   onWalk?(): void;
   onApproach?(): void;
@@ -91,7 +94,7 @@ export interface SceneActions {
   onMove(type: "object", id: string, cell: Cell): Result;
   onInspect?(...args: EntitySelection): void;
   onObject(object: WorldObject): Result;
-  onCell(cell: Cell, intent: Intent): Result;
+  onCell(cell: Cell, intent: Intent, tool: Tool): Result;
   expand(direction: ExpansionDirection, name: string): Result;
   reserveFertilizer(count: number): boolean;
   prepareSeed(orders: readonly Order[]): SeedChoice | undefined;
@@ -133,9 +136,10 @@ export interface RenderState {
   tool: Tool;
   structure: string;
   visiting: boolean;
+  owner: (Cell & { avatar: Avatar; facing: Facing; cycle: number }) | null;
+  position(cell: Cell | null): void;
   avatar: Partial<Avatar>;
   renderTime: number;
-  segmentStart: number;
   byObject: ObjectIndex;
   byPlot: PlotIndex;
   playerVisible: boolean;

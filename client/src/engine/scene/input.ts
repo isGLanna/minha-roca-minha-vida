@@ -1,3 +1,5 @@
+import { stepSlot } from "../../entities/footprint.ts";
+
 import type { Bounds, Cell } from "../../entities/model.ts";
 import type { FarmCamera } from "../../rendering/camera/farm-camera.ts";
 import type { Interaction } from "../../systems/interaction/interaction.ts";
@@ -42,7 +44,7 @@ interface InputControls {
   expansion: { close(): void };
 }
 
-import { isTree } from "../../rendering/camera/world.ts";
+import { usesQuarter } from "../../rendering/camera/world.ts";
 import { seedCursor } from "../../rendering/effects/work.ts";
 import { machineCursor } from "../../rendering/environment/machines.ts";
 import { cursorFor } from "../../rendering/environment/soil.ts";
@@ -106,6 +108,17 @@ export function bindSceneInput(
     });
   }
   function eventCell(event: MouseEvent | KeyboardEvent) {
+    if (
+      read().tool.startsWith("animal:") &&
+      event instanceof MouseEvent &&
+      (event.button === 0 || event.type === "pointermove") &&
+      (event.type !== "click" || event.detail !== 0)
+    )
+      return cameraController.pointerCell(
+        event,
+        overlay,
+        read().tool.split(":")[2],
+      );
     const btn = targetButton(event.target);
     if (btn) return buttonCell(btn);
     return event instanceof MouseEvent
@@ -154,10 +167,13 @@ export function bindSceneInput(
       event.clientY >= rect.bottom
     )
       return null;
+    const source = gesture?.source;
     return cameraController.pointerCell(
       event,
       overlay,
-      isTree(gesture?.source?.value),
+      source?.type === "object" && usesQuarter(source.value)
+        ? source.value.kind
+        : undefined,
     );
   }
   function updatePointer() {
@@ -175,7 +191,11 @@ export function bindSceneInput(
       overlay.style.cursor =
         action === "pan"
           ? "grabbing"
-          : handCursor && (isMachine(tool) || !action || action === "seed")
+          : handCursor &&
+              (tool.startsWith("animal:") ||
+                isMachine(tool) ||
+                !action ||
+                action === "seed")
             ? handCursor
             : cursorFor(action);
     }
@@ -207,6 +227,7 @@ export function bindSceneInput(
       id: event.pointerId,
       source:
         event.button === 0 &&
+        !tool.startsWith("animal:") &&
         !isMachine(tool) &&
         tool !== "storeBuildings" &&
         cell &&
@@ -245,8 +266,8 @@ export function bindSceneInput(
           });
         else
           actions.onBlocked?.(
-            isTree(source.value)
-              ? "Escolha um quarto livre do quadrado para a árvore."
+            usesQuarter(source.value)
+              ? "Escolha um espaço livre que comporte o item."
               : "Escolha um quadrado livre dentro da sua fazenda.",
           );
       }
@@ -369,13 +390,16 @@ export function bindSceneInput(
     if (direction) {
       event.preventDefault();
       const source = tool === "walk" ? (orders.at(-1)?.cell ?? player) : cursor;
-      const next = {
-        col: source.col + direction[0],
-        row: source.row + direction[1],
-      };
+      const next = tool.startsWith("animal:")
+        ? stepSlot(source, tool.split(":")[2], ...direction)
+        : {
+            col: source.col + direction[0],
+            row: source.row + direction[1],
+          };
       if (!inside(next, bounds)) return;
       if (tool === "walk") walkTo(next);
       else {
+        hover = null;
         setCursor(next);
         overlay.focus({ preventScroll: true });
         cameraController.follow(next, true);
@@ -409,12 +433,19 @@ export function bindSceneInput(
       releaseGesture();
     },
     setTool(tool: Tool, seed?: string) {
-      handCursor = isMachine(tool)
-        ? machineCursor(tool)
-        : seed
-          ? seedCursor(seed)
-          : "";
-      overlay.dataset.hand = isMachine(tool) ? tool : seed || "";
+      handCursor = tool.startsWith("animal:")
+        ? "crosshair"
+        : isMachine(tool)
+          ? machineCursor(tool)
+          : seed
+            ? seedCursor(seed)
+            : "";
+      overlay.dataset.hand = tool.startsWith("animal:")
+        ? tool.split(":")[2]
+        : isMachine(tool)
+          ? tool
+          : seed || "";
+      hover = null;
       delete overlay.dataset.cursor;
     },
   };

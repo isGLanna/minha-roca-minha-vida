@@ -27,7 +27,8 @@ export function interaction(
   }
   if (!plot) {
     if (!visiting && tool === "plow") return { cursor: "till", left: "till" };
-    if (!visiting && tool === "path") return { cursor: "move", left: "place" };
+    if (!visiting && (tool === "path" || tool.startsWith("animal:")))
+      return { cursor: "move", left: "place" };
     return { cursor: "" };
   }
   const phase = stage(plot, now);

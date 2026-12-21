@@ -1,6 +1,7 @@
 export type Wallet = "coins" | "greenCoins";
 export interface Item {
   tier?: number;
+  inventoryOnly?: boolean;
   id: string;
   name: string;
   category: string;
@@ -30,6 +31,7 @@ export interface LevelPrize {
 export interface Catalog {
   items: Item[];
   starterItems: Item[];
+  youngItems?: Item[];
   rewards: {
     level: number;
     xpRequired: number;
@@ -48,6 +50,12 @@ export interface Farm {
   version: number;
   levelPrizes: LevelPrize[];
   inventory: Record<string, number>;
+  youngAnimals?: {
+    kind: string;
+    adult: string;
+    growAt: string;
+    object?: string;
+  }[];
   products: Record<string, number>;
   bounds: { minCol: number; maxCol: number; minRow: number; maxRow: number };
   objects: {
@@ -57,6 +65,8 @@ export interface Farm {
     row: number;
     slot?: number;
     blocking: boolean;
+    birthAt?: string;
+    growAt?: string;
     production?: {
       product: string;
       label: string;
@@ -152,10 +162,20 @@ export const objectNames: Record<string, string> = {
   coqueiro: "Coqueiro",
   poco: "Poço",
   cerca: "Cerca",
-  galinha: "Galinha",
+  galinha: "Galinha Caipira",
+  "galinha-branca": "Galinha Leghorn Branca",
+  nelore: "Vaca Nelore",
+  holandesa: "Vaca Holandesa",
+  boi: "Boi Nelore",
+  egua: "Égua Mangalarga Marchador",
+  pintinho: "Pintinho",
+  potro: "Potro",
+  bezerro: "Bezerro",
+  leitao: "Leitão",
+  cordeiro: "Cordeiro",
   porco: "Porco",
-  vaca: "Vaca",
-  cavalo: "Cavalo",
+  vaca: "Vaca Girolando",
+  cavalo: "Cavalo Mangalarga Marchador",
   carneiro: "Carneiro",
   bananeira: "Bananeira",
   cerejeira: "Cerejeira",
@@ -189,7 +209,7 @@ export type MachineTool =
   | "colheitadeira-4"
   | "fertilizador-4";
 export type FarmCommand =
-  | { type: "buy"; item: string; col?: number; row?: number }
+  | { type: "buy"; item: string; slot?: number; col?: number; row?: number }
   | {
       type: "place" | "sell";
       item: string;

@@ -112,31 +112,48 @@ export function walkingPath(
   blocked: ReadonlySet<string>,
   objects: Obstacles,
   approach = false,
+  interrupted?: { position: Cell; otherEnd?: Cell },
 ): Cell[] | null {
   if (!isInside(target, bounds)) return null;
   const targetKey = keyOf(target);
   const slot = target.slot;
   const tree = approach && slot !== undefined;
-  const candidates = tree
-    ? [
-        { col: target.col, row: target.row },
-        { col: target.col + (slot & 1 ? 0.5 : -0.5), row: target.row },
-        { col: target.col, row: target.row + (slot & 2 ? 0.5 : -0.5) },
-      ]
-    : approach
-      ? adjacent(target, 1)
-      : [target];
+  const candidates =
+    tree && slot >= 4
+      ? [{ col: target.col, row: target.row }, ...adjacent(target, 0.5)]
+      : tree
+        ? [
+            { col: target.col, row: target.row },
+            { col: target.col + (slot & 1 ? 0.5 : -0.5), row: target.row },
+            { col: target.col, row: target.row + (slot & 2 ? 0.5 : -0.5) },
+          ]
+        : approach
+          ? adjacent(target, 1)
+          : [target];
   // Lotes também podem ser atendidos a partir dos corredores entre os sulcos.
   if (approach && blocked.has(targetKey) && !objects.get(targetKey)?.blocking)
     candidates.push(...adjacent(target, 0.5));
   const goals = candidates.filter((p) => walkable(p, bounds, blocked, objects));
   if (!goals.length) return null;
   const goalKeys = new Set(goals.map(keyOf));
-  const frontier = new Frontier(),
-    startKey = keyOf(start);
-  const cost = new Map([[startKey, 0]]),
-    previous = new Map<string, Cell>();
-  frontier.add({ point: start, cost: 0, priority: 0 });
+  const frontier = new Frontier();
+  const cost = new Map<string, number>();
+  const previous = new Map<string, Cell>();
+  // A posição entre dois pontos pode seguir ou voltar pelo trecho já validado.
+  // A busca continua na malha de meio passo, sem arredondar o personagem.
+  function seed(point: Cell) {
+    const distance = interrupted
+      ? Math.hypot(
+          point.col - interrupted.position.col,
+          point.row - interrupted.position.row,
+        )
+      : 0;
+    cost.set(keyOf(point), distance);
+    frontier.add({ point, cost: distance, priority: distance });
+  }
+  seed(start);
+  const other = interrupted?.otherEnd;
+  if (other && canTraverse(start, other, bounds, blocked, objects)) seed(other);
   while (frontier.entries.length) {
     const current = frontier.take(),
       a = current.point,
@@ -146,7 +163,10 @@ export function walkingPath(
       const path: Cell[] = [];
       for (let p: Cell | undefined = a; p; ) {
         const parent = previous.get(keyOf(p));
-        if (!parent) break;
+        if (!parent) {
+          if (interrupted) path.push(p);
+          break;
+        }
         path.push(p);
         p = parent;
       }

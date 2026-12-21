@@ -125,10 +125,9 @@ export function drawDetails(c: Context, id: string, animal: boolean) {
   c.lineCap = "round";
   c.lineJoin = "round";
   if (animal) {
-    foliage(c, 84, 86, 0.78);
     if (season() === "winter") {
-      // Marcas junto aos cascos e vapor da respiração.
-      snowPile(c, id === "galinha" ? 40 : 30, 89, 0.55);
+      // Vapor da respiração.
+
       for (const [x, y, r] of [
         [11, 61, 3],
         [7, 57, 3.7],

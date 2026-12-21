@@ -35,6 +35,7 @@ interface QueueControls {
 }
 
 import { cellKey } from "../../engine/scene/cells.ts";
+import { fits } from "../../entities/footprint.ts";
 import { cellPoint, project } from "../../rendering/camera/world.ts";
 import {
   isMachine,
@@ -141,6 +142,12 @@ export function createOrderQueue(
       return order.price === availableExpansion?.cost && actions.canMove();
     if (intent === "move")
       return order.source !== undefined && dropAvailable(order.source, cell);
+    if (
+      intent === "place" &&
+      order.tool.startsWith("animal:") &&
+      !fits(order.tool.split(":")[2], cell, byPlot, byObject)
+    )
+      return false;
     if (isMachine(intent))
       return (
         machineArea(intent, cell, bounds, byPlot, currentTime()).filter(
@@ -278,7 +285,7 @@ export function createOrderQueue(
       } else if (order.type === "plot") {
         const plot = byPlot.get(key);
         if (plot) success = await onPlot(plot, intent, order);
-      } else success = await actions.onCell(cell, intent);
+      } else success = await actions.onCell(cell, intent, order.tool);
     } finally {
       inFlight = false;
       // Escape pode esvaziar a fila enquanto o servidor confirma a ação.

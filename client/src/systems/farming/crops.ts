@@ -75,13 +75,25 @@ export function loadRules(
         packSize: rule.packSize ?? 1,
       };
   }
-  if (!crops.milho) throw new Error("Catálogo de sementes incompleto.");
+  if (!crops.mirtilo || !crops.milho)
+    throw new Error("Catálogo de sementes incompleto.");
 }
 export const defaultAvatar: Avatar = {
   pele: "media",
   roupa: "verde",
   chapeu: "palha",
 };
+export function harvestCountdown(milliseconds: number) {
+  const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  const parts = [];
+  if (hours) parts.push(`${hours} h`);
+  if (hours || minutes) parts.push(`${minutes} min`);
+  parts.push(`${seconds % 60} s`);
+  return parts.join(" ");
+}
+
 export function duration(seconds: number) {
   if (seconds >= 86400) {
     const days = Math.floor(seconds / 86400);
@@ -117,7 +129,7 @@ const sampleFractions: Record<number, number> = { 1: 0.75, 4: 0.4, 6: 0.04 };
 
 export function visitingFarm(): Farm {
   const sample = [
-    "milho",
+    "mirtilo",
     "milho",
     null,
     "abobora",
