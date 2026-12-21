@@ -20,7 +20,7 @@ O objetivo é fazer uma visita curta valer a pena, deixar o jogador preparar a p
 | R001 | Base | Entrar na fazenda | Ao abrir o jogo pelo portal, manter controles e mapa na mesma tela. |
 | R002 | Base | Criar conta | Aceitar uma senha de quatro dígitos incluindo zero inicial e rejeitar três. |
 | R003 | Base | Retomar a partida | Ao recarregar com sessão válida, recuperar saldo e terreno do titular. |
-| R004 | Base | Preparar a primeira safra | Começar com doze canteiros, milho e cenoura prontos e dez espaços preparados. |
+| R004 | Base | Preparar a primeira safra | Começar com doze canteiros, mirtilo e cenoura prontos e dez espaços preparados. |
 | R005 | Base | Financiar a estreia | Creditar 40 de ouro, cinco notas e um presente sorteado uma vez no cadastro. |
 | R006 | Base | Montar o avatar | Trocar pele, roupa e chapéu e recuperar escolhas após entrar de novo. |
 | R007 | Base | Andar pelo chão | Usar o botão direito em célula alcançável e percorrer dois blocos por segundo. |
@@ -80,7 +80,7 @@ O objetivo é fazer uma visita curta valer a pena, deixar o jogador preparar a p
 | R041 | Base | Separar moedas | Exibir ouro e notas verdes com símbolos e saldos independentes. |
 | R042 | Base | Explorar categorias | Filtrar sementes, árvores, animais, construções e decorações na loja. |
 | R043 | Base | Comparar safras | Mostrar XP, duração, valor da colheita, custo de compra e nível em cada cartão. A margem diária é interna. |
-| R044 | Base | Proteger a estreia | No nível 1, oferecer milho e cenoura para plantio avulso. |
+| R044 | Base | Proteger a estreia | No nível 1, oferecer mirtilo, milho e cenoura para plantio avulso. |
 | R045 | Base | Respeitar o nível | Cobrir a oferta bloqueada com máscara cinza e cadeado. Recusar a compra no servidor mesmo com saldo suficiente. |
 | R046 | Base | Decorar caminhos | Comprar pedra em Decorações, posicionar em célula livre e permitir passagem. |
 | R047 | Base | Guardar presentes | Colocar um bem recebido sem nova cobrança e sem exigir o nível de compra. |
@@ -137,7 +137,7 @@ O objetivo é fazer uma visita curta valer a pena, deixar o jogador preparar a p
 
 | ID | Escopo | Função | Como conferir |
 |---|---|---|---|
-| R081 | Evolução | Dificultar os avanços | O primeiro salto custa 75 XP, o segundo 90 e o custo posterior segue a curva abaixo. |
+| R081 | Evolução | Calibrar os avanços | O primeiro salto custa 50 XP, o segundo 60 e o custo posterior segue a curva abaixo. |
 | R082 | Evolução | Preservar veteranos | Migrar a fração de nível antigo sem conceder prêmios repetidos, respeitando o teto. |
 | R083 | Evolução | Mostrar o avanço | A barra usa a distância entre os dois marcos atuais e mostra o nível atingido. |
 | R084 | Evolução | Planejar o futuro | Exibir cartões no caderno com os 100 níveis, XP, chances e ofertas. Registrar os prêmios recebidos no histórico. |
@@ -165,15 +165,15 @@ O objetivo é fazer uma visita curta valer a pena, deixar o jogador preparar a p
 
 ## Economia e ritmo de retorno
 
-A loja oferece 26 culturas. Os primeiros cultivos são cenoura e milho, com maturação em 16 e 32 horas, respectivamente. O mirtilo leva 20 minutos. As quatro faixas cobrem de 20 minutos a sete dias. A abóbora-gigante exige quatro dias. A semente mutante é uma compra avulsa por notas. A pitaya vem em pacotes de 15. A faixa Raras reúne essas duas sementes. O preço de colheita já inclui 2% a cada dez níveis de desbloqueio. Cada linha indica o valor integral da colheita e o XP por unidade.
+A loja oferece 26 culturas. O mirtilo abre a partida e leva 20 minutos. Cenoura e milho também estão disponíveis no nível 1 e levam 16 e 32 horas. As quatro faixas cobrem de 20 minutos a sete dias. A abóbora-gigante exige quatro dias. A semente mutante é uma compra avulsa por notas. A pitaya vem em pacotes de 15. A faixa Raras reúne essas duas sementes. O preço de colheita já inclui 2% a cada dez níveis de desbloqueio. Cada linha indica o valor integral da colheita e o XP por unidade.
 
 | Cultura | Nível | Compra | Maturação | XP | Colher por (ouro) |
 |---|---:|---|---:|---:|---:|
+| Mirtilo | 1 | 2 ouro | 20 min | 4 | 7 |
 | Milho | 1 | 4 ouro | 32 h | 3 | 191 |
 | Cenoura | 1 | 2 ouro | 16 h | 2 | 98 |
 | Feijão | 2 | 8 ouro | 12 h | 5 | 36 |
-| Espinafre | 2 | 7 ouro | 8 h | 6 | 20 |
-| Mirtilo | 3 | 3 ouro | 20 min | 4 | 7 |
+| Espinafre | 3 | 7 ouro | 8 h | 6 | 24 |
 | Amendoim | 4 | 10 ouro | 20 h | 7 | 70 |
 | Arroz | 10 | 12 ouro | 40 h | 8 | 93 |
 | Morango | 8 | 15 ouro | 28 h | 9 | 176 |
@@ -212,110 +212,110 @@ A projeção diária usa a média de longo prazo por canteiro, com replantio ime
 
 **Épico** · Quatro sementes de kiwi, quatro de acerola, um cavalo ou uma cerejeira.
 
-O custo para sair do nível L é 3 × (25 + 5 × (L − 1) + ⌊(L − 1)² / 4⌋) + 4 × (A − 64) XP. A é a área de um terreno inicial de 8 × 8 com uma expansão de duas fileiras por cinco níveis, alternando os lados. O cálculo considera as expansões disponíveis, mesmo que o jogador ainda não as tenha comprado. O jogador recebe cinco notas ao começar e, a partir do nível 2, recebe o número do nível alcançado mais cinco notas. A coluna de XP abaixo é acumulada desde o cadastro. O cadastro inclui o primeiro sorteio. O hífen indica que nesse marco o prêmio é o incentivo, com as ofertas anteriores ainda disponíveis. Uma semente recebida de presente pode ser usada antes da abertura de sua venda.
+O custo para sair do nível L é 2 × (25 + 5 × (L − 1) + ⌊(L − 1)² / 4⌋) + 4 × (A − 64) XP. A é a área de um terreno inicial de 8 × 8 com uma expansão de duas fileiras por cinco níveis, alternando os lados. O cálculo considera as expansões disponíveis, mesmo que o jogador ainda não as tenha comprado. O jogador recebe cinco notas ao começar e, a partir do nível 2, recebe o número do nível alcançado mais uma nota. A coluna de XP abaixo é acumulada desde o cadastro. O cadastro inclui o primeiro sorteio. O hífen indica que nesse marco o prêmio é o incentivo, com as ofertas anteriores ainda disponíveis. Uma semente recebida de presente pode ser usada antes da abertura de sua venda.
 
 | Nível | XP total | Notas | Chances por faixa | Novas ofertas |
 |---:|---:|---:|---|---|
-| 1 | 0 | 5 | 70% / 25% / 5% | Milho, Cenoura, Galinha pintada, Cerca de lascas, Caminho de pedras, Adubo, Gasolina |
-| 2 | 75 | 7 | 69,6% / 25,1% / 5,3% | Feijão, Espinafre, Fardo de feno |
-| 3 | 165 | 8 | 69,2% / 25,2% / 5,6% | Mirtilo, Porquinho da grota, Poço de cantaria |
-| 4 | 273 | 9 | 68,8% / 25,3% / 5,9% | Amendoim |
-| 5 | 399 | 10 | 68,4% / 25,4% / 6,2% | Macieira da serra |
-| 6 | 610 | 11 | 68% / 25,5% / 6,5% | Fogueira do arraial |
-| 7 | 842 | 12 | 67,6% / 25,6% / 6,8% | Bananeira do quintal |
-| 8 | 1098 | 13 | 67,2% / 25,7% / 7,1% | Morango, Mangueira |
-| 9 | 1378 | 14 | 66,8% / 25,8% / 7,4% | Melancia, Vaca malhada do pasto, Abacaxi |
-| 10 | 1685 | 15 | 66,4% / 25,9% / 7,7% | Arroz, Maracujá |
-| 11 | 2099 | 16 | 66% / 26% / 8% | Carneiro de lã clara, Melão |
-| 12 | 2543 | 17 | 65,6% / 26,1% / 8,3% | Coqueiro, Girassol |
-| 13 | 3017 | 18 | 65,2% / 26,2% / 8,6% | Abóbora, Cerejeira do terreiro |
-| 14 | 3524 | 19 | 64,8% / 26,3% / 8,9% | Moinho da colina, Framboesa, Arador ×4 |
-| 15 | 4064 | 20 | 64,4% / 26,4% / 9,2% | Celeiro do terreiro, Tulipa |
-| 16 | 4720 | 21 | 64% / 26,5% / 9,5% | Uva |
-| 17 | 5412 | 22 | 63,6% / 26,6% / 9,8% | Amora |
-| 18 | 6143 | 23 | 63,2% / 26,7% / 10,1% | Cabana de taipa, Semente Mutante, Cajueiro |
-| 19 | 6913 | 24 | 62,8% / 26,8% / 10,4% | Fertilizador ×4 |
-| 20 | 7725 | 25 | 62,4% / 26,9% / 10,7% | Estábulo da baixada |
-| 21 | 8675 | 26 | 62% / 27% / 11% | — |
-| 22 | 9670 | 27 | 61,6% / 27,1% / 11,3% | Lagoa do brejo |
-| 23 | 10710 | 28 | 61,2% / 27,2% / 11,6% | — |
-| 24 | 11798 | 29 | 60,8% / 27,3% / 11,9% | Cajazeira, Colheitadeira ×4 |
-| 25 | 12934 | 30 | 60,4% / 27,4% / 12,2% | Cavalo castanho, Abóbora Gigante |
-| 26 | 14217 | 31 | 60% / 27,5% / 12,5% | — |
-| 27 | 15551 | 32 | 59,6% / 27,6% / 12,8% | — |
-| 28 | 16939 | 33 | 59,2% / 27,7% / 13,1% | Goiabeira, Copo de Leite |
-| 29 | 18381 | 34 | 58,8% / 27,8% / 13,4% | — |
-| 30 | 19880 | 35 | 58,4% / 27,9% / 13,7% | Oficina do remendo, Lichia, Arador ×9 |
-| 31 | 21548 | 36 | 58% / 28% / 14% | — |
-| 32 | 23276 | 37 | 57,6% / 28,1% / 14,3% | — |
-| 33 | 25064 | 38 | 57,2% / 28,2% / 14,6% | Pitaya |
-| 34 | 26915 | 39 | 56,8% / 28,3% / 14,9% | — |
-| 35 | 28829 | 40 | 56,4% / 28,4% / 15,2% | Kiwi |
-| 36 | 30921 | 41 | 56% / 28,5% / 15,5% | Fertilizador ×9 |
-| 37 | 33079 | 42 | 55,6% / 28,6% / 15,8% | — |
-| 38 | 35306 | 43 | 55,2% / 28,7% / 16,1% | — |
-| 39 | 37602 | 44 | 54,8% / 28,8% / 16,4% | — |
-| 40 | 39970 | 45 | 54,4% / 28,9% / 16,7% | Carambola |
-| 41 | 42538 | 46 | 54% / 29% / 17% | — |
-| 42 | 45181 | 47 | 53,6% / 29,1% / 17,3% | Colheitadeira ×9 |
-| 43 | 47899 | 48 | 53,2% / 29,2% / 17,6% | — |
-| 44 | 50695 | 49 | 52,8% / 29,3% / 17,9% | — |
-| 45 | 53569 | 50 | 52,4% / 29,4% / 18,2% | Acerola |
-| 46 | 56652 | 51 | 52% / 29,5% / 18,5% | — |
-| 47 | 59816 | 52 | 51,6% / 29,6% / 18,8% | — |
-| 48 | 63064 | 53 | 51,2% / 29,7% / 19,1% | — |
-| 49 | 66396 | 54 | 50,8% / 29,8% / 19,4% | — |
-| 50 | 69815 | 55 | 50,4% / 29,9% / 19,7% | — |
-| 51 | 73465 | 56 | 50% / 30% / 20% | — |
-| 52 | 77205 | 57 | 49,6% / 30,1% / 20,3% | — |
-| 53 | 81035 | 58 | 49,2% / 30,2% / 20,6% | — |
-| 54 | 84958 | 59 | 48,8% / 30,3% / 20,9% | — |
-| 55 | 88974 | 60 | 48,4% / 30,4% / 21,2% | — |
-| 56 | 93230 | 61 | 48% / 30,5% / 21,5% | — |
-| 57 | 97582 | 62 | 47,6% / 30,6% / 21,8% | — |
-| 58 | 102033 | 63 | 47,2% / 30,7% / 22,1% | — |
-| 59 | 106583 | 64 | 46,8% / 30,8% / 22,4% | — |
-| 60 | 111235 | 65 | 46,4% / 30,9% / 22,7% | — |
-| 61 | 116149 | 66 | 46% / 31% / 23% | — |
-| 62 | 121168 | 67 | 45,6% / 31,1% / 23,3% | — |
-| 63 | 126292 | 68 | 45,2% / 31,2% / 23,6% | — |
-| 64 | 131524 | 69 | 44,8% / 31,3% / 23,9% | — |
-| 65 | 136864 | 70 | 44,4% / 31,4% / 24,2% | — |
-| 66 | 142475 | 71 | 44% / 31,5% / 24,5% | — |
-| 67 | 148197 | 72 | 43,6% / 31,6% / 24,8% | — |
-| 68 | 154033 | 73 | 43,2% / 31,7% / 25,1% | — |
-| 69 | 159983 | 74 | 42,8% / 31,8% / 25,4% | — |
-| 70 | 166050 | 75 | 42,4% / 31,9% / 25,7% | — |
-| 71 | 172410 | 76 | 42% / 32% / 26% | — |
-| 72 | 178890 | 77 | 41,6% / 32,1% / 26,3% | — |
-| 73 | 185490 | 78 | 41,2% / 32,2% / 26,6% | — |
-| 74 | 192213 | 79 | 40,8% / 32,3% / 26,9% | — |
-| 75 | 199059 | 80 | 40,4% / 32,4% / 27,2% | — |
-| 76 | 206207 | 81 | 40% / 32,5% / 27,5% | — |
-| 77 | 213481 | 82 | 39,6% / 32,6% / 27,8% | — |
-| 78 | 220884 | 83 | 39,2% / 32,7% / 28,1% | — |
-| 79 | 228416 | 84 | 38,8% / 32,8% / 28,4% | — |
-| 80 | 236080 | 85 | 38,4% / 32,9% / 28,7% | — |
-| 81 | 244068 | 86 | 38% / 33% / 29% | — |
-| 82 | 252191 | 87 | 37,6% / 33,1% / 29,3% | — |
-| 83 | 260449 | 88 | 37,2% / 33,2% / 29,6% | — |
-| 84 | 268845 | 89 | 36,8% / 33,3% / 29,9% | — |
-| 85 | 277379 | 90 | 36,4% / 33,4% / 30,2% | — |
-| 86 | 286246 | 91 | 36% / 33,5% / 30,5% | — |
-| 87 | 295254 | 92 | 35,6% / 33,6% / 30,8% | — |
-| 88 | 304406 | 93 | 35,2% / 33,7% / 31,1% | — |
-| 89 | 313702 | 94 | 34,8% / 33,8% / 31,4% | — |
-| 90 | 323145 | 95 | 34,4% / 33,9% / 31,7% | — |
-| 91 | 332943 | 96 | 34% / 34% / 32% | — |
-| 92 | 342891 | 97 | 33,6% / 34,1% / 32,3% | — |
-| 93 | 352989 | 98 | 33,2% / 34,2% / 32,6% | — |
-| 94 | 363240 | 99 | 32,8% / 34,3% / 32,9% | — |
-| 95 | 373644 | 100 | 32,4% / 34,4% / 33,2% | — |
-| 96 | 384412 | 101 | 32% / 34,5% / 33,5% | — |
-| 97 | 395336 | 102 | 31,6% / 34,6% / 33,8% | — |
-| 98 | 406419 | 103 | 31,2% / 34,7% / 34,1% | — |
-| 99 | 417661 | 104 | 30,8% / 34,8% / 34,4% | — |
-| 100 | 429065 | 105 | 30,4% / 34,9% / 34,7% | — |
+| 1 | 0 | 5 | 70% / 25% / 5% | Mirtilo, Milho, Cenoura, Cerca de lascas, Caminho de pedras |
+| 2 | 50 | 3 | 69,6% / 25,1% / 5,3% | Feijão, Fardo de feno |
+| 3 | 110 | 4 | 69,2% / 25,2% / 5,6% | Espinafre, Galinha Leghorn Branca, Porquinho da grota, Poço de cantaria |
+| 4 | 182 | 5 | 68,8% / 25,3% / 5,9% | Amendoim, Adubo |
+| 5 | 266 | 6 | 68,4% / 25,4% / 6,2% | Galinha Caipira, Macieira da serra |
+| 6 | 428 | 7 | 68% / 25,5% / 6,5% | Fogueira do arraial |
+| 7 | 604 | 8 | 67,6% / 25,6% / 6,8% | Vaca Girolando, Bananeira do quintal |
+| 8 | 796 | 9 | 67,2% / 25,7% / 7,1% | Morango, Mangueira |
+| 9 | 1004 | 10 | 66,8% / 25,8% / 7,4% | Melancia, Vaca Nelore, Abacaxi |
+| 10 | 1230 | 11 | 66,4% / 25,9% / 7,7% | Arroz, Boi Nelore, Maracujá |
+| 11 | 1554 | 12 | 66% / 26% / 8% | Carneiro de lã clara, Melão |
+| 12 | 1898 | 13 | 65,6% / 26,1% / 8,3% | Vaca Holandesa, Coqueiro, Girassol |
+| 13 | 2262 | 14 | 65,2% / 26,2% / 8,6% | Abóbora, Cerejeira do terreiro |
+| 14 | 2648 | 15 | 64,8% / 26,3% / 8,9% | Moinho da colina, Gasolina, Framboesa, Arador ×4 |
+| 15 | 3056 | 16 | 64,4% / 26,4% / 9,2% | Celeiro do terreiro, Tulipa |
+| 16 | 3568 | 17 | 64% / 26,5% / 9,5% | Uva |
+| 17 | 4104 | 18 | 63,6% / 26,6% / 9,8% | Amora |
+| 18 | 4666 | 19 | 63,2% / 26,7% / 10,1% | Cabana de taipa, Semente Mutante, Cajueiro |
+| 19 | 5254 | 20 | 62,8% / 26,8% / 10,4% | Fertilizador ×4 |
+| 20 | 5870 | 21 | 62,4% / 26,9% / 10,7% | Estábulo da baixada |
+| 21 | 6610 | 22 | 62% / 27% / 11% | — |
+| 22 | 7380 | 23 | 61,6% / 27,1% / 11,3% | Lagoa do brejo |
+| 23 | 8180 | 24 | 61,2% / 27,2% / 11,6% | — |
+| 24 | 9012 | 25 | 60,8% / 27,3% / 11,9% | Cajazeira, Colheitadeira ×4 |
+| 25 | 9876 | 26 | 60,4% / 27,4% / 12,2% | Cavalo Mangalarga Marchador, Égua Mangalarga Marchador, Abóbora Gigante |
+| 26 | 10870 | 27 | 60% / 27,5% / 12,5% | — |
+| 27 | 11898 | 28 | 59,6% / 27,6% / 12,8% | — |
+| 28 | 12962 | 29 | 59,2% / 27,7% / 13,1% | Goiabeira, Copo de Leite |
+| 29 | 14062 | 30 | 58,8% / 27,8% / 13,4% | — |
+| 30 | 15200 | 31 | 58,4% / 27,9% / 13,7% | Oficina do remendo, Lichia, Arador ×9 |
+| 31 | 16488 | 32 | 58% / 28% / 14% | — |
+| 32 | 17816 | 33 | 57,6% / 28,1% / 14,3% | — |
+| 33 | 19184 | 34 | 57,2% / 28,2% / 14,6% | Pitaya |
+| 34 | 20594 | 35 | 56,8% / 28,3% / 14,9% | — |
+| 35 | 22046 | 36 | 56,4% / 28,4% / 15,2% | Kiwi |
+| 36 | 23654 | 37 | 56% / 28,5% / 15,5% | Fertilizador ×9 |
+| 37 | 25306 | 38 | 55,6% / 28,6% / 15,8% | — |
+| 38 | 27004 | 39 | 55,2% / 28,7% / 16,1% | — |
+| 39 | 28748 | 40 | 54,8% / 28,8% / 16,4% | — |
+| 40 | 30540 | 41 | 54,4% / 28,9% / 16,7% | Carambola |
+| 41 | 32508 | 42 | 54% / 29% / 17% | — |
+| 42 | 34526 | 43 | 53,6% / 29,1% / 17,3% | Colheitadeira ×9 |
+| 43 | 36594 | 44 | 53,2% / 29,2% / 17,6% | — |
+| 44 | 38714 | 45 | 52,8% / 29,3% / 17,9% | — |
+| 45 | 40886 | 46 | 52,4% / 29,4% / 18,2% | Acerola |
+| 46 | 43240 | 47 | 52% / 29,5% / 18,5% | — |
+| 47 | 45648 | 48 | 51,6% / 29,6% / 18,8% | — |
+| 48 | 48112 | 49 | 51,2% / 29,7% / 19,1% | — |
+| 49 | 50632 | 50 | 50,8% / 29,8% / 19,4% | — |
+| 50 | 53210 | 51 | 50,4% / 29,9% / 19,7% | — |
+| 51 | 55990 | 52 | 50% / 30% / 20% | — |
+| 52 | 58830 | 53 | 49,6% / 30,1% / 20,3% | — |
+| 53 | 61730 | 54 | 49,2% / 30,2% / 20,6% | — |
+| 54 | 64692 | 55 | 48,8% / 30,3% / 20,9% | — |
+| 55 | 67716 | 56 | 48,4% / 30,4% / 21,2% | — |
+| 56 | 70948 | 57 | 48% / 30,5% / 21,5% | — |
+| 57 | 74244 | 58 | 47,6% / 30,6% / 21,8% | — |
+| 58 | 77606 | 59 | 47,2% / 30,7% / 22,1% | — |
+| 59 | 81034 | 60 | 46,8% / 30,8% / 22,4% | — |
+| 60 | 84530 | 61 | 46,4% / 30,9% / 22,7% | — |
+| 61 | 88254 | 62 | 46% / 31% / 23% | — |
+| 62 | 92048 | 63 | 45,6% / 31,1% / 23,3% | — |
+| 63 | 95912 | 64 | 45,2% / 31,2% / 23,6% | — |
+| 64 | 99848 | 65 | 44,8% / 31,3% / 23,9% | — |
+| 65 | 103856 | 66 | 44,4% / 31,4% / 24,2% | — |
+| 66 | 108098 | 67 | 44% / 31,5% / 24,5% | — |
+| 67 | 112414 | 68 | 43,6% / 31,6% / 24,8% | — |
+| 68 | 116806 | 69 | 43,2% / 31,7% / 25,1% | — |
+| 69 | 121274 | 70 | 42,8% / 31,8% / 25,4% | — |
+| 70 | 125820 | 71 | 42,4% / 31,9% / 25,7% | — |
+| 71 | 130620 | 72 | 42% / 32% / 26% | — |
+| 72 | 135500 | 73 | 41,6% / 32,1% / 26,3% | — |
+| 73 | 140460 | 74 | 41,2% / 32,2% / 26,6% | — |
+| 74 | 145502 | 75 | 40,8% / 32,3% / 26,9% | — |
+| 75 | 150626 | 76 | 40,4% / 32,4% / 27,2% | — |
+| 76 | 156010 | 77 | 40% / 32,5% / 27,5% | — |
+| 77 | 161478 | 78 | 39,6% / 32,6% / 27,8% | — |
+| 78 | 167032 | 79 | 39,2% / 32,7% / 28,1% | — |
+| 79 | 172672 | 80 | 38,8% / 32,8% / 28,4% | — |
+| 80 | 178400 | 81 | 38,4% / 32,9% / 28,7% | — |
+| 81 | 184408 | 82 | 38% / 33% / 29% | — |
+| 82 | 190506 | 83 | 37,6% / 33,1% / 29,3% | — |
+| 83 | 196694 | 84 | 37,2% / 33,2% / 29,6% | — |
+| 84 | 202974 | 85 | 36,8% / 33,3% / 29,9% | — |
+| 85 | 209346 | 86 | 36,4% / 33,4% / 30,2% | — |
+| 86 | 216004 | 87 | 36% / 33,5% / 30,5% | — |
+| 87 | 222756 | 88 | 35,6% / 33,6% / 30,8% | — |
+| 88 | 229604 | 89 | 35,2% / 33,7% / 31,1% | — |
+| 89 | 236548 | 90 | 34,8% / 33,8% / 31,4% | — |
+| 90 | 243590 | 91 | 34,4% / 33,9% / 31,7% | — |
+| 91 | 250938 | 92 | 34% / 34% / 32% | — |
+| 92 | 258386 | 93 | 33,6% / 34,1% / 32,3% | — |
+| 93 | 265934 | 94 | 33,2% / 34,2% / 32,6% | — |
+| 94 | 273584 | 95 | 32,8% / 34,3% / 32,9% | — |
+| 95 | 281336 | 96 | 32,4% / 34,4% / 33,2% | — |
+| 96 | 289400 | 97 | 32% / 34,5% / 33,5% | — |
+| 97 | 297568 | 98 | 31,6% / 34,6% / 33,8% | — |
+| 98 | 305842 | 99 | 31,2% / 34,7% / 34,1% | — |
+| 99 | 314222 | 100 | 30,8% / 34,8% / 34,4% | — |
+| 100 | 322710 | 101 | 30,4% / 34,9% / 34,7% | — |
 
 ## Roteiro de aceite
 

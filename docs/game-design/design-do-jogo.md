@@ -8,7 +8,7 @@ O jogo deve servir a quem quer cuidar de um sítio entre outras atividades do di
 | --- | --- | --- |
 | Descoberta | Abrir a fazenda diretamente ou pelo catálogo | A vitrine apresenta os canteiros e a sementeira. A câmera aproxima e afasta o mundo. A pessoa pode consultar o caderno e as regras antes de entrar |
 | Entrada | Criar uma conta ou entrar com credenciais existentes | Uma conta nova ganha a fazenda inicial. Uma conta existente recupera a própria fazenda |
-| Colheita inicial | Acionar o milho ou o feijão que já amadureceu | A terra fica clara e rachada, aguardando a pá. O saldo comum, o saldo verde e os pontos de experiência aumentam após a confirmação |
+| Colheita inicial | Colher o mirtilo maduro no primeiro canteiro | A terra fica clara e rachada, aguardando a pá. A confirmação credita 7 moedas de ouro e 4 XP |
 | Preparo | Usar a pá ou o botão direito sobre a terra esgotada | O solo volta a aceitar sementes |
 | Adubação | Usar um saco de adubo do inventário antes da maturação | A terra escurece e a recompensa em moedas sobe 50% até a próxima colheita |
 | Organização | Arrastar um objeto ou canteiro para uma célula vazia | A posição é salva. O estado do solo e os prazos continuam os mesmos |
@@ -51,7 +51,7 @@ O banco guarda cultura, coordenadas, preparo do solo, adubação, plantio, matur
 
 ## Caderno de campo
 
-O caderno se abre dentro do jogo e reúne carteira, inventário, quantidade de lotes por estado e progresso. A aba Níveis lista os [100 marcos](100-requisitos.md). A dificuldade cresce e cada subida entrega um item e notas verdes. A última oferta aparece no nível 45. Com 74 XP, falta 1 para o nível 2. Com 75 XP, a barra inicia a contagem até o nível 3. O cadastro rende cinco notas e as subidas seguintes rendem cinco mais o nível alcançado. Também é possível comprar pacotes. Guardar um objeto pelo painel de informações libera seu espaço. Recolocar pelo caderno inicia um novo ciclo de produção. Arrastar preserva o ciclo. A compra de um objeto registra a quantidade em estoque. O caminho de pedras ocupa uma célula livre escolhida a cada compra. Para objetos colocados no terreno, o mundo reserva uma posição por tipo e indica a multiplicidade quando há mais de uma unidade. [Modelo da tela](../../client/src/entities/model.ts) · [Projeção e cenário](../../client/src/rendering/camera/world.ts)
+O caderno se abre dentro do jogo e reúne carteira, inventário, quantidade de lotes por estado e progresso. A aba Níveis lista os [100 marcos](100-requisitos.md). A dificuldade cresce e cada subida entrega um item e notas verdes. A última oferta aparece no nível 45. Com 49 XP, falta 1 para o nível 2. Com 50 XP, a barra inicia a contagem até o nível 3. O cadastro rende cinco notas e as subidas seguintes rendem uma nota mais o nível alcançado. Também é possível comprar pacotes. Guardar um objeto pelo painel de informações libera seu espaço. Recolocar pelo caderno inicia um novo ciclo de produção. Arrastar preserva o ciclo. A compra de um objeto registra a quantidade em estoque. O caminho de pedras ocupa uma célula livre escolhida a cada compra. Para objetos colocados no terreno, o mundo reserva uma posição por tipo e indica a multiplicidade quando há mais de uma unidade. [Modelo da tela](../../client/src/entities/model.ts) · [Projeção e cenário](../../client/src/rendering/camera/world.ts)
 
 ## Personagem e espaço
 

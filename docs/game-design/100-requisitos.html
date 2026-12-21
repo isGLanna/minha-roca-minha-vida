@@ -137,7 +137,7 @@ label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}output{color:#3557
 <tr><td>R080</td><td><span class="new">Evolução</span></td><td>Conter a operação</td><td>Na borda, considerar só alvos do próprio terreno e rejeitar centro fora dele.</td></tr></tbody></table></div>
 </article><article><h3>Progressão e prêmios</h3>
 <div class="table"><table><thead><tr><th>ID</th><th>Escopo</th><th>Função</th><th>Como conferir</th></tr></thead><tbody>
-<tr><td>R081</td><td><span class="new">Evolução</span></td><td>Dificultar os avanços</td><td>O primeiro salto custa 75 XP, o segundo 90 e o custo posterior segue a curva abaixo.</td></tr>
+<tr><td>R081</td><td><span class="new">Evolução</span></td><td>Calibrar os avanços</td><td>O primeiro salto custa 50 XP, o segundo 60 e o custo posterior segue a curva abaixo.</td></tr>
 <tr><td>R082</td><td><span class="new">Evolução</span></td><td>Preservar veteranos</td><td>Migrar a fração de nível antigo sem conceder prêmios repetidos, respeitando o teto.</td></tr>
 <tr><td>R083</td><td><span class="new">Evolução</span></td><td>Mostrar o avanço</td><td>A barra usa a distância entre os dois marcos atuais e mostra o nível atingido.</td></tr>
 <tr><td>R084</td><td><span class="new">Evolução</span></td><td>Planejar o futuro</td><td>Exibir cartões no caderno com os 100 níveis, XP, chances e ofertas. Registrar os prêmios recebidos no histórico.</td></tr>
@@ -160,12 +160,12 @@ label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}output{color:#3557
 <tr><td>R099</td><td><span class="new">Evolução</span></td><td>Proteger os comandos</td><td>Validar item, saldo, nível, estoque e limites no servidor antes de aplicar o efeito.</td></tr>
 <tr><td>R100</td><td><span class="new">Evolução</span></td><td>Isolar sessões</td><td>Rejeitar acessos sem sessão válida e pedidos de alteração de origem incompatível.</td></tr></tbody></table></div>
 </article></section><section id="economia"><h2>Economia e ritmo de retorno</h2>
-<p>A loja oferece 26 culturas. Os primeiros cultivos são cenoura e milho, com maturação em 16 e 32 horas, respectivamente. O mirtilo leva 20 minutos. As quatro faixas cobrem de 20 minutos a sete dias. A abóbora-gigante exige quatro dias. A semente mutante é uma compra avulsa por notas. A pitaya vem em pacotes de 15. A faixa Raras reúne essas duas sementes. O preço de colheita já inclui 2% a cada dez níveis de desbloqueio. Cada linha indica o valor integral da colheita e o XP por unidade.</p><div class="table"><table><thead><tr><th>Cultura</th><th>Nível</th><th>Compra</th><th>Maturação</th><th>XP</th><th>Colher por (ouro)</th></tr></thead><tbody>
+<p>A loja oferece 26 culturas. O mirtilo abre a partida e leva 20 minutos. Cenoura e milho também estão disponíveis no nível 1 e levam 16 e 32 horas. As quatro faixas cobrem de 20 minutos a sete dias. A abóbora-gigante exige quatro dias. A semente mutante é uma compra avulsa por notas. A pitaya vem em pacotes de 15. A faixa Raras reúne essas duas sementes. O preço de colheita já inclui 2% a cada dez níveis de desbloqueio. Cada linha indica o valor integral da colheita e o XP por unidade.</p><div class="table"><table><thead><tr><th>Cultura</th><th>Nível</th><th>Compra</th><th>Maturação</th><th>XP</th><th>Colher por (ouro)</th></tr></thead><tbody>
+<tr><td>Mirtilo</td><td>1</td><td>2 ouro</td><td>20 min</td><td>4</td><td>7</td></tr>
 <tr><td>Milho</td><td>1</td><td>4 ouro</td><td>32 h</td><td>3</td><td>191</td></tr>
 <tr><td>Cenoura</td><td>1</td><td>2 ouro</td><td>16 h</td><td>2</td><td>98</td></tr>
 <tr><td>Feijão</td><td>2</td><td>8 ouro</td><td>12 h</td><td>5</td><td>36</td></tr>
-<tr><td>Espinafre</td><td>2</td><td>7 ouro</td><td>8 h</td><td>6</td><td>20</td></tr>
-<tr><td>Mirtilo</td><td>3</td><td>3 ouro</td><td>20 min</td><td>4</td><td>7</td></tr>
+<tr><td>Espinafre</td><td>3</td><td>7 ouro</td><td>8 h</td><td>6</td><td>24</td></tr>
 <tr><td>Amendoim</td><td>4</td><td>10 ouro</td><td>20 h</td><td>7</td><td>70</td></tr>
 <tr><td>Arroz</td><td>10</td><td>12 ouro</td><td>40 h</td><td>8</td><td>93</td></tr>
 <tr><td>Morango</td><td>8</td><td>15 ouro</td><td>28 h</td><td>9</td><td>176</td></tr>
@@ -193,108 +193,108 @@ label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}output{color:#3557
 <p><strong>Comum</strong> · Uma semente de espinafre, amendoim, arroz ou morango.</p>
 <p><strong>Raro</strong> · Duas sementes de abacaxi, duas de framboesa, uma bananeira ou um porco.</p>
 <p><strong>Épico</strong> · Quatro sementes de kiwi, quatro de acerola, um cavalo ou uma cerejeira.</p>
-<p>O custo para sair do nível L é 3 × (25 + 5 × (L − 1) + ⌊(L − 1)² / 4⌋) + 4 × (A − 64) XP. A é a área de um terreno inicial de 8 × 8 com uma expansão de duas fileiras por cinco níveis, alternando os lados. O cálculo considera as expansões disponíveis, mesmo que o jogador ainda não as tenha comprado. O jogador recebe cinco notas ao começar e, a partir do nível 2, recebe o número do nível alcançado mais cinco notas. A coluna de XP abaixo é acumulada desde o cadastro. O cadastro inclui o primeiro sorteio. O hífen indica que nesse marco o prêmio é o incentivo, com as ofertas anteriores ainda disponíveis. Uma semente recebida de presente pode ser usada antes da abertura de sua venda.</p><div class="tools"><label>Nível <input type="number" min="1" max="100" value="12" id="level"></label><input id="slider" aria-label="Consultar nível" type="range" min="1" max="100" value="12"><button id="go">Ver na tabela</button></div><div id="focus" aria-live="polite"></div>
+<p>O custo para sair do nível L é 2 × (25 + 5 × (L − 1) + ⌊(L − 1)² / 4⌋) + 4 × (A − 64) XP. A é a área de um terreno inicial de 8 × 8 com uma expansão de duas fileiras por cinco níveis, alternando os lados. O cálculo considera as expansões disponíveis, mesmo que o jogador ainda não as tenha comprado. O jogador recebe cinco notas ao começar e, a partir do nível 2, recebe o número do nível alcançado mais uma nota. A coluna de XP abaixo é acumulada desde o cadastro. O cadastro inclui o primeiro sorteio. O hífen indica que nesse marco o prêmio é o incentivo, com as ofertas anteriores ainda disponíveis. Uma semente recebida de presente pode ser usada antes da abertura de sua venda.</p><div class="tools"><label>Nível <input type="number" min="1" max="100" value="12" id="level"></label><input id="slider" aria-label="Consultar nível" type="range" min="1" max="100" value="12"><button id="go">Ver na tabela</button></div><div id="focus" aria-live="polite"></div>
 <div class="table"><table><thead><tr><th>Nível</th><th>XP total</th><th>Notas</th><th>Chances por faixa</th><th>Novas ofertas</th></tr></thead><tbody>
-<tr><td>1</td><td>0</td><td>5</td><td>70% / 25% / 5%</td><td>Milho, Cenoura, Galinha pintada, Cerca de lascas, Caminho de pedras, Adubo, Gasolina</td></tr>
-<tr><td>2</td><td>75</td><td>7</td><td>69,6% / 25,1% / 5,3%</td><td>Feijão, Espinafre, Fardo de feno</td></tr>
-<tr><td>3</td><td>165</td><td>8</td><td>69,2% / 25,2% / 5,6%</td><td>Mirtilo, Porquinho da grota, Poço de cantaria</td></tr>
-<tr><td>4</td><td>273</td><td>9</td><td>68,8% / 25,3% / 5,9%</td><td>Amendoim</td></tr>
-<tr><td>5</td><td>399</td><td>10</td><td>68,4% / 25,4% / 6,2%</td><td>Macieira da serra</td></tr>
-<tr><td>6</td><td>610</td><td>11</td><td>68% / 25,5% / 6,5%</td><td>Fogueira do arraial</td></tr>
-<tr><td>7</td><td>842</td><td>12</td><td>67,6% / 25,6% / 6,8%</td><td>Bananeira do quintal</td></tr>
-<tr><td>8</td><td>1098</td><td>13</td><td>67,2% / 25,7% / 7,1%</td><td>Morango, Mangueira</td></tr>
-<tr><td>9</td><td>1378</td><td>14</td><td>66,8% / 25,8% / 7,4%</td><td>Melancia, Vaca malhada do pasto, Abacaxi</td></tr>
-<tr><td>10</td><td>1685</td><td>15</td><td>66,4% / 25,9% / 7,7%</td><td>Arroz, Maracujá</td></tr>
-<tr><td>11</td><td>2099</td><td>16</td><td>66% / 26% / 8%</td><td>Carneiro de lã clara, Melão</td></tr>
-<tr><td>12</td><td>2543</td><td>17</td><td>65,6% / 26,1% / 8,3%</td><td>Coqueiro, Girassol</td></tr>
-<tr><td>13</td><td>3017</td><td>18</td><td>65,2% / 26,2% / 8,6%</td><td>Abóbora, Cerejeira do terreiro</td></tr>
-<tr><td>14</td><td>3524</td><td>19</td><td>64,8% / 26,3% / 8,9%</td><td>Moinho da colina, Framboesa, Arador ×4</td></tr>
-<tr><td>15</td><td>4064</td><td>20</td><td>64,4% / 26,4% / 9,2%</td><td>Celeiro do terreiro, Tulipa</td></tr>
-<tr><td>16</td><td>4720</td><td>21</td><td>64% / 26,5% / 9,5%</td><td>Uva</td></tr>
-<tr><td>17</td><td>5412</td><td>22</td><td>63,6% / 26,6% / 9,8%</td><td>Amora</td></tr>
-<tr><td>18</td><td>6143</td><td>23</td><td>63,2% / 26,7% / 10,1%</td><td>Cabana de taipa, Semente Mutante, Cajueiro</td></tr>
-<tr><td>19</td><td>6913</td><td>24</td><td>62,8% / 26,8% / 10,4%</td><td>Fertilizador ×4</td></tr>
-<tr><td>20</td><td>7725</td><td>25</td><td>62,4% / 26,9% / 10,7%</td><td>Estábulo da baixada</td></tr>
-<tr><td>21</td><td>8675</td><td>26</td><td>62% / 27% / 11%</td><td>—</td></tr>
-<tr><td>22</td><td>9670</td><td>27</td><td>61,6% / 27,1% / 11,3%</td><td>Lagoa do brejo</td></tr>
-<tr><td>23</td><td>10710</td><td>28</td><td>61,2% / 27,2% / 11,6%</td><td>—</td></tr>
-<tr><td>24</td><td>11798</td><td>29</td><td>60,8% / 27,3% / 11,9%</td><td>Cajazeira, Colheitadeira ×4</td></tr>
-<tr><td>25</td><td>12934</td><td>30</td><td>60,4% / 27,4% / 12,2%</td><td>Cavalo castanho, Abóbora Gigante</td></tr>
-<tr><td>26</td><td>14217</td><td>31</td><td>60% / 27,5% / 12,5%</td><td>—</td></tr>
-<tr><td>27</td><td>15551</td><td>32</td><td>59,6% / 27,6% / 12,8%</td><td>—</td></tr>
-<tr><td>28</td><td>16939</td><td>33</td><td>59,2% / 27,7% / 13,1%</td><td>Goiabeira, Copo de Leite</td></tr>
-<tr><td>29</td><td>18381</td><td>34</td><td>58,8% / 27,8% / 13,4%</td><td>—</td></tr>
-<tr><td>30</td><td>19880</td><td>35</td><td>58,4% / 27,9% / 13,7%</td><td>Oficina do remendo, Lichia, Arador ×9</td></tr>
-<tr><td>31</td><td>21548</td><td>36</td><td>58% / 28% / 14%</td><td>—</td></tr>
-<tr><td>32</td><td>23276</td><td>37</td><td>57,6% / 28,1% / 14,3%</td><td>—</td></tr>
-<tr><td>33</td><td>25064</td><td>38</td><td>57,2% / 28,2% / 14,6%</td><td>Pitaya</td></tr>
-<tr><td>34</td><td>26915</td><td>39</td><td>56,8% / 28,3% / 14,9%</td><td>—</td></tr>
-<tr><td>35</td><td>28829</td><td>40</td><td>56,4% / 28,4% / 15,2%</td><td>Kiwi</td></tr>
-<tr><td>36</td><td>30921</td><td>41</td><td>56% / 28,5% / 15,5%</td><td>Fertilizador ×9</td></tr>
-<tr><td>37</td><td>33079</td><td>42</td><td>55,6% / 28,6% / 15,8%</td><td>—</td></tr>
-<tr><td>38</td><td>35306</td><td>43</td><td>55,2% / 28,7% / 16,1%</td><td>—</td></tr>
-<tr><td>39</td><td>37602</td><td>44</td><td>54,8% / 28,8% / 16,4%</td><td>—</td></tr>
-<tr><td>40</td><td>39970</td><td>45</td><td>54,4% / 28,9% / 16,7%</td><td>Carambola</td></tr>
-<tr><td>41</td><td>42538</td><td>46</td><td>54% / 29% / 17%</td><td>—</td></tr>
-<tr><td>42</td><td>45181</td><td>47</td><td>53,6% / 29,1% / 17,3%</td><td>Colheitadeira ×9</td></tr>
-<tr><td>43</td><td>47899</td><td>48</td><td>53,2% / 29,2% / 17,6%</td><td>—</td></tr>
-<tr><td>44</td><td>50695</td><td>49</td><td>52,8% / 29,3% / 17,9%</td><td>—</td></tr>
-<tr><td>45</td><td>53569</td><td>50</td><td>52,4% / 29,4% / 18,2%</td><td>Acerola</td></tr>
-<tr><td>46</td><td>56652</td><td>51</td><td>52% / 29,5% / 18,5%</td><td>—</td></tr>
-<tr><td>47</td><td>59816</td><td>52</td><td>51,6% / 29,6% / 18,8%</td><td>—</td></tr>
-<tr><td>48</td><td>63064</td><td>53</td><td>51,2% / 29,7% / 19,1%</td><td>—</td></tr>
-<tr><td>49</td><td>66396</td><td>54</td><td>50,8% / 29,8% / 19,4%</td><td>—</td></tr>
-<tr><td>50</td><td>69815</td><td>55</td><td>50,4% / 29,9% / 19,7%</td><td>—</td></tr>
-<tr><td>51</td><td>73465</td><td>56</td><td>50% / 30% / 20%</td><td>—</td></tr>
-<tr><td>52</td><td>77205</td><td>57</td><td>49,6% / 30,1% / 20,3%</td><td>—</td></tr>
-<tr><td>53</td><td>81035</td><td>58</td><td>49,2% / 30,2% / 20,6%</td><td>—</td></tr>
-<tr><td>54</td><td>84958</td><td>59</td><td>48,8% / 30,3% / 20,9%</td><td>—</td></tr>
-<tr><td>55</td><td>88974</td><td>60</td><td>48,4% / 30,4% / 21,2%</td><td>—</td></tr>
-<tr><td>56</td><td>93230</td><td>61</td><td>48% / 30,5% / 21,5%</td><td>—</td></tr>
-<tr><td>57</td><td>97582</td><td>62</td><td>47,6% / 30,6% / 21,8%</td><td>—</td></tr>
-<tr><td>58</td><td>102033</td><td>63</td><td>47,2% / 30,7% / 22,1%</td><td>—</td></tr>
-<tr><td>59</td><td>106583</td><td>64</td><td>46,8% / 30,8% / 22,4%</td><td>—</td></tr>
-<tr><td>60</td><td>111235</td><td>65</td><td>46,4% / 30,9% / 22,7%</td><td>—</td></tr>
-<tr><td>61</td><td>116149</td><td>66</td><td>46% / 31% / 23%</td><td>—</td></tr>
-<tr><td>62</td><td>121168</td><td>67</td><td>45,6% / 31,1% / 23,3%</td><td>—</td></tr>
-<tr><td>63</td><td>126292</td><td>68</td><td>45,2% / 31,2% / 23,6%</td><td>—</td></tr>
-<tr><td>64</td><td>131524</td><td>69</td><td>44,8% / 31,3% / 23,9%</td><td>—</td></tr>
-<tr><td>65</td><td>136864</td><td>70</td><td>44,4% / 31,4% / 24,2%</td><td>—</td></tr>
-<tr><td>66</td><td>142475</td><td>71</td><td>44% / 31,5% / 24,5%</td><td>—</td></tr>
-<tr><td>67</td><td>148197</td><td>72</td><td>43,6% / 31,6% / 24,8%</td><td>—</td></tr>
-<tr><td>68</td><td>154033</td><td>73</td><td>43,2% / 31,7% / 25,1%</td><td>—</td></tr>
-<tr><td>69</td><td>159983</td><td>74</td><td>42,8% / 31,8% / 25,4%</td><td>—</td></tr>
-<tr><td>70</td><td>166050</td><td>75</td><td>42,4% / 31,9% / 25,7%</td><td>—</td></tr>
-<tr><td>71</td><td>172410</td><td>76</td><td>42% / 32% / 26%</td><td>—</td></tr>
-<tr><td>72</td><td>178890</td><td>77</td><td>41,6% / 32,1% / 26,3%</td><td>—</td></tr>
-<tr><td>73</td><td>185490</td><td>78</td><td>41,2% / 32,2% / 26,6%</td><td>—</td></tr>
-<tr><td>74</td><td>192213</td><td>79</td><td>40,8% / 32,3% / 26,9%</td><td>—</td></tr>
-<tr><td>75</td><td>199059</td><td>80</td><td>40,4% / 32,4% / 27,2%</td><td>—</td></tr>
-<tr><td>76</td><td>206207</td><td>81</td><td>40% / 32,5% / 27,5%</td><td>—</td></tr>
-<tr><td>77</td><td>213481</td><td>82</td><td>39,6% / 32,6% / 27,8%</td><td>—</td></tr>
-<tr><td>78</td><td>220884</td><td>83</td><td>39,2% / 32,7% / 28,1%</td><td>—</td></tr>
-<tr><td>79</td><td>228416</td><td>84</td><td>38,8% / 32,8% / 28,4%</td><td>—</td></tr>
-<tr><td>80</td><td>236080</td><td>85</td><td>38,4% / 32,9% / 28,7%</td><td>—</td></tr>
-<tr><td>81</td><td>244068</td><td>86</td><td>38% / 33% / 29%</td><td>—</td></tr>
-<tr><td>82</td><td>252191</td><td>87</td><td>37,6% / 33,1% / 29,3%</td><td>—</td></tr>
-<tr><td>83</td><td>260449</td><td>88</td><td>37,2% / 33,2% / 29,6%</td><td>—</td></tr>
-<tr><td>84</td><td>268845</td><td>89</td><td>36,8% / 33,3% / 29,9%</td><td>—</td></tr>
-<tr><td>85</td><td>277379</td><td>90</td><td>36,4% / 33,4% / 30,2%</td><td>—</td></tr>
-<tr><td>86</td><td>286246</td><td>91</td><td>36% / 33,5% / 30,5%</td><td>—</td></tr>
-<tr><td>87</td><td>295254</td><td>92</td><td>35,6% / 33,6% / 30,8%</td><td>—</td></tr>
-<tr><td>88</td><td>304406</td><td>93</td><td>35,2% / 33,7% / 31,1%</td><td>—</td></tr>
-<tr><td>89</td><td>313702</td><td>94</td><td>34,8% / 33,8% / 31,4%</td><td>—</td></tr>
-<tr><td>90</td><td>323145</td><td>95</td><td>34,4% / 33,9% / 31,7%</td><td>—</td></tr>
-<tr><td>91</td><td>332943</td><td>96</td><td>34% / 34% / 32%</td><td>—</td></tr>
-<tr><td>92</td><td>342891</td><td>97</td><td>33,6% / 34,1% / 32,3%</td><td>—</td></tr>
-<tr><td>93</td><td>352989</td><td>98</td><td>33,2% / 34,2% / 32,6%</td><td>—</td></tr>
-<tr><td>94</td><td>363240</td><td>99</td><td>32,8% / 34,3% / 32,9%</td><td>—</td></tr>
-<tr><td>95</td><td>373644</td><td>100</td><td>32,4% / 34,4% / 33,2%</td><td>—</td></tr>
-<tr><td>96</td><td>384412</td><td>101</td><td>32% / 34,5% / 33,5%</td><td>—</td></tr>
-<tr><td>97</td><td>395336</td><td>102</td><td>31,6% / 34,6% / 33,8%</td><td>—</td></tr>
-<tr><td>98</td><td>406419</td><td>103</td><td>31,2% / 34,7% / 34,1%</td><td>—</td></tr>
-<tr><td>99</td><td>417661</td><td>104</td><td>30,8% / 34,8% / 34,4%</td><td>—</td></tr>
-<tr><td>100</td><td>429065</td><td>105</td><td>30,4% / 34,9% / 34,7%</td><td>—</td></tr></tbody></table></div>
+<tr><td>1</td><td>0</td><td>5</td><td>70% / 25% / 5%</td><td>Mirtilo, Milho, Cenoura, Cerca de lascas, Caminho de pedras</td></tr>
+<tr><td>2</td><td>50</td><td>3</td><td>69,6% / 25,1% / 5,3%</td><td>Feijão, Fardo de feno</td></tr>
+<tr><td>3</td><td>110</td><td>4</td><td>69,2% / 25,2% / 5,6%</td><td>Espinafre, Galinha Leghorn Branca, Porquinho da grota, Poço de cantaria</td></tr>
+<tr><td>4</td><td>182</td><td>5</td><td>68,8% / 25,3% / 5,9%</td><td>Amendoim, Adubo</td></tr>
+<tr><td>5</td><td>266</td><td>6</td><td>68,4% / 25,4% / 6,2%</td><td>Galinha Caipira, Macieira da serra</td></tr>
+<tr><td>6</td><td>428</td><td>7</td><td>68% / 25,5% / 6,5%</td><td>Fogueira do arraial</td></tr>
+<tr><td>7</td><td>604</td><td>8</td><td>67,6% / 25,6% / 6,8%</td><td>Vaca Girolando, Bananeira do quintal</td></tr>
+<tr><td>8</td><td>796</td><td>9</td><td>67,2% / 25,7% / 7,1%</td><td>Morango, Mangueira</td></tr>
+<tr><td>9</td><td>1004</td><td>10</td><td>66,8% / 25,8% / 7,4%</td><td>Melancia, Vaca Nelore, Abacaxi</td></tr>
+<tr><td>10</td><td>1230</td><td>11</td><td>66,4% / 25,9% / 7,7%</td><td>Arroz, Boi Nelore, Maracujá</td></tr>
+<tr><td>11</td><td>1554</td><td>12</td><td>66% / 26% / 8%</td><td>Carneiro de lã clara, Melão</td></tr>
+<tr><td>12</td><td>1898</td><td>13</td><td>65,6% / 26,1% / 8,3%</td><td>Vaca Holandesa, Coqueiro, Girassol</td></tr>
+<tr><td>13</td><td>2262</td><td>14</td><td>65,2% / 26,2% / 8,6%</td><td>Abóbora, Cerejeira do terreiro</td></tr>
+<tr><td>14</td><td>2648</td><td>15</td><td>64,8% / 26,3% / 8,9%</td><td>Moinho da colina, Gasolina, Framboesa, Arador ×4</td></tr>
+<tr><td>15</td><td>3056</td><td>16</td><td>64,4% / 26,4% / 9,2%</td><td>Celeiro do terreiro, Tulipa</td></tr>
+<tr><td>16</td><td>3568</td><td>17</td><td>64% / 26,5% / 9,5%</td><td>Uva</td></tr>
+<tr><td>17</td><td>4104</td><td>18</td><td>63,6% / 26,6% / 9,8%</td><td>Amora</td></tr>
+<tr><td>18</td><td>4666</td><td>19</td><td>63,2% / 26,7% / 10,1%</td><td>Cabana de taipa, Semente Mutante, Cajueiro</td></tr>
+<tr><td>19</td><td>5254</td><td>20</td><td>62,8% / 26,8% / 10,4%</td><td>Fertilizador ×4</td></tr>
+<tr><td>20</td><td>5870</td><td>21</td><td>62,4% / 26,9% / 10,7%</td><td>Estábulo da baixada</td></tr>
+<tr><td>21</td><td>6610</td><td>22</td><td>62% / 27% / 11%</td><td>—</td></tr>
+<tr><td>22</td><td>7380</td><td>23</td><td>61,6% / 27,1% / 11,3%</td><td>Lagoa do brejo</td></tr>
+<tr><td>23</td><td>8180</td><td>24</td><td>61,2% / 27,2% / 11,6%</td><td>—</td></tr>
+<tr><td>24</td><td>9012</td><td>25</td><td>60,8% / 27,3% / 11,9%</td><td>Cajazeira, Colheitadeira ×4</td></tr>
+<tr><td>25</td><td>9876</td><td>26</td><td>60,4% / 27,4% / 12,2%</td><td>Cavalo Mangalarga Marchador, Égua Mangalarga Marchador, Abóbora Gigante</td></tr>
+<tr><td>26</td><td>10870</td><td>27</td><td>60% / 27,5% / 12,5%</td><td>—</td></tr>
+<tr><td>27</td><td>11898</td><td>28</td><td>59,6% / 27,6% / 12,8%</td><td>—</td></tr>
+<tr><td>28</td><td>12962</td><td>29</td><td>59,2% / 27,7% / 13,1%</td><td>Goiabeira, Copo de Leite</td></tr>
+<tr><td>29</td><td>14062</td><td>30</td><td>58,8% / 27,8% / 13,4%</td><td>—</td></tr>
+<tr><td>30</td><td>15200</td><td>31</td><td>58,4% / 27,9% / 13,7%</td><td>Oficina do remendo, Lichia, Arador ×9</td></tr>
+<tr><td>31</td><td>16488</td><td>32</td><td>58% / 28% / 14%</td><td>—</td></tr>
+<tr><td>32</td><td>17816</td><td>33</td><td>57,6% / 28,1% / 14,3%</td><td>—</td></tr>
+<tr><td>33</td><td>19184</td><td>34</td><td>57,2% / 28,2% / 14,6%</td><td>Pitaya</td></tr>
+<tr><td>34</td><td>20594</td><td>35</td><td>56,8% / 28,3% / 14,9%</td><td>—</td></tr>
+<tr><td>35</td><td>22046</td><td>36</td><td>56,4% / 28,4% / 15,2%</td><td>Kiwi</td></tr>
+<tr><td>36</td><td>23654</td><td>37</td><td>56% / 28,5% / 15,5%</td><td>Fertilizador ×9</td></tr>
+<tr><td>37</td><td>25306</td><td>38</td><td>55,6% / 28,6% / 15,8%</td><td>—</td></tr>
+<tr><td>38</td><td>27004</td><td>39</td><td>55,2% / 28,7% / 16,1%</td><td>—</td></tr>
+<tr><td>39</td><td>28748</td><td>40</td><td>54,8% / 28,8% / 16,4%</td><td>—</td></tr>
+<tr><td>40</td><td>30540</td><td>41</td><td>54,4% / 28,9% / 16,7%</td><td>Carambola</td></tr>
+<tr><td>41</td><td>32508</td><td>42</td><td>54% / 29% / 17%</td><td>—</td></tr>
+<tr><td>42</td><td>34526</td><td>43</td><td>53,6% / 29,1% / 17,3%</td><td>Colheitadeira ×9</td></tr>
+<tr><td>43</td><td>36594</td><td>44</td><td>53,2% / 29,2% / 17,6%</td><td>—</td></tr>
+<tr><td>44</td><td>38714</td><td>45</td><td>52,8% / 29,3% / 17,9%</td><td>—</td></tr>
+<tr><td>45</td><td>40886</td><td>46</td><td>52,4% / 29,4% / 18,2%</td><td>Acerola</td></tr>
+<tr><td>46</td><td>43240</td><td>47</td><td>52% / 29,5% / 18,5%</td><td>—</td></tr>
+<tr><td>47</td><td>45648</td><td>48</td><td>51,6% / 29,6% / 18,8%</td><td>—</td></tr>
+<tr><td>48</td><td>48112</td><td>49</td><td>51,2% / 29,7% / 19,1%</td><td>—</td></tr>
+<tr><td>49</td><td>50632</td><td>50</td><td>50,8% / 29,8% / 19,4%</td><td>—</td></tr>
+<tr><td>50</td><td>53210</td><td>51</td><td>50,4% / 29,9% / 19,7%</td><td>—</td></tr>
+<tr><td>51</td><td>55990</td><td>52</td><td>50% / 30% / 20%</td><td>—</td></tr>
+<tr><td>52</td><td>58830</td><td>53</td><td>49,6% / 30,1% / 20,3%</td><td>—</td></tr>
+<tr><td>53</td><td>61730</td><td>54</td><td>49,2% / 30,2% / 20,6%</td><td>—</td></tr>
+<tr><td>54</td><td>64692</td><td>55</td><td>48,8% / 30,3% / 20,9%</td><td>—</td></tr>
+<tr><td>55</td><td>67716</td><td>56</td><td>48,4% / 30,4% / 21,2%</td><td>—</td></tr>
+<tr><td>56</td><td>70948</td><td>57</td><td>48% / 30,5% / 21,5%</td><td>—</td></tr>
+<tr><td>57</td><td>74244</td><td>58</td><td>47,6% / 30,6% / 21,8%</td><td>—</td></tr>
+<tr><td>58</td><td>77606</td><td>59</td><td>47,2% / 30,7% / 22,1%</td><td>—</td></tr>
+<tr><td>59</td><td>81034</td><td>60</td><td>46,8% / 30,8% / 22,4%</td><td>—</td></tr>
+<tr><td>60</td><td>84530</td><td>61</td><td>46,4% / 30,9% / 22,7%</td><td>—</td></tr>
+<tr><td>61</td><td>88254</td><td>62</td><td>46% / 31% / 23%</td><td>—</td></tr>
+<tr><td>62</td><td>92048</td><td>63</td><td>45,6% / 31,1% / 23,3%</td><td>—</td></tr>
+<tr><td>63</td><td>95912</td><td>64</td><td>45,2% / 31,2% / 23,6%</td><td>—</td></tr>
+<tr><td>64</td><td>99848</td><td>65</td><td>44,8% / 31,3% / 23,9%</td><td>—</td></tr>
+<tr><td>65</td><td>103856</td><td>66</td><td>44,4% / 31,4% / 24,2%</td><td>—</td></tr>
+<tr><td>66</td><td>108098</td><td>67</td><td>44% / 31,5% / 24,5%</td><td>—</td></tr>
+<tr><td>67</td><td>112414</td><td>68</td><td>43,6% / 31,6% / 24,8%</td><td>—</td></tr>
+<tr><td>68</td><td>116806</td><td>69</td><td>43,2% / 31,7% / 25,1%</td><td>—</td></tr>
+<tr><td>69</td><td>121274</td><td>70</td><td>42,8% / 31,8% / 25,4%</td><td>—</td></tr>
+<tr><td>70</td><td>125820</td><td>71</td><td>42,4% / 31,9% / 25,7%</td><td>—</td></tr>
+<tr><td>71</td><td>130620</td><td>72</td><td>42% / 32% / 26%</td><td>—</td></tr>
+<tr><td>72</td><td>135500</td><td>73</td><td>41,6% / 32,1% / 26,3%</td><td>—</td></tr>
+<tr><td>73</td><td>140460</td><td>74</td><td>41,2% / 32,2% / 26,6%</td><td>—</td></tr>
+<tr><td>74</td><td>145502</td><td>75</td><td>40,8% / 32,3% / 26,9%</td><td>—</td></tr>
+<tr><td>75</td><td>150626</td><td>76</td><td>40,4% / 32,4% / 27,2%</td><td>—</td></tr>
+<tr><td>76</td><td>156010</td><td>77</td><td>40% / 32,5% / 27,5%</td><td>—</td></tr>
+<tr><td>77</td><td>161478</td><td>78</td><td>39,6% / 32,6% / 27,8%</td><td>—</td></tr>
+<tr><td>78</td><td>167032</td><td>79</td><td>39,2% / 32,7% / 28,1%</td><td>—</td></tr>
+<tr><td>79</td><td>172672</td><td>80</td><td>38,8% / 32,8% / 28,4%</td><td>—</td></tr>
+<tr><td>80</td><td>178400</td><td>81</td><td>38,4% / 32,9% / 28,7%</td><td>—</td></tr>
+<tr><td>81</td><td>184408</td><td>82</td><td>38% / 33% / 29%</td><td>—</td></tr>
+<tr><td>82</td><td>190506</td><td>83</td><td>37,6% / 33,1% / 29,3%</td><td>—</td></tr>
+<tr><td>83</td><td>196694</td><td>84</td><td>37,2% / 33,2% / 29,6%</td><td>—</td></tr>
+<tr><td>84</td><td>202974</td><td>85</td><td>36,8% / 33,3% / 29,9%</td><td>—</td></tr>
+<tr><td>85</td><td>209346</td><td>86</td><td>36,4% / 33,4% / 30,2%</td><td>—</td></tr>
+<tr><td>86</td><td>216004</td><td>87</td><td>36% / 33,5% / 30,5%</td><td>—</td></tr>
+<tr><td>87</td><td>222756</td><td>88</td><td>35,6% / 33,6% / 30,8%</td><td>—</td></tr>
+<tr><td>88</td><td>229604</td><td>89</td><td>35,2% / 33,7% / 31,1%</td><td>—</td></tr>
+<tr><td>89</td><td>236548</td><td>90</td><td>34,8% / 33,8% / 31,4%</td><td>—</td></tr>
+<tr><td>90</td><td>243590</td><td>91</td><td>34,4% / 33,9% / 31,7%</td><td>—</td></tr>
+<tr><td>91</td><td>250938</td><td>92</td><td>34% / 34% / 32%</td><td>—</td></tr>
+<tr><td>92</td><td>258386</td><td>93</td><td>33,6% / 34,1% / 32,3%</td><td>—</td></tr>
+<tr><td>93</td><td>265934</td><td>94</td><td>33,2% / 34,2% / 32,6%</td><td>—</td></tr>
+<tr><td>94</td><td>273584</td><td>95</td><td>32,8% / 34,3% / 32,9%</td><td>—</td></tr>
+<tr><td>95</td><td>281336</td><td>96</td><td>32,4% / 34,4% / 33,2%</td><td>—</td></tr>
+<tr><td>96</td><td>289400</td><td>97</td><td>32% / 34,5% / 33,5%</td><td>—</td></tr>
+<tr><td>97</td><td>297568</td><td>98</td><td>31,6% / 34,6% / 33,8%</td><td>—</td></tr>
+<tr><td>98</td><td>305842</td><td>99</td><td>31,2% / 34,7% / 34,1%</td><td>—</td></tr>
+<tr><td>99</td><td>314222</td><td>100</td><td>30,8% / 34,8% / 34,4%</td><td>—</td></tr>
+<tr><td>100</td><td>322710</td><td>101</td><td>30,4% / 34,9% / 34,7%</td><td>—</td></tr></tbody></table></div>
 </section><section id="aceite"><h2>Roteiro de aceite</h2>
 <p>1. <strong>Estreia e retomada</strong> — registrar uma conta, colher, plantar três vezes e recarregar. Comparar saldos, fila e temporizadores com R001–R040.</p>
 <p>2. <strong>Economia</strong> — simular as 26 culturas no mesmo relógio com e sem adubo. Testar saldo exato e insuficiente, compra repetida com o mesmo recibo e consumo da última semente em duas abas. Conferir R041–R070.</p>
