@@ -33,7 +33,9 @@ async function generate(page: import("@farm-playwright").Page) {
   );
   const { icons, cuts, svg, sounds, portrait } = await page.evaluate(
     async ({ atlas, stock, png, rate, portraitSource }) => {
-      const { drawItem } = await import("/farm-source/ui/screens/notebook.ts");
+      const { drawItem } = await import(
+        "/farm-source/ui/components/item-art.ts"
+      );
       const { renderWorldItem } = await import(
         "/farm-source/rendering/camera/world.ts"
       );

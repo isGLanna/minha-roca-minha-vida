@@ -2,6 +2,8 @@
 
 [Galeria interativa](galeria.html) · [Pacote de arte e áudio](oficina.zip) · [Mapa da prancha](catalogo.json) · [História e tutorial](vo-zefa.md) · [Comparativo com a MiniFazenda](../development/referencia-mini-fazenda/comparativo-visual.md)
 
+[Ver as 15 ilustrações de animais](animais.png). A revisão de dezembro de 2026 usa desenhos vetoriais originais em Canvas e conserva a versão anterior no histórico do projeto.
+
 ![Prancha de produtos, animais, construções e ferramentas](catalogo.png)
 
 ## Identidade e escala
@@ -19,11 +21,11 @@ A loja é uma banca de madeira com papel de embrulho. No campo, o telhado de bar
 
 ## O que o ZIP contém
 
-Somam-se **239 arquivos**. São exportações de uso, incluindo variações de cor, fases compartilhadas, modelos novos e desenhos que o projeto já possuía. A quantidade de arquivos não corresponde à quantidade de desenhos inéditos.
+Somam-se **260 arquivos**. São exportações de uso, incluindo variações de cor, fases compartilhadas, modelos novos e desenhos que o projeto já possuía. A quantidade de arquivos não corresponde à quantidade de desenhos inéditos.
 
 | Pasta | Quantidade | Conteúdo |
 | --- | ---: | --- |
-| [loja](oficina/loja) | 48 | Um PNG por item da loja, inclusive caminho e máquinas |
+| [loja](oficina/loja) | 69 | 63 ofertas atuais, cinco filhotes exclusivos do inventário e a ilustração anterior da goiaba |
 | [plantas](oficina/plantas) | 125 | 25 culturas × 5 fases. Brotos e plantas secas podem ser idênticos entre espécies |
 | [campo](oficina/campo) | 13 | Seis pares de estados do pomar e o curral. Algumas frutíferas também aparecem na loja |
 | [retratos](oficina/retratos) | 27 | Variações do personagem preexistente em três tons de pele, roupas e acessórios |
@@ -32,7 +34,7 @@ Somam-se **239 arquivos**. São exportações de uso, incluindo variações de c
 | [sons](oficina/sons) | 10 | WAV mono PCM de 16 bits a 44,1 kHz. Ativar, abrir, andar, arar, plantar, adubar, colher, comprar, pronto e nível |
 | [vo-zefa.webp](oficina/vo-zefa.webp) | 1 | Retrato transparente que o jogo carrega |
 
-Os 220 PNGs têm 144 × 144 px. Os desenhos do pacote podem ser reutilizados sem o servidor. A [prancha de loja](catalogo.png) separada é uma malha 8 × 6 com as mesmas 48 ofertas. O arquivo [JSON](catalogo.json) usa coordenadas em pixels a partir do canto superior esquerdo.
+Os 241 PNGs têm 144 × 144 px. Os desenhos do pacote podem ser reutilizados sem o servidor. A [prancha de loja](catalogo.png) separada é uma malha 8 × 8 com as mesmas 63 ofertas. O arquivo [JSON](catalogo.json) usa coordenadas em pixels a partir do canto superior esquerdo.
 
 A captura do usuário e seus [49 recortes](../development/referencia-mini-fazenda/materiais/recortes) ficam apenas no acervo de comparação. As bases coloridas dos botões do jogo são do pacote CC0 de Kenney. Os créditos históricos continuam em [procedência](procedencia.md) e [HUD](hud/README.md).
 
@@ -44,7 +46,7 @@ Nove agentes de três modelos trabalharam em lotes separados. A integração cen
 | --- | --- | --- |
 | Horta | GPT-6.3 Astra | [10 produtos](../../client/src/rendering/environment/vegetables.ts) |
 | Frutas | GPT-6.3 Astra | [15 produtos](../../client/src/rendering/environment/fruitPlants.ts) |
-| Bichos | GPT-6.2 Astra | [5 animais](../../client/src/rendering/characters/animals.ts) |
+| Bichos | GPT-6.2 Astra | [15 animais](../../client/src/rendering/characters/animals.ts) |
 | Edifícios | GPT-6.2 Astra | [6 construções](../../client/src/rendering/environment/buildings.ts) |
 | Pomar | GPT-6.2 Sol | [6 árvores, com e sem frutos](../../client/src/rendering/environment/orchard.ts) |
 | Adornos | GPT-6.3 Astra | [7 desenhos de cenário e insumos](../../client/src/rendering/environment/decorations.ts) |
