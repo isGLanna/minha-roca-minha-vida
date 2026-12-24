@@ -748,7 +748,8 @@ body:has(.game-board.hide-hints [data-tooltip]:is(:hover, :focus)) .tooltip {
   width: 32px;
   height: 32px;
   margin: 5px 7px -37px 0;
-  padding: 6px;
+  padding: 0 0 3px;
+  font: 900 24px / 1 var(--hud-font);
   border: 2px solid #714a2f;
   border-radius: 50%;
   background: #ffdf8b;
@@ -756,6 +757,11 @@ body:has(.game-board.hide-hints [data-tooltip]:is(:hover, :focus)) .tooltip {
   box-shadow:
     inset 0 2px #fff2b9,
     0 2px #493f283f;
+}
+.game-panel .dialog-close::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
 }
 .game-panel :where(.panel-body) h3 {
   color: #584228;
@@ -1709,26 +1715,8 @@ body:has(.game-board.hide-hints [data-tooltip]:is(:hover, :focus)) .tooltip {
     max-height: max(115px, calc(100cqh - var(--preview-height) - 146px));
   }
 }
-.game-panel .guide {
-  padding-left: 24px;
-}
-.game-panel .guide li {
-  margin-bottom: 0.6em;
-}
-.game-panel .guide li::marker {
-  color: #8a522e;
-  font-weight: 900;
-}
 .game-panel :is(th, td) {
   border-color: #dbbe8b;
-}
-.crop-yields :is(th, td) {
-  font-size: 0.78rem;
-  padding: 5px 2px;
-}
-.crop-yields :is(th, td):nth-child(4) {
-  color: #35632c;
-  font-weight: 800;
 }
 .game-panel .game-pref:has(input[type="range"]) {
   display: flex;
@@ -1766,37 +1754,6 @@ body:has(.game-board.hide-hints [data-tooltip]:is(:hover, :focus)) .tooltip {
   color: #455d3d;
   text-decoration: underline;
 }
-.game-panel .crop-stages {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 3px;
-  padding: 0;
-  list-style: none;
-}
-.game-panel .crop-stages li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 0;
-  text-align: center;
-  border: 1px solid #b49b59;
-  border-radius: 9px;
-  padding: 3px 2px 5px;
-  color: #355132;
-  background: #e1e9b0;
-  font-size: clamp(0.59rem, 0.87vw, 0.76rem);
-  line-height: 1.15;
-  font-weight: 700;
-}
-.game-panel .crop-stages li:last-child {
-  color: #6b493e;
-  background: #ead5b8;
-}
-.game-panel .crop-stages canvas {
-  width: 100%;
-  height: auto;
-  max-width: 64px;
-}
 .game-panel details {
   margin-top: 12px;
   padding: 8px;
@@ -1806,6 +1763,30 @@ body:has(.game-board.hide-hints [data-tooltip]:is(:hover, :focus)) .tooltip {
   color: #61462d;
   font-weight: 750;
   cursor: pointer;
+}
+.shelter-residents {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  max-height: min(32dvh, 240px);
+  overflow-y: auto;
+}
+.shelter-residents .resident-row {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 2px;
+  border-bottom: 1px solid #bc9c64;
+  font-size: 0.86rem;
+}
+.shelter-residents .resident-status {
+  display: block;
+  color: #3f5a24;
+}
+.shelter-residents .resident-image {
+  width: 40px;
+  height: 40px;
 }
 .entity-info {
   display: grid;

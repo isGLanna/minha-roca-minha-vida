@@ -58,6 +58,17 @@ test("tábua de amigos mantém uma única fileira com acesso ao último avatar",
         path: `${process.env.ROCA_TABUA}/amigos-${width}.png`,
         animations: "disabled",
       });
+    const search = page.locator(".friend-search");
+    await search.fill("olivia");
+    await expect(page.locator(".friend-card:visible")).toHaveCount(2);
+    await page.locator(".friend-lists").press("End");
+    await expect(page.locator(".friend-card:focus-within")).toContainText(
+      "Olívia Silva",
+    );
+    await page.keyboard.press("ArrowLeft");
+    await expect(cards.first().locator("button").first()).toBeFocused();
+    await search.clear();
+    await expect(page.locator(".friend-card:visible")).toHaveCount(16);
     await cards.last().scrollIntoViewIfNeeded();
     await expect(cards.last()).toBeInViewport({ ratio: 0.85 });
     await page.keyboard.press("Escape");

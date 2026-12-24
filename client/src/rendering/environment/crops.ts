@@ -273,7 +273,58 @@ function dragonFruit(ctx: CanvasRenderingContext2D) {
   }
 }
 
+function saladCrop(ctx: CanvasRenderingContext2D, kind: string) {
+  const lettuce = kind === "alface";
+  const beet = kind === "beterraba";
+  const leaf =
+    "M0 0Q-21-12-15-26Q-22-40-10-40Q-1-55 10-40Q22-40 15-25Q21-10 0 0Z";
+  for (let i = 0; i < (lettuce ? 13 : 5); i++) {
+    ctx.save();
+    ctx.translate(50, lettuce ? 53 : 50);
+    ctx.rotate(lettuce ? i * 2.4 : (i - 2) * 0.51);
+    const size = lettuce ? 1 - i * 0.053 : 0.84;
+    ctx.scale(size, size);
+    shape(
+      ctx,
+      leaf,
+      lettuce
+        ? i < 6
+          ? "#6fad32"
+          : i < 10
+            ? "#a9d943"
+            : "#def579"
+        : "#64a840",
+    );
+    line(ctx, leaf, "#315c2b", 2.4);
+    line(
+      ctx,
+      "M0 0V-35M0-15L-10-25M0-22L9-31",
+      beet ? "#a53762" : "#d6ee89",
+      2.5,
+    );
+    ctx.restore();
+  }
+  if (lettuce) return;
+  const bulb =
+    "M50 47C24 40 18 68 37 79Q49 84 45 94Q49 94 55 83C84 75 79 41 50 47Z";
+  shape(ctx, bulb, beet ? "#942354" : "#fff2dc");
+  shape(
+    ctx,
+    "M27 62C29 41 46 46 50 47C66 42 75 55 73 66Q51 76 27 62Z",
+    beet ? "#bd3366" : "#ed3d50",
+  );
+  line(ctx, bulb, "#682639", 2.5);
+  line(ctx, "M34 61Q37 52 45 53", "#ffc1be", 4);
+}
+
+const salad: Record<string, Painter> = {
+  alface: (ctx) => saladCrop(ctx, "alface"),
+  rabanete: (ctx) => saladCrop(ctx, "rabanete"),
+  beterraba: (ctx) => saladCrop(ctx, "beterraba"),
+};
+
 const illustrations: Record<string, Painter> = {
+  ...salad,
   ...rootPlants,
   ...gardenPlants,
   mutante: fruitPlants.mutante,
@@ -391,6 +442,7 @@ export function drawCrop(
 
 // O produto da banca e o pé no canteiro têm silhuetas diferentes.
 const products: Record<string, Painter> = {
+  ...salad,
   trigo: wheatBundle,
   ...vegetables,
   ...fruitPlants,

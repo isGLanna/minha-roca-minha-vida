@@ -4,6 +4,7 @@ import type { GameState } from "../../entities/model.ts";
 import type { Command, Friend, Friends } from "../../network/contracts";
 import { drawAvatar } from "../../rendering/characters/avatar.ts";
 import type { gamePanels } from "../components/panels.ts";
+import "./friends.css";
 
 interface Actions {
   enter(): void;
@@ -20,13 +21,52 @@ const plank = `
       <button type="submit" class="button primary">Convidar</button>
     </form>
     <p role="status" class="friend-feedback"></p>
+    <input hidden class="friend-search" type="search" aria-label="Buscar amigos e convites por nome" placeholder="Buscar por nome" autocomplete="off">
+    <span class="friend-match-count" role="status"></span>
     </div>
     <div class="friend-rail">
       <button type="button" class="friend-scroll" aria-label="Amigos anteriores" disabled>‹</button>
-      <ul class="friend-lists" aria-label="Amigos e convites"></ul>
+      <ul class="friend-lists" tabindex="0" aria-label="Amigos e convites" aria-keyshortcuts="ArrowLeft ArrowRight Home End"></ul>
       <button type="button" class="friend-scroll" aria-label="Próximos amigos" disabled>›</button>
     </div>
   </div>`;
+
+function searchName(value: string) {
+  return value.trim().normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+function navigateCards(event: KeyboardEvent, lists: HTMLElement) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+  const cards = Array.from(
+    lists.querySelectorAll<HTMLElement>("li[data-name]:not([hidden])"),
+  );
+  if (!cards.length) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const current = cards.findIndex((card) =>
+    card.contains(document.activeElement),
+  );
+  const first =
+    event.key === "Home" || (current < 0 && event.key === "ArrowRight");
+  const last =
+    event.key === "End" || (current < 0 && event.key === "ArrowLeft");
+  const index = first
+    ? 0
+    : last
+      ? cards.length - 1
+      : current + (event.key === "ArrowRight" ? 1 : -1);
+  const card = cards[index];
+  if (!card) return;
+  const target =
+    card.querySelector<HTMLButtonElement>("button:enabled") ?? card;
+  target.focus({ preventScroll: true });
+  card.scrollIntoView({
+    block: "nearest",
+    inline: "nearest",
+    behavior: "instant",
+  });
+}
 
 export function mountFriends(
   board: HTMLElement,
@@ -54,6 +94,37 @@ export function mountFriends(
     arrows[0].disabled = lists.scrollLeft < 1;
     arrows[1].disabled =
       lists.scrollLeft + lists.clientWidth >= lists.scrollWidth - 1;
+  }
+
+  function filterCards(panel: HTMLElement, lists: HTMLElement, offset = 0) {
+    const search = requiredElement<HTMLInputElement>(panel, ".friend-search");
+    const query = searchName(search.value);
+    const cards = lists.querySelectorAll<HTMLElement>("li[data-name]");
+    search.hidden = cards.length < 2 && !search.value;
+    // A tábua abre de baixo para cima. Evite deslocar a busca enquanto se digita.
+    if (!query) lists.style.minHeight = "";
+    else if (!lists.style.minHeight)
+      lists.style.minHeight = `${lists.offsetHeight}px`;
+    let matches = 0;
+    for (const card of cards) {
+      card.hidden = !card.dataset.name?.includes(query);
+      if (!card.hidden) matches++;
+    }
+    const tip = requiredElement(lists, ".friend-empty");
+    tip.hidden = matches > 0;
+    tip.textContent = query
+      ? "Nenhum nome encontrado. Tente outra busca."
+      : "Convide alguém para visitar sua fazenda. Ajude na colheita e ganhe o mesmo XP que seu amigo!";
+    const count = requiredElement(panel, ".friend-match-count");
+    count.textContent = !query
+      ? ""
+      : matches === 0
+        ? tip.textContent
+        : matches === 1
+          ? "1 resultado"
+          : `${matches} resultados`;
+    lists.scrollLeft = offset;
+    syncRail();
   }
 
   function render(message = feedback, retry = false) {
@@ -100,6 +171,9 @@ export function mountFriends(
     for (const kind of ["incoming", "friends", "outgoing"] as const) {
       for (const person of data[kind]) {
         const row = document.createElement("li");
+        row.dataset.name = searchName(person.name);
+        row.dataset.focusKey = `person-${person.id}`;
+        row.tabIndex = -1;
         row.className = kind === "friends" ? "friend-card" : "friend-request";
         if (kind === "friends") {
           const portrait = document.createElement("canvas");
@@ -118,6 +192,7 @@ export function mountFriends(
         }
         const name = document.createElement("b");
         name.textContent = person.name;
+        name.title = person.name;
         row.append(name);
         const option = (label: string, click: () => void) => {
           const button = document.createElement("button");
@@ -161,21 +236,24 @@ export function mountFriends(
         lists.append(row);
       }
     }
-    if (!lists.childElementCount) {
-      const tip = document.createElement("li");
-      tip.className = "friend-empty";
-      tip.textContent =
-        "Convide alguém para visitar sua fazenda. Ajude na colheita e ganhe o mesmo XP que seu amigo!";
-      lists.append(tip);
-    }
+    const tip = document.createElement("li");
+    tip.className = "friend-empty";
+    lists.append(tip);
     updateGifts();
-    lists.scrollLeft = offset;
-    syncRail();
+    filterCards(panel, lists, offset);
     if (focusKey) {
-      const focus = Array.from(lists.querySelectorAll("button")).find(
-        (button) => button.dataset.focusKey === focusKey,
-      );
-      (focus ?? requiredElement(form, "input")).focus({ preventScroll: true });
+      const focus = Array.from(
+        lists.querySelectorAll<HTMLElement>("[data-focus-key]"),
+      ).find((element) => element.dataset.focusKey === focusKey);
+      const card = focus?.closest<HTMLElement>("li:not([hidden])");
+      const target =
+        card && focus
+          ? focus.matches(":disabled")
+            ? card
+            : focus
+          : (panel.querySelector<HTMLElement>(".friend-search:not([hidden])") ??
+            lists);
+      target.focus({ preventScroll: true });
     }
   }
 
@@ -203,6 +281,17 @@ export function mountFriends(
     const form = board.querySelector<HTMLFormElement>(".friend-invite");
     if (form) {
       requiredElement(form, "input").readOnly = true;
+      const active = document.activeElement;
+      // O navegador descarta o foco ao desativar o botão durante o envio.
+      if (active instanceof HTMLButtonElement && form.contains(active))
+        requiredElement(form, "input").focus({ preventScroll: true });
+      if (
+        active instanceof HTMLButtonElement &&
+        active.hasAttribute("data-gift-at")
+      )
+        active
+          .closest<HTMLElement>(".friend-card")
+          ?.focus({ preventScroll: true });
       requiredElement(form, "button").disabled = true;
       const panel = requiredElement(board, ".friend-plank");
       requiredElement(panel, ".friend-feedback").textContent = "Salvando…";
@@ -249,6 +338,9 @@ export function mountFriends(
     const panel = panels.open("friends", "Amigos", plank);
     const form = requiredElement(panel, "form");
     const lists = requiredElement<HTMLElement>(panel, ".friend-lists");
+    const search = requiredElement<HTMLInputElement>(panel, ".friend-search");
+    search.oninput = () => filterCards(panel, lists);
+    lists.onkeydown = (event) => navigateCards(event, lists);
     lists.onscroll = syncRail;
     panel
       .querySelectorAll<HTMLButtonElement>(".friend-scroll")

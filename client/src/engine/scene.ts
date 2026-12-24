@@ -1,5 +1,9 @@
 import { requiredElement } from "@platform/components/index";
-import { extraCells } from "../entities/buildings.ts";
+import {
+  extraCells,
+  occupancy,
+  shelterCapacity,
+} from "../entities/buildings.ts";
 import { fits, slotAt } from "../entities/footprint.ts";
 import type { Avatar, Cell, Plot, WorldObject } from "../entities/model.ts";
 import { levelOf, objectNames } from "../entities/model.ts";
@@ -137,7 +141,7 @@ export function createScene(
       bounds,
       blocked,
       byObject,
-      approach,
+      order.intent === "till" ? "till" : approach,
       position === player ? undefined : { position, otherEnd },
     );
     if (path === null) {
@@ -216,11 +220,7 @@ export function createScene(
     cursor = { ...cell };
     if (tool.startsWith("relocate:")) {
       const source = moveSource;
-      if (
-        !source ||
-        !actions.canMove() ||
-        targetAt(source.value)?.value.id !== source.value.id
-      ) {
+      if (!source || !actions.canMove() || !present(source)) {
         actions.endMove();
         return;
       }
@@ -303,8 +303,33 @@ export function createScene(
     if (plot) return { type: "plot", value: plot, key };
     return null;
   }
+  function present(source: Target) {
+    if (source.type === "object" && source.shelterId)
+      return objects.some(
+        (o) =>
+          o.id === source.shelterId &&
+          o.residents?.some((a) => a.id === source.value.id),
+      );
+    return targetAt(source.value)?.value.id === source.value.id;
+  }
   function dropAvailable(source: Target, cell: Cell | null) {
-    if (cell && source.type === "object" && source.value.wide) {
+    if (!cell || !inside(cell, bounds) || !present(source)) return false;
+    const shelter = byObject.get(tileKey(cell));
+    if (
+      shelter &&
+      shelterCapacity(shelter) &&
+      source.type === "object" &&
+      Object.hasOwn(animalArt, source.value.kind)
+    )
+      return (
+        (shelter.kind !== "galinheiro" ||
+          ["galinha", "galinha-branca"].includes(source.value.kind)) &&
+        !source.shelterId &&
+        source.value.quantity === 1 &&
+        !source.value.growAt &&
+        occupancy(shelter) + source.value.quantity <= shelterCapacity(shelter)
+      );
+    if (source.type === "object" && source.value.wide) {
       const piece = source.value;
       return (
         targetAt(piece)?.value.id === piece.id &&
@@ -318,7 +343,7 @@ export function createScene(
         })
       );
     }
-    if (!cell || !inside(cell, bounds) || targetAt(cell)) return false;
+    if (targetAt(cell)) return false;
     if (source.type === "object" && usesQuarter(source.value)) {
       if (
         !fits(
@@ -332,7 +357,7 @@ export function createScene(
       )
         return false;
     }
-    return targetAt(source.value)?.value.id === source.value.id;
+    return true;
   }
 
   const queue = createOrderQueue(onPlot, actions, {
@@ -683,7 +708,12 @@ export function createScene(
     paint(true);
   };
   render.beginMove = (object: WorldObject) => {
-    moveSource = targetAt(object);
+    const home = objects.find((o) =>
+      o.residents?.some((a) => a.id === object.id),
+    );
+    moveSource = home
+      ? { type: "object", value: object, key: home.id, shelterId: home.id }
+      : targetAt(object);
     if (usesQuarter(object))
       cursor.slot = slotAt(object.kind, 0.5, 0.5, object.rotation);
     paint(true);

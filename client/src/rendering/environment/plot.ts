@@ -44,13 +44,14 @@ export function paintPlot(
 ) {
   c.save();
   c.scale(0.88, 0.88);
+  const variant = Math.abs(plot.id) % 6;
   if (tiles)
     tiles.draw(
       c,
-      `soil/${plot.id}/${Number(!!plot.needsTilling) * 2 + Number(!!plot.fertilized)}/${+active}`,
-      (brush) => drawSoil(brush, plot, active),
+      `soil/${variant}/${plot.needsTilling ? 2 : Number(!!plot.fertilized)}/${+active}`,
+      (brush) => drawSoil(brush, plot, active, variant),
     );
-  else drawSoil(c, plot, active);
+  else drawSoil(c, plot, active, variant);
   c.restore();
   if (!plot.crop) return;
   const phase = stage(plot, now);

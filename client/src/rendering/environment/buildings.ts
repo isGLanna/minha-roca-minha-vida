@@ -1,5 +1,5 @@
 import { season } from "../../engine/seasons.ts";
-import { roofCover, snowPile } from "./landscape.ts";
+import { foliage, roofCover, snowPile } from "./landscape.ts";
 import { line, oval, shape } from "./shapes.ts";
 
 type Context = CanvasRenderingContext2D;
@@ -160,6 +160,133 @@ function telhado(
   line(c, espigao, tinta, 4.4);
   line(c, espigao, slate ? "#d4e6e1" : "#ffc978", 2.4);
   roofCover(c, ponto, ponta, base - largura * inclinacao);
+}
+
+// A caixa fica presa à parede. A borda da frente cobre a base dos ovos.
+function nestingBox(c: Context) {
+  shape(c, "M13 65L49 79V88L13 74Z", "#36182b70");
+  peca(c, "M6 61L15 57L48 71L39 76Z", "#8a4724", 1.7);
+  peca(c, "M39 76L48 71V80L39 85Z", "#995127", 1.7);
+  line(c, "M41 77L46 74M41 81L46 78", "#d99343", 1.2);
+  shape(
+    c,
+    "M7 61L11 60L9 57L17 61L22 59L24 64L30 65L33 63L35 68L44 67L41 71L46 72L38 76Z",
+    "#ffc34b",
+  );
+  for (const [x, y, angle] of [
+    [15, 61, -0.32],
+    [21, 63, 0.23],
+    [31, 67.5, -0.28],
+    [37, 70, 0.38],
+  ]) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(angle);
+    peca(
+      c,
+      "M-3.1 1C-3.1 -2 -1.5 -4.3 0 -4.3S3.1 -2 3.1 1C3.1 5 -3.1 5 -3.1 1Z",
+      light(c, -2, -3, 4, 6, "#fffef4", "#fff6db", "#d99b66"),
+      0.95,
+    );
+    c.restore();
+  }
+  line(
+    c,
+    "M7 59L14 65L21 64L18 67L27 68L25 64L32 71L40 70L37 74L46 70",
+    "#ffdd72",
+    1.7,
+  );
+  parede(c, 1, () => {
+    peca(
+      c,
+      "M-44 -11H-11V-2H-44Z",
+      light(c, -44, -11, 30, 10, "#eda24b", "#c87335", "#964426"),
+      1.6,
+    );
+    line(c, "M-43 -10H-12", "#ffdc86", 1.6);
+    line(c, "M-43 -6H-12", "#824223", 1);
+    for (const x of [-42, -27, -13]) {
+      line(c, `M${x} -10v7`, "#854220", 3.4);
+      line(c, `M${x} -10v6`, "#ffbd67", 2);
+      oval(c, x, -8, 0.65, 0.7, 0, tinta);
+    }
+  });
+}
+
+function coopRamp(c: Context) {
+  shape(c, "M57 83L76 76L97 84L77 94Z", "#52282b4d");
+  peca(c, "M58 76L75 69L94 85V88L75 96L58 79Z", "#8a482a", 1.8);
+  peca(
+    c,
+    "M58 76L75 69L94 85L75 93Z",
+    light(c, 60, 75, 26, 11, "#875132", "#d68a40", "#f1b460"),
+    1.5,
+  );
+  line(c, "M64 74L81 90M70 72L87 87", "#995735", 0.9);
+  for (let i = 0; i < 4; i++) {
+    const x = 60 + i * 4.3,
+      y = 78 + i * 4;
+    line(c, `M${x} ${y}l17 -7`, "#713b22", 3.1);
+    line(c, `M${x} ${y - 0.9}l17 -7`, "#ffe197", 1.7);
+  }
+}
+
+function chickenCoop(rear: boolean) {
+  return modelo((c) => {
+    oval(c, 48, 80, 39, 10, 0, "#47282933");
+    // As aberturas coincidem com a posição das aves em drawResidents.
+    parede(c, 1, () => {
+      wall(c, -38, 37, "#ef9153", "#c75432", "#892e26");
+      for (const x of [-38, -21, -4]) {
+        peca(c, `M${x} -36h4V0h-4Z`, "#ffcf86", 1.5);
+        line(c, `M${x + 1} -33v28`, "#fff0bf", 1);
+      }
+      for (const x of [-27, -11]) {
+        c.save();
+        c.translate(x, -22);
+        peca(c, "M-7.5 6V-3Q-7.5 -10 0 -10T7.5 -3V6Z", "#ffdf9c", 1.4);
+        shape(
+          c,
+          "M-6.6 6V-3Q-6.6 -8.5 0 -8.5T6.6 -3V6Z",
+          light(c, 0, -8, 0, 14, "#2f1d2d", "#482332", "#995235"),
+        );
+        line(c, "M-6 5l3 -2 3 2 4 -3 2 2", "#ffce66", 1.6);
+        c.restore();
+      }
+      peca(c, "M-39 -17H0V-14H-39Z", "#ffdf9b", 1.3);
+    });
+    parede(c, -1, () => {
+      wall(c, 36, 37, "#ea7248", "#bc4233", "#832330");
+      for (let x = 5; x < 34; x += 5) {
+        line(c, `M${x} -34v31`, "#822730", 1.25);
+        line(c, `M${x + 1} -31v25`, "#ff996241", 1);
+      }
+      peca(c, "M0 -36h4V0H0ZM32 -36h4V0h-4Z", "#ffdc97", 1.5);
+      if (rear) {
+        rearWindow(c, 18, -21);
+        line(c, "M6 -11L30 -4M6 -4L30 -11", "#f0b168", 2.3);
+      } else {
+        peca(c, "M7 -10V-22a10 10 0 0 1 20 0V-10Z", "#ffe3a8", 1.7);
+        shape(
+          c,
+          "M10 -10V-22a7 7 0 0 1 14 0V-10Z",
+          light(c, 0, -28, 0, 18, "#241629", "#482433", "#ad5630"),
+        );
+        line(c, "M11 -12l4 -2 4 2 4 -3", "#ffca59", 1.6);
+        peca(c, "M6 -12H28V-9H6Z", "#ffcf79", 1.2);
+      }
+    });
+    telhado(c, 44, 41, 36, 19);
+    // Pequena veneziana sob a cumeeira.
+    parede(c, -1, () => {
+      peca(c, "M13 -35V-42L20 -49L27 -42V-35Z", "#ffe3a2", 1.4);
+      shape(c, "M15 -37V-41L20 -46L25 -41V-37Z", "#254444");
+      line(c, "M16 -39H24M18 -42H22", "#70bca0", 1.35);
+    });
+    if (!rear) coopRamp(c);
+    nestingBox(c);
+    foliage(c, 54, 91, 0.73);
+  });
 }
 
 const estabulo = modelo((c) => {
@@ -552,6 +679,7 @@ const moinho = modelo((c) => {
 });
 
 export const buildings: Record<string, Drawing> = {
+  galinheiro: chickenCoop(false),
   estabulo,
   celeiro,
   oficina,
@@ -648,6 +776,7 @@ const houseBack = modelo((c) => {
 });
 
 export const rearBuildings: Record<string, Drawing> = {
+  galinheiro: chickenCoop(true),
   estabulo: stableBack,
   celeiro: barnBack,
   oficina: forgeBack,

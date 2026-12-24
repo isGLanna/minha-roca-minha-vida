@@ -99,8 +99,10 @@ test("novo destino substitui a caminhada sem cancelar o trabalho", async ({
   await page.locator("#whole-view").click();
   const scene = page.locator(".scene");
   const field = page.locator(".plot-buttons");
+  await page.locator(".farm-loading").waitFor({ state: "detached" });
   await field.focus();
-  await page.keyboard.press("ArrowLeft");
+  // O curral ocupa a esquerda e os canteiros ocupam a linha de baixo.
+  await page.keyboard.press("ArrowRight");
   // Troca a direção dentro do mesmo quadro para detectar qualquer salto.
   const positions = await scene.evaluate(async (element) => {
     const field = element.querySelector<HTMLElement>(".plot-buttons");
@@ -108,9 +110,9 @@ test("novo destino substitui a caminhada sem cancelar o trabalho", async ({
     for (let frame = 0; frame < 120; frame++) {
       await new Promise(requestAnimationFrame);
       const before = Number(element.getAttribute("data-player-col"));
-      if (before >= -0.1 || before <= -0.45) continue;
+      if (before <= 0.1 || before >= 0.45) continue;
       field.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+        new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }),
       );
       return [before, Number(element.getAttribute("data-player-col"))];
     }
@@ -118,8 +120,8 @@ test("novo destino substitui a caminhada sem cancelar o trabalho", async ({
   });
   expect(positions[1]).toBe(positions[0]);
   await expect(scene).toHaveAttribute("data-queue", "1");
-  await expect(scene).toHaveAttribute("data-player-col", "-1");
-  await expect(scene).toHaveAttribute("data-player-row", "0");
+  await expect(scene).toHaveAttribute("data-player-col", "1");
+  await expect(scene).toHaveAttribute("data-player-row", "-2");
   await page.locator('[data-kind="coqueiro"]').click({ button: "right" });
   await field.focus();
   await page.keyboard.press("ArrowLeft");

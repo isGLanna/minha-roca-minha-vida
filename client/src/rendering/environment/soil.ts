@@ -10,7 +10,15 @@ const cracks = new Path2D(
 
 const bank = new Path2D("M-74 0L0 31L74 0L73 5L0 37L-73 5Z");
 const right = new Path2D("M0 31L74 0L73 5L0 37Z");
+const bankSeams = new Path2D(
+  "M-68 4l8 4M-47 14l15 6M-24 23l11 5M5 32l19 -8M29 22l11 -5M57 10l8 -3",
+);
 function base(ctx: CanvasRenderingContext2D) {
+  ctx.save();
+  ctx.translate(1, 2);
+  ctx.fillStyle = "#45522151";
+  ctx.fill(bank);
+  ctx.restore();
   ctx.fillStyle = "#864322";
   ctx.fill(bank);
   ctx.fillStyle = "#693717";
@@ -19,17 +27,24 @@ function base(ctx: CanvasRenderingContext2D) {
   ctx.lineWidth = 2.6;
   ctx.strokeStyle = "#693715";
   ctx.stroke(bank);
-  ctx.fillStyle = "#c87f42";
-  ctx.fill(earth);
   ctx.stroke(earth);
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = "#e096526e";
+  ctx.stroke(bankSeams);
 }
 
-function drySoil(ctx: CanvasRenderingContext2D) {
-  ctx.fillStyle = "#edbc7cdb";
+function drySoil(ctx: CanvasRenderingContext2D, variant: number) {
+  const clay = ctx.createLinearGradient(-22, -23, 18, 29);
+  clay.addColorStop(0, "#edc083");
+  clay.addColorStop(0.6, "#e4af71");
+  clay.addColorStop(1, "#ca8648");
+  ctx.fillStyle = clay;
   ctx.fill(earth);
   ctx.save();
   ctx.clip(earth);
   ctx.lineJoin = "round";
+  ctx.scale(variant % 2 ? -1.14 : 1.14, 1.15);
+  ctx.translate((variant - 2) * 2, ((variant % 3) - 1) * 2);
   ctx.translate(0, 1.4);
   ctx.lineWidth = 2.4;
   ctx.strokeStyle = "#ffe3a1";
@@ -41,34 +56,59 @@ function drySoil(ctx: CanvasRenderingContext2D) {
   ctx.restore();
 }
 
-function furrows(ctx: CanvasRenderingContext2D, rich: boolean) {
-  ctx.fillStyle = rich ? "#724024" : "#b66430";
+// Seis desenhos determinísticos, três estados e dois realces deixam
+// doze vagas do cache para as pedras, mesmo em fazendas expandidas.
+const ridges = Array.from({ length: 6 }, (_, variant) => {
+  const path = new Path2D();
+  for (let i = 0; i < 6; i++) {
+    const x = -68 + i * 13,
+      y = -3 - i * 5.35;
+    const offset = (((i * 5 + variant * 3) % 7) - 3) * 0.6;
+    path.moveTo(x, y);
+    path.bezierCurveTo(
+      x + 16,
+      y + 5 + offset,
+      x + 19,
+      y + 9 - offset,
+      x + 34,
+      y + 14,
+    );
+    path.bezierCurveTo(
+      x + 42,
+      y + 17 + offset,
+      x + 55,
+      y + 24 - offset,
+      x + 66,
+      y + 27,
+    );
+  }
+  return path;
+});
+
+function furrows(
+  ctx: CanvasRenderingContext2D,
+  rich: boolean,
+  variant: number,
+) {
+  const soil = ctx.createLinearGradient(-18, -23, 12, 28);
+  soil.addColorStop(0, rich ? "#94603a" : "#d18447");
+  soil.addColorStop(1, rich ? "#6b3821" : "#a64e24");
+  ctx.fillStyle = soil;
   ctx.fill(earth);
   ctx.save();
   ctx.clip(earth);
   ctx.lineCap = "round";
-  for (let i = 0; i < 6; i++) {
-    const x = -68 + i * 13,
-      y = -3 - i * 5.35;
-    for (const [dy, tint, weight] of [
-      [0, rich ? "#4b2717" : "#8f421e", 5],
-      [2, rich ? "#9a5f2e" : "#e39951", 2.4],
-    ] as const) {
-      ctx.strokeStyle = tint;
-      ctx.lineWidth = weight;
-      ctx.beginPath();
-      ctx.moveTo(x, y + dy);
-      ctx.bezierCurveTo(
-        x + 21,
-        y + 8 + dy,
-        x + 41,
-        y + 19 + dy,
-        x + 66,
-        y + 27 + dy,
-      );
-      ctx.stroke();
-    }
-  }
+  ctx.strokeStyle = rich ? "#542c20" : "#90401d";
+  ctx.lineWidth = 6;
+  ctx.stroke(ridges[variant]);
+  ctx.strokeStyle = rich ? "#3e201b" : "#733318";
+  ctx.lineWidth = 2;
+  ctx.stroke(ridges[variant]);
+  ctx.translate(0, 2.8);
+  ctx.strokeStyle = rich ? "#ae713c" : "#ef9d50";
+  ctx.lineWidth = 2.5;
+  ctx.stroke(ridges[variant]);
+  ctx.translate(0, -2.8);
   ctx.strokeStyle = rich ? "#b5793b" : "#edac66";
   ctx.lineWidth = 3;
   ctx.stroke(earth);
@@ -114,18 +154,34 @@ export function drawSoil(
   ctx: CanvasRenderingContext2D,
   plot: Plot,
   highlighted: boolean,
+  variant: number,
 ) {
   base(ctx);
-  if (plot.needsTilling) drySoil(ctx);
-  else furrows(ctx, plot.fertilized);
-  for (let i = 0; i < 24; i++) {
-    const a = ((i * 97 + plot.id * 41) % 101) / 101 - 0.5,
-      b = ((i * 31 + plot.id * 37) % 89) / 89 - 0.5;
-    ctx.fillStyle = i % 3 ? "#642f1877" : "#ffd59499";
-    ctx.fillRect((a - b) * 63, (a + b) * 25, 2.7, 1.25);
+  if (plot.needsTilling) drySoil(ctx, variant);
+  else furrows(ctx, plot.fertilized, variant);
+  for (let i = 0; i < 22; i++) {
+    const a = ((i * 97 + variant * 41) % 101) / 101 - 0.5,
+      b = ((i * 31 + variant * 37) % 89) / 89 - 0.5;
+    const x = (a - b) * 63,
+      y = (a + b) * 25;
+    if (i % 4 === 0) {
+      ctx.fillStyle = "#4a1b1399";
+      ctx.beginPath();
+      ctx.ellipse(x, y + 0.6, 2.9, 1.6, 0.28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = plot.needsTilling ? "#ffdaa4" : "#efae67";
+      ctx.fillRect(x - 1.8, y - 0.9, 2.6, 1.2);
+    } else {
+      ctx.fillStyle = i % 3 ? "#642f18a0" : "#ffd594ab";
+      ctx.fillRect(x, y, 1.8, 1.15);
+    }
   }
-  soilEdge(ctx, plot.id);
+  soilEdge(ctx, variant);
   if (highlighted) {
+    // O fundo escuro separa a seleção da argila clara e da neve.
+    ctx.strokeStyle = "#693715";
+    ctx.lineWidth = 6;
+    ctx.stroke(earth);
     ctx.strokeStyle = "#ffdf83";
     ctx.lineWidth = 3;
     ctx.stroke(earth);

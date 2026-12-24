@@ -83,3 +83,16 @@ A dispersão impede atribuir ao desenho a diferença observada no jogo completo.
 ## Horta brasileira em 22/12/2026
 
 [Cinco rodadas no Chrome 159.0.8154.113](v1-horta-20261222.json) com 36 sementes e 73 ofertas. A pontuação foi de 1.319 pontos e o trabalho total chegou a 1.516 ms. Em relação ao ensaio do moinho, o trabalho subiu 38,8% e a pontuação caiu 28%. A abertura mediana passou de 1.677 para 1.645 ms e a transferência inicial aumentou 14.186 bytes, chegando a 605.126 bytes. A etapa da feira passou de 249 para 325 ms. As medições foram independentes e o catálogo mudou. O resultado não isola o custo dos desenhos. A conta nova mostra a cenoura, mas não tem canteiros maduros das dez novas espécies.
+
+## Interface, fichas e texturas de 24/12/2026
+
+Chrome 159.0.8154.113 em Windows, Node 26.13.1 no executor e compilação de produção local. Cinco pares alternados no mesmo equipamento, com as mesmas 78 ofertas. A comparação usa a imagem local anterior às [20 mudanças de interface](../../docs/development/revisao-interface.md).
+
+| Versão | Entrada | Pontos | Trabalho total (ms) | Abertura percebida (ms) | Bytes |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [Antes](v1-20261224-interface-base.json) | index-CdwP_gS0.js | 1.815 | 1.102 | 1.667 | 627.378 |
+| [Depois](v1-20261224-interface.json) | index-DX6tMiwv.js | 1.847 | 1.083 | 1.677 | 635.565 |
+
+A pontuação subiu 1,8% e o trabalho ativo caiu 1,7%. O zoom passou de 176 para 168 ms. As medianas de fichas (93 ms), loja (285 ms) e trabalho na lavoura (179 ms) permaneceram iguais. A abertura mediana demorou 10 ms a mais e o conteúdo inicial descomprimido aumentou 8.187 bytes (1,3%).
+
+A primeira abertura da referência levou 2.373 ms e foi mantida. A dispersão entre rodadas impede concluir que o jogo ficou mais rápido. O roteiro não mede o tempo que um jogador leva para localizar uma oferta, navegar na lista de amigos ou comparar culturas.

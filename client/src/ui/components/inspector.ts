@@ -1,6 +1,11 @@
 import { requiredElement } from "@platform/components/index";
 import type { EntitySelection, Tool } from "../../engine/scene/types.ts";
-import { isBuilding } from "../../entities/buildings.ts";
+import {
+  isBuilding,
+  occupancy,
+  shelterCapacity,
+  storedCycles,
+} from "../../entities/buildings.ts";
 import type { Plot, PublicFarm, WorldObject } from "../../entities/model.ts";
 import {
   harvestCoins,
@@ -21,6 +26,7 @@ import {
   producerReady,
 } from "../../systems/interaction/interaction.ts";
 import type { gamePanels } from "./panels.ts";
+import "./inspector.css";
 
 type EntityValue = Plot | WorldObject;
 type Production = Omit<NonNullable<WorldObject["production"]>, "product">;
@@ -123,9 +129,9 @@ class Plant extends Entity<PlantedPlot> {
     const coins = harvestCoins(crop.payout, plot.fertilized);
     if (phase === "early" && !visiting)
       return [
-        `Colheita precoce · ${Math.floor(coins / 2)} moedas (50%) · ${crop.xp} XP`,
-        `Em ${harvestCountdown(Date.parse(plot.readyAt) - now)} · ${harvestUnits(plot.fertilized)} × ${crop.payout} = ${coins} moedas`,
-        "Colher agora encerra a safra.",
+        `Agora (50%) · ${Math.floor(coins / 2)} moedas`,
+        `Em ${harvestCountdown(Date.parse(plot.readyAt) - now)} (100%) · ${harvestUnits(plot.fertilized)} × ${crop.payout} = ${coins} moedas`,
+        `${crop.xp} XP em ambos os casos. Colher agora encerra a safra.`,
       ];
     const reward = visiting
       ? `Recompensa · ${coins} moedas para o dono · ${crop.xp} XP cada`
@@ -320,6 +326,133 @@ const shelters = {
     action: "Recolher fretes",
   },
 };
+
+function residentPanel(
+  body: HTMLElement,
+  home: WorldObject,
+  visiting: boolean,
+  collect: (animals: WorldObject[]) => Promise<void>,
+  release: (animal: WorldObject) => void,
+) {
+  const members = home.residents ?? [];
+  const summary = document.createElement("p");
+  summary.className = "shelter-occupancy";
+  const capacity = shelterCapacity(home);
+  const occupied = occupancy(home);
+  const free = capacity - occupied;
+  const meter = document.createElement("progress");
+  meter.max = capacity;
+  meter.value = occupied;
+  meter.setAttribute("aria-label", "Ocupação do alojamento");
+  meter.setAttribute(
+    "aria-valuetext",
+    `${occupied} de ${capacity} vagas ocupadas`,
+  );
+  const availability = document.createElement("strong");
+  availability.textContent =
+    free <= 0 ? "Lotado" : free === 1 ? "1 livre" : `${free} livres`;
+  summary.append(`${occupied}/${capacity} vagas ocupadas`, availability, meter);
+  body.append(summary);
+  if (!visiting) {
+    const note = document.createElement("small");
+    note.textContent =
+      "Cada animal acumula até 3 ciclos mesmo na sua ausência. " +
+      (members.length
+        ? "Ao retirar, escolha um espaço na fazenda. A produção pronta é recolhida junto."
+        : home.kind === "galinheiro"
+          ? "Arraste uma galinha adulta até aqui para acumular ovos."
+          : "Arraste um animal adulto até aqui ou use Mover na ficha dele.");
+    body.append(note);
+  }
+  if (!members.length) return;
+  const list = document.createElement("ul");
+  list.className = "shelter-residents";
+  list.setAttribute("aria-label", "Animais alojados");
+  const refresh = members.map((member, index) => {
+    const row = document.createElement("li");
+    row.className = "resident-row";
+    const icon = document.createElement("canvas");
+    icon.className = "resident-image";
+    icon.setAttribute("aria-hidden", "true");
+    icon.width = icon.height = 88;
+    renderWorldItem(icon, member.kind);
+    const info = document.createElement("div");
+    const name = document.createElement("b");
+    name.textContent = objectNames[member.kind] ?? member.kind;
+    const status = document.createElement("small");
+    status.className = "resident-status";
+    info.append(name, status);
+    row.append(icon, info);
+    if (!visiting) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "button";
+      button.textContent = "Retirar";
+      button.setAttribute(
+        "aria-label",
+        `Retirar ${name.textContent} · ${index + 1}`,
+      );
+      button.onclick = () => release(member);
+      row.append(button);
+    }
+    list.append(row);
+    return (now: number) => {
+      const p = member.production;
+      const cycles = storedCycles(member, now);
+      const text = !p
+        ? "Sem produção"
+        : cycles
+          ? `${p.label} × ${p.quantity * cycles} · ${cycles}/3 ciclos${cycles === 3 ? " · Produção pausada" : ""}`
+          : `${p.label} em ${duration(Math.ceil((Date.parse(p.readyAt) - now) / 1000))}`;
+      if (status.textContent !== text) {
+        status.textContent = text;
+        status.classList.toggle("at-limit", cycles === 3);
+      }
+      return cycles;
+    };
+  });
+  const collectAll = document.createElement("button");
+  collectAll.type = "button";
+  collectAll.className = "button primary";
+  const reward = document.createElement("p");
+  reward.className = "shelter-reward";
+  reward.id = "shelter-reward";
+  reward.setAttribute("role", "status");
+  collectAll.setAttribute("aria-describedby", reward.id);
+  if (!visiting) body.append(reward, collectAll);
+  body.append(list);
+  let collecting = false;
+  const ready: WorldObject[] = [];
+  collectAll.onclick = async () => {
+    collecting = true;
+    collectAll.disabled = true;
+    try {
+      await collect(ready.slice());
+    } finally {
+      collecting = false;
+    }
+  };
+  return (now: number) => {
+    let coins = 0;
+    let xp = 0;
+    ready.length = 0;
+    for (const [index, member] of members.entries()) {
+      const cycles = refresh[index](now);
+      if (!member.production || !cycles) continue;
+      ready.push(member);
+      coins += member.production.coins * cycles;
+      xp += member.production.xp * cycles;
+    }
+    if (visiting || collecting) return;
+    const total = ready.length ? `Coleta · ${coins} moedas · ${xp} XP` : "";
+    if (reward.textContent !== total) reward.textContent = total;
+    collectAll.disabled = !ready.length;
+    const label = ready.length
+      ? `Recolher do alojamento (${ready.length})`
+      : "Sem produção pronta";
+    if (collectAll.textContent !== label) collectAll.textContent = label;
+  };
+}
 export function inspector(
   panels: ReturnType<typeof gamePanels>,
   seeds: (id: number) => void,
@@ -389,6 +522,12 @@ export function inspector(
       if (controls.childElementCount) body.append(controls);
     }
     let refreshHerd: ((now: number) => void) | undefined;
+    const refreshResidents =
+      type === "object" && shelterCapacity(value)
+        ? residentPanel(body, value, visiting, collect, (animal) =>
+            edit(animal, "move"),
+          )
+        : undefined;
     if (
       type === "object" &&
       (value.kind === "curral" || value.kind === "estabulo")
@@ -418,7 +557,9 @@ export function inspector(
           (growing ? ` · Em crescimento: ${growing}` : "") +
           (births ? ` · Nascimentos previstos: ${births}` : "") +
           (ready.length
-            ? " · " + ready.length + " coletas disponíveis"
+            ? ready.length === 1
+              ? " · 1 coleta disponível"
+              : ` · ${ready.length} coletas disponíveis`
             : Number.isFinite(next)
               ? " · Próxima coleta em " +
                 duration(Math.ceil((next - time) / 1000))
@@ -447,9 +588,20 @@ export function inspector(
       }
       body.append(controls);
     }
-    if (!visiting) removal(body, selection, remove);
+    if (!visiting && !(type === "object" && value.residents?.length))
+      removal(body, selection, remove);
     item.draw(canvas, now);
-    selected = { value, lines, item, phase, visiting, refreshHerd };
+    selected = {
+      value,
+      lines,
+      item,
+      phase,
+      visiting,
+      refreshHerd: (time) => {
+        refreshHerd?.(time);
+        refreshResidents?.(time);
+      },
+    };
     describe(now, visiting);
   }
   function describe(now: number, visiting: boolean) {

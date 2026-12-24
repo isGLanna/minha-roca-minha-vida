@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  occupancy,
+  shelterCapacity,
+  storedCycles,
+} from "../src/entities/buildings.ts";
+import {
   fits,
   footprint,
   slotAt,
@@ -17,6 +22,43 @@ import {
 
 const bounds = { minCol: -2, maxCol: 5, minRow: -2, maxRow: 5 };
 const start = { col: 0, row: -1 };
+
+test("alojamentos reservam nove vagas por quadrado e acumulam até três ciclos", () => {
+  const animal = {
+    ...start,
+    id: "a",
+    kind: "galinha",
+    blocking: true,
+    quantity: 1,
+    production: {
+      readyAt: new Date(0).toISOString(),
+      cooldownSeconds: 86400,
+      label: "Ovo",
+      product: "ovo",
+      quantity: 1,
+      coins: 18,
+      xp: 1,
+    },
+  };
+  const home = {
+    ...start,
+    id: "b",
+    kind: "curral",
+    blocking: true,
+    quantity: 1,
+    wide: true,
+    residents: [animal],
+  };
+  assert.equal(shelterCapacity(home), 36);
+  assert.equal(shelterCapacity({ ...home, kind: "estabulo" }), 18);
+  assert.equal(shelterCapacity({ ...home, kind: "celeiro", wide: false }), 9);
+  assert.equal(shelterCapacity(animal), 0);
+  assert.equal(occupancy(home), 1);
+  assert.equal(storedCycles(animal, -1), 0);
+  assert.equal(storedCycles(animal, 0), 1);
+  assert.equal(storedCycles(animal, 86400000), 2);
+  assert.equal(storedCycles(animal, 864000000), 3);
+});
 
 test("a posição no centro de cada área volta ao mesmo espaço de plantio ou criação", () => {
   for (const [kind, slots] of [
@@ -115,13 +157,46 @@ test("a pá alcança a última célula livre em cada quina pelos corredores", ()
         for (let y = bounds.minRow; y <= bounds.maxRow; y++)
           if (x !== col || y !== row) plots.add(keyOf({ col: x, row: y }));
       for (const origin of [goal, { col: 0.5, row: 0.5 }]) {
-        const path = walkingPath(origin, goal, bounds, plots, new Map(), true);
+        const path = walkingPath(
+          origin,
+          goal,
+          bounds,
+          plots,
+          new Map(),
+          "till",
+        );
         assert.ok(path, keyOf(goal));
-        assert.equal(distance(path.at(-1) ?? origin, goal), 0.5);
+        const end = path.at(-1) ?? origin;
+        assert.equal(
+          Math.max(Math.abs(end.col - col), Math.abs(end.row - row)),
+          0.5,
+        );
         assert.ok(path.every((p) => !plots.has(keyOf(p))));
       }
     }
   }
+});
+
+test("a pá alcança a quina entre um canteiro e uma parede sem pisar no plantio", () => {
+  const goal = { col: 5, row: 5 };
+  const blocked = new Set(["4,5", "5,4"]);
+  const objects = new Map([["5,4", { blocking: true }]]);
+  const path = walkingPath(start, goal, bounds, blocked, objects, "till");
+  assert.ok(path);
+  assert.deepEqual(path.at(-1), { col: 4, row: 4.5 });
+  assert.ok(path.every((p) => !blocked.has(keyOf(p))));
+});
+
+test("a pá usa o corredor mesmo com um vizinho livre inacessível atrás do alvo", () => {
+  const goal = { col: 1, row: 2 };
+  const objects = new Map<string, { blocking: boolean }>();
+  for (let row = bounds.minRow; row <= bounds.maxRow; row++)
+    if (row !== goal.row) objects.set(`1,${row}`, { blocking: true });
+  const blocked = new Set([...objects.keys(), "0,2"]);
+  const path = walkingPath(start, goal, bounds, blocked, objects, "till");
+  assert.ok(path);
+  assert.deepEqual(path.at(-1), { col: 0, row: 1.5 });
+  assert.ok(path.every((p) => p.col < goal.col && !blocked.has(keyOf(p))));
 });
 
 test("as paredes de um curral bloqueiam a passagem pelas bordas", () => {

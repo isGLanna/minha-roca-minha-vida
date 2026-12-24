@@ -1,0 +1,141 @@
+.game-panel .guide {
+  padding-left: 24px;
+}
+.game-panel .guide li {
+  margin-bottom: 0.6em;
+}
+.game-panel .guide li::marker {
+  color: #8a522e;
+  font-weight: 900;
+}
+.game-panel .crop-stages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+.game-panel .crop-stages li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  text-align: center;
+  border: 1px solid #b49b59;
+  border-radius: 9px;
+  padding: 3px 2px 5px;
+  color: #355132;
+  background: #e1e9b0;
+  font-size: 0.82rem;
+  line-height: 1.15;
+  font-weight: 700;
+}
+.game-panel .crop-stages li:last-child {
+  color: #6b493e;
+  background: #ead5b8;
+}
+.game-panel .crop-stages canvas {
+  width: 100%;
+  height: auto;
+  max-width: 64px;
+}
+.game-panel details.guide-topic {
+  margin: 6px 0;
+  border: 1px solid #cba26a;
+  background: #fff8e4;
+  border-radius: 10px;
+  padding: 0 8px;
+}
+.guide-topic :is(summary, select, button) {
+  scroll-margin-top: 56px;
+}
+.game-panel .guide-topic summary {
+  padding: 11px 0;
+  line-height: 1.4;
+}
+.guide-topic[open] summary {
+  color: #395c2d;
+}
+.game-panel .yield-mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-weight: 700;
+}
+.yield-mode select {
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 175px;
+  font: inherit;
+  color: #503e23;
+  background: #fffdf3;
+  border: 1px solid #997047;
+  border-radius: 8px;
+  padding: 6px 4px;
+  min-height: 40px;
+}
+.game-panel .crop-yields {
+  width: 100%;
+  margin: 0 0 8px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+.game-panel .crop-yields :is(th, td) {
+  font-size: 0.82rem;
+  text-align: right;
+  padding: 7px 2px;
+  overflow-wrap: anywhere;
+}
+.game-panel .crop-yields thead th {
+  padding: 0;
+}
+.game-panel .crop-yields th:first-child {
+  text-align: left;
+}
+.game-panel .crop-yields thead th:first-child {
+  width: 31%;
+}
+.game-panel .crop-yields thead th:nth-child(2) {
+  width: 24%;
+}
+.game-panel .crop-yields thead th:nth-child(3) {
+  width: 28%;
+}
+.game-panel .crop-yields tbody td:nth-child(n + 3) {
+  white-space: nowrap;
+}
+.game-panel .crop-yields th button {
+  display: block;
+  width: 100%;
+  min-width: 36px;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 4px;
+  background: #f2dfb4;
+  box-shadow: none;
+  color: #5b3a20;
+  text-shadow: none;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+}
+.game-panel .crop-yields th[aria-sort] button {
+  color: #fffbea;
+  background: #426233;
+}
+.crop-yields [aria-sort="ascending"] button::after {
+  content: " ↑";
+}
+.crop-yields [aria-sort="descending"] button::after {
+  content: " ↓";
+}
+.crop-yields tbody tr:nth-child(even) {
+  background: #faeccc;
+}
+.game-panel .crop-yields tbody td:nth-child(3) {
+  color: #35632c;
+  font-weight: 800;
+}

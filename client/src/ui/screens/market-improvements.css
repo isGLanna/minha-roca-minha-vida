@@ -1,0 +1,117 @@
+.game-panel .market-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  flex: none;
+}
+.game-panel .market-filters .market-search,
+.game-panel .market-filters .market-unlocked {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 9px;
+  border-radius: 12px;
+  border: 2px solid #522b16;
+  font: 800 0.88rem / 1.15 var(--hud-font);
+}
+.game-panel .market-filters .market-search {
+  flex: 1;
+  min-width: 0;
+  background: #fff5d6;
+  color: #774322;
+  box-shadow: inset 0 2px #e5c381;
+}
+.market-search svg {
+  flex: none;
+  width: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+.game-panel .market-search input[type="search"] {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  min-width: 0;
+  width: 100%;
+  box-shadow: none;
+  padding: 0;
+  min-height: 32px;
+  color: #492910;
+  font: inherit;
+  outline: none;
+}
+.market-search input::placeholder {
+  color: #875431;
+}
+.game-panel .market-filters .market-unlocked {
+  color: #fff7d6;
+  background: #703919;
+  cursor: pointer;
+}
+.game-panel .market-unlocked input[type="checkbox"] {
+  accent-color: #466a1e;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+.game-panel .market-filters .market-unlocked:has(:checked) {
+  color: #552d0f;
+  background: #ffdb69;
+}
+.market-filters label:focus-within {
+  outline: 2px solid #fff2a9;
+  outline-offset: 1px;
+}
+.game-panel .wares[hidden],
+.game-panel .market-empty[hidden] {
+  display: none;
+}
+.market-empty {
+  display: grid;
+  place-items: center;
+  padding: 12px;
+}
+.game-panel .ware.insufficient .offer-note {
+  color: #913918;
+}
+.game-panel .ware select {
+  max-width: 100%;
+  min-height: 34px;
+  color: #492910;
+  font: 800 0.85rem / 1.2 var(--hud-font);
+  border-radius: 9px;
+  border: 1px solid #a06432;
+  background: #fff9df;
+}
+.game-panel .ware .offer-price,
+.game-panel .shop-wallet {
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width: 458px) or (max-height: 375px) {
+  .game-panel .market-filters {
+    gap: 4px;
+  }
+  .game-panel .market-filters .market-search,
+  .game-panel .market-filters .market-unlocked {
+    gap: 4px;
+    padding-inline: 6px;
+    font-size: 0.82rem;
+  }
+}
+@container (max-height: 375px) and (min-width: 500px) {
+  dialog.game-panel[data-panel="shop"] .panel-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 2px;
+  }
+  dialog.game-panel[data-panel="shop"]
+    .panel-body
+    > :not(.market-status, .market-filters) {
+    grid-column: 1 / -1;
+  }
+}

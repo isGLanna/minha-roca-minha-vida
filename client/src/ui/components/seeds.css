@@ -1,0 +1,41 @@
+.game-panel .seed-stock-filters {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr 1fr;
+  gap: 4px;
+  margin: 0 2px 12px;
+}
+
+.game-panel .seed-stock-filters button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px;
+  border: 1px solid #946432;
+  border-radius: 12px;
+  background: #fff3cf;
+  color: #583513;
+  font: 800 0.84rem / 1.2 var(--hud-font);
+  text-wrap: balance;
+  cursor: pointer;
+}
+
+.game-panel .seed-stock-filters button[aria-pressed="true"] {
+  border-color: #416629;
+  color: #fffef1;
+  background: #426625;
+  box-shadow: inset 0 -3px #294b1a;
+}
+
+.game-panel .seed-stock-filters button:focus-visible {
+  outline: 2px solid #145788;
+  outline-offset: 1px;
+}
+
+.game-panel .seed-empty {
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.game-panel .seed-entry[hidden],
+.game-panel .seed-empty:empty {
+  display: none;
+}

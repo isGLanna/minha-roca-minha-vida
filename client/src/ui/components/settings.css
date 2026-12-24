@@ -1,0 +1,111 @@
+.farm-settings {
+  min-width: 0;
+  margin: 0 0 12px;
+  padding: 0 12px 4px;
+  border: 1px solid #dbbe8b;
+  border-radius: 12px;
+  background: #fff9e7;
+  color: #54381f;
+  font-weight: 700;
+}
+
+.farm-settings legend {
+  padding: 0 6px;
+  color: #375f29;
+  font-weight: 900;
+}
+
+.farm-settings label + label,
+.farm-volume {
+  border-top: 1px solid #ebdbbb;
+}
+
+.game-panel .farm-settings label:has(input[type="checkbox"]) {
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+.farm-volume {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 8px;
+  padding-top: 8px;
+}
+
+.farm-volume output {
+  color: #375f29;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-volume input {
+  grid-column: 1 / -1;
+  margin: 0;
+  width: 100%;
+  height: 32px;
+  cursor: pointer;
+}
+
+.farm-settings input:focus-visible {
+  outline: 3px solid #225581;
+  outline-offset: 2px;
+}
+
+.farm-settings input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.game-panel .farm-settings input[type="checkbox"] {
+  appearance: none;
+  flex: none;
+  margin: 0;
+  width: 40px;
+  height: 23px;
+  border: 2px solid #71573a;
+  border-radius: 20px;
+  background: #937355;
+  cursor: inherit;
+}
+
+.farm-settings input[type="checkbox"]::before {
+  content: "";
+  display: block;
+  width: 15px;
+  height: 15px;
+  margin: 2px;
+  border-radius: 50%;
+  background: #fffdf5;
+  box-shadow: 0 1px 2px #42290f66;
+}
+
+.game-panel .farm-settings input:checked {
+  background: #4c823d;
+  border-color: #375f29;
+}
+
+.game-panel .farm-settings label:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.farm-settings #music-status:not(:empty) {
+  display: block;
+  color: #8c391d;
+  margin: 4px 0;
+  font-size: 0.88rem;
+}
+
+.farm-settings input:checked::before {
+  transform: translateX(17px);
+}
+
+@media (forced-colors: active) {
+  .game-panel .farm-settings input[type="checkbox"] {
+    appearance: auto;
+  }
+  .farm-settings input[type="checkbox"]::before {
+    content: none;
+  }
+}

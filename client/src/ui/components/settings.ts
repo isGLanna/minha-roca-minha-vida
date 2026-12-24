@@ -2,6 +2,8 @@ import { requiredElement } from "@platform/components/index";
 import type { createSounds } from "../../audio/sound.ts";
 import { hudCredits } from "../hud/hud.ts";
 import type { gamePanels } from "./panels.ts";
+import "./settings.css";
+
 export function settings(
   board: HTMLElement,
   scene: { focusPlayer(): void },
@@ -28,12 +30,22 @@ export function settings(
     const body = panels.open(
       "settings",
       "Configurações",
-      `<label class="game-pref"><input type="checkbox" id="game-glow"> Brilho dos botões</label>
-    <label class="game-pref"><input type="checkbox" id="game-hints"> Dicas das ferramentas</label>
-    <label class="game-pref"><input type="checkbox" id="game-sound"> Sons da roça</label>
-    <label class="game-pref"><input type="checkbox" id="game-music"> Música · Canto do Pomar</label>
-    <label class="game-pref">Volume da música <input type="range" id="music-volume" min="0" max="100"></label>
-    <small role="status" id="music-status"></small>
+      `<fieldset class="farm-settings">
+      <legend>Tela</legend>
+      <label>Brilho dos botões <input type="checkbox" id="game-glow"></label>
+      <label>Dicas das ferramentas <input type="checkbox" id="game-hints"></label>
+    </fieldset>
+    <fieldset class="farm-settings">
+      <legend>Áudio</legend>
+      <label>Sons da roça <input type="checkbox" id="game-sound"></label>
+      <label>Música · Canto do Pomar <input type="checkbox" id="game-music"></label>
+      <div class="farm-volume">
+        <label for="music-volume">Volume da música</label>
+        <output for="music-volume" aria-live="off"></output>
+        <input type="range" id="music-volume" min="0" max="100">
+      </div>
+      <small role="status" id="music-status"></small>
+    </fieldset>
     <button type="button" class="button" id="center-view">Centrar no personagem</button><details><summary>Créditos da arte</summary>${hudCredits}
     <small class="hud-credits">Ilustrações, personagens e sons criados para Minha Roça, Minha Vida com auxílio de IA. Efeitos gerados no navegador.</small></details>`,
     );
@@ -42,17 +54,44 @@ export function settings(
     audio.disabled = !(
       globalThis.AudioContext || "webkitAudioContext" in globalThis
     );
-    audio.onchange = async () => {
-      audio.checked = sounds.toggle();
-      if (audio.checked && (await sounds.start())) sounds.play("ativar");
-    };
     const music = requiredElement<HTMLInputElement>(body, "#game-music");
     const volume = requiredElement<HTMLInputElement>(body, "#music-volume");
     const status = requiredElement(body, "#music-status");
+    function showAudioError(message: string) {
+      status.textContent = message;
+      status.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+    audio.onchange = async () => {
+      status.textContent = "";
+      audio.checked = sounds.toggle();
+      if (!audio.checked) return;
+      const started = await sounds.start();
+      if (!audio.isConnected || !audio.checked) return;
+      if (started) sounds.play("ativar");
+      else {
+        if (sounds.enabled()) sounds.toggle();
+        audio.checked = false;
+        showAudioError("Não foi possível ativar os sons. Tente novamente.");
+      }
+    };
     music.checked = sounds.music.enabled();
     music.disabled = volume.disabled = audio.disabled;
     volume.value = String(sounds.music.volume());
-    volume.oninput = () => sounds.music.setVolume(volume.valueAsNumber);
+    const display = requiredElement<HTMLOutputElement>(
+      body,
+      'output[for="music-volume"]',
+    );
+    function showVolume() {
+      display.value = `${volume.value}%`;
+      volume.setAttribute("aria-valuetext", display.value);
+    }
+    showVolume();
+    volume.oninput = () => {
+      showVolume();
+      sounds.music.setVolume(volume.valueAsNumber);
+    };
+    if (audio.disabled)
+      status.textContent = "Áudio indisponível neste navegador.";
     music.onchange = async () => {
       status.textContent = "";
       sounds.music.setEnabled(music.checked);
@@ -61,8 +100,7 @@ export function settings(
       if (music.isConnected && music.checked && !sounds.music.playing()) {
         sounds.music.setEnabled(false);
         music.checked = false;
-        status.textContent =
-          "Não foi possível tocar a música. Tente novamente.";
+        showAudioError("Não foi possível tocar a música. Tente novamente.");
       }
     };
     for (const name of ["glow", "hints"] as const) {

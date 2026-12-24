@@ -2,6 +2,7 @@ import { api } from "@platform/api/index";
 import { requiredElement } from "@platform/components/index";
 import {
   type Catalog,
+  type FarmCommand,
   fertilizerDoses,
   type GameState,
   greenNotes,
@@ -25,10 +26,7 @@ import { filterMarket, market } from "./market.ts";
 interface Actions {
   account: () => void;
   enter: () => void;
-  send: (cmd: {
-    type: "buy" | "place" | "sell";
-    item: string;
-  }) => Promise<unknown>;
+  send: (cmd: FarmCommand) => Promise<unknown>;
 }
 
 const brl = new Intl.NumberFormat("pt-BR", {
@@ -52,8 +50,8 @@ function balanceRow(container: HTMLElement, state: GameState) {
   if (!container.firstElementChild)
     container.innerHTML = `<span class="wallet-value gold">${currencyIcon("coins")}<b></b><span class="sr-only"> moedas de ouro</span></span><span class="wallet-value cash">${currencyIcon("greenCoins")}<b></b><span class="sr-only"> notas verdes</span></span>`;
   const values = container.querySelectorAll("b");
-  values[0].textContent = String(state.farm?.coins ?? "—");
-  values[1].textContent = String(state.farm?.greenCoins ?? "—");
+  values[0].textContent = state.farm?.coins.toLocaleString("pt-BR") ?? "—";
+  values[1].textContent = state.farm?.greenCoins.toLocaleString("pt-BR") ?? "—";
 }
 export function fieldDesk(
   state: GameState,
@@ -99,7 +97,31 @@ export function fieldDesk(
           buy.dataset.buy = item.id;
           buy.dataset.currency = item.currency;
           let pending = false;
+          const payment = item.coinPrice
+            ? document.createElement("select")
+            : null;
+          if (payment) {
+            payment.setAttribute("aria-label", "Pagamento da gasolina");
+            payment.add(new Option(greenNotes(item.price), "greenCoins"));
+            payment.add(
+              new Option(
+                `${item.coinPrice?.toLocaleString("pt-BR")} moedas`,
+                "coins",
+              ),
+            );
+            requiredElement(card, ".offer-price").replaceWith(payment);
+            payment.onchange = () => update();
+          }
           const update = () => {
+            const currency =
+              payment?.value === "coins" ? "coins" : item.currency;
+            const price =
+              currency === "coins" && item.coinPrice
+                ? item.coinPrice
+                : item.price;
+            buy.dataset.currency = currency;
+            if (payment) payment.disabled = pending;
+
             const owned = state.farm?.inventory[item.id] ?? 0;
             const locked = levelOf(state.farm?.xp ?? 0) < item.level;
             const usable = !locked && (looseSeed || machine) && owned > 0;
@@ -118,10 +140,10 @@ export function fieldDesk(
               "aria-label",
               usable
                 ? `${verb} · ${item.name}`
-                : `${verb} ${pack ? "sementes de " : ""}${item.name} · ${item.price} ${walletName(item.currency)}${looseSeed ? " por plantio" : ""} · Nível ${item.level}`,
+                : `${verb} ${pack ? "sementes de " : ""}${item.name} · ${price} ${walletName(currency)}${looseSeed ? " por plantio" : ""} · Nível ${item.level}`,
             );
             const insufficient =
-              !usable && (state.farm?.[item.currency] ?? 0) < item.price;
+              !usable && (state.farm?.[currency] ?? 0) < price;
             const notes = [];
             if (owned && !machine)
               notes.push(
@@ -130,20 +152,30 @@ export function fieldDesk(
                   : `${owned} no inventário`,
               );
             if (looseSeed && usable) notes.push("sem cobrança");
-            if (!machine && !locked && insufficient && state.user) {
-              const missing = item.price - (state.farm?.[item.currency] ?? 0);
+            const lowBalance = Boolean(!locked && insufficient && state.user);
+            card.classList.toggle("insufficient", lowBalance);
+            if (lowBalance) {
+              const missing = price - (state.farm?.[currency] ?? 0);
               const amount =
-                item.currency === "greenCoins"
+                currency === "greenCoins"
                   ? greenNotes(missing)
-                  : `${missing} ${missing === 1 ? "moeda" : "moedas"} de ouro`;
+                  : `${missing.toLocaleString("pt-BR")} ${missing === 1 ? "moeda" : "moedas"} de ouro`;
               const shortage = `${missing === 1 ? "Falta" : "Faltam"} ${amount}`;
-              notes.push(shortage);
+              if (!machine) notes.push(shortage);
               buy.setAttribute(
                 "aria-label",
-                `${buy.getAttribute("aria-label")} · ${shortage}`,
+                `${buy.getAttribute("aria-label")} · ${machine ? "Saldo insuficiente" : shortage}`,
               );
             }
-            display(locked, locked ? "Bloqueado" : verb, notes.join(" · "));
+            display(
+              locked,
+              locked
+                ? "Bloqueado"
+                : lowBalance && machine
+                  ? "Saldo insuficiente"
+                  : verb,
+              notes.join(" · "),
+            );
             buy.disabled =
               pending ||
               locked ||
@@ -175,7 +207,17 @@ export function fieldDesk(
             pending = true;
             update();
             try {
-              await actions.send({ type: "buy", item: item.id });
+              const gold = payment?.value === "coins";
+              await actions.send({
+                type: "buy",
+                item: item.id,
+                ...(payment
+                  ? {
+                      currency: gold ? "coins" : "greenCoins",
+                      expectedPrice: gold ? item.coinPrice : item.price,
+                    }
+                  : {}),
+              });
               message.textContent = pack
                 ? `${item.name} · ${item.packSize} sementes no caderno. Use Plantar para escolher.`
                 : item.id === "adubo"
@@ -191,9 +233,16 @@ export function fieldDesk(
           };
           listing.append(card);
           update();
-          return { id: item.id, category: shopCategory(item), card, update };
+          return {
+            id: item.id,
+            name: item.name,
+            level: item.level,
+            category: shopCategory(item),
+            card,
+            update,
+          };
         });
-      filterMarket(
+      const updateLevel = filterMarket(
         body,
         cards,
         initialCategory,
@@ -212,6 +261,7 @@ export function fieldDesk(
         previousStatus = state.status;
         balanceRow(wallet, state);
         for (const c of cards) c.update();
+        updateLevel(levelOf(state.farm?.xp ?? 0));
       };
     } catch {
       if (listing.isConnected) {
@@ -551,6 +601,15 @@ export function fieldDesk(
         return row;
       }
       if (!stored) {
+        const last = state.farm?.objects.findLast(
+          (o) => o.kind === item.id && !o.id.startsWith("base-"),
+        );
+        if (!last || last.residents?.length) {
+          note.textContent = last
+            ? "Retire os animais antes de vender."
+            : "Retire do alojamento antes de vender.";
+          return row;
+        }
         note.className = "map-sale";
         note.textContent = "Vender retira 1 unidade do mapa.";
       }
@@ -597,7 +656,9 @@ export function fieldDesk(
       );
       const products = Object.entries(farm?.products ?? {});
       const placed = new Map<string, number>();
-      for (const object of farm?.objects ?? []) {
+      const onFarm =
+        farm?.objects.flatMap((o) => [o, ...(o.residents ?? [])]) ?? [];
+      for (const object of onFarm) {
         if (!object.id.startsWith("base-"))
           placed.set(
             object.kind,
@@ -610,6 +671,9 @@ export function fieldDesk(
         farm?.youngAnimals,
         products,
         [...placed],
+        farm?.objects
+          .filter((o) => o.residents?.length)
+          .map((o) => [o.id, o.residents?.map((a) => a.id)]),
         level,
         items.size,
         pending,
@@ -641,7 +705,7 @@ export function fieldDesk(
         preview.replaceChildren(heading, odds(next));
       }
       const labels = new Map(
-        farm?.objects.flatMap((o) =>
+        onFarm.flatMap((o) =>
           o.production
             ? [[o.production.product, o.production.label] as const]
             : [],

@@ -456,6 +456,7 @@ function model(id: string, ready: boolean, rear = false, tower = false) {
 }
 const widths: Record<string, number> = {
   curral: 154,
+  galinheiro: 99,
   estabulo: 122,
   moinho: 111,
   celeiro: 112,
@@ -490,25 +491,44 @@ const widths: Record<string, number> = {
   feno: 66,
   fogueira: 54,
 };
-function paving(c: Context, seed: number) {
-  const rng = random(seed);
+function paving(c: Context, variant: number) {
+  const rng = random(variant * 1793 + 509);
   const stones = drawStones();
   onGround(c, () => {
     c.translate(-0.5, -0.5);
-    c.fillStyle = "#ac885e";
+    c.fillStyle = "#886447";
     c.fillRect(0, 0, 1, 1);
     for (let row = 0; row < 3; row++) {
       const cols = row === 1 ? 3 : 2;
+      let edge = 0;
       for (let col = 0; col < cols; col++) {
-        const x = col / cols + 0.015;
-        const y = row / 3 + 0.015;
-        const w = 1 / cols - 0.03;
-        c.fillStyle = stones[Math.floor(rng() * stones.length)];
+        const x = edge + 0.009;
+        edge = col === cols - 1 ? 1 : (col + 1) / cols + (rng() - 0.5) * 0.125;
+        const y = row / 3 + 0.008;
+        const w = edge - x - 0.009;
+        const radius = 0.045 + rng() * 0.034;
+        // Uma faixa rebaixada entre as juntas dá espessura às lajes.
+        c.fillStyle = "#4c322772";
         c.beginPath();
-        c.roundRect(x, y, w, 0.285, 0.054);
+        c.roundRect(x + 0.01, y + 0.018, w, 0.3, radius);
         c.fill();
-        c.fillStyle = "#fff1bdb0";
-        c.fillRect(x + 0.05, y + 0.014, w - 0.1, 0.024);
+        const color = stones[Math.floor(rng() * stones.length)];
+        c.fillStyle = color;
+        c.beginPath();
+        c.roundRect(x, y, w, 0.31, radius);
+        c.fill();
+        c.fillStyle = "#70332265";
+        c.fill();
+        c.beginPath();
+        c.roundRect(x, y, w - 0.022, 0.27, radius);
+        c.fillStyle = color;
+        c.fill();
+        c.fillStyle = "#fff8d6a3";
+        c.fillRect(x + 0.047, y + 0.014, w - 0.122, 0.023);
+        c.fillRect(x + 0.012, y + 0.054, 0.02, 0.13);
+        c.fillStyle = "#815d4636";
+        c.fillRect(x + w * 0.54, y + 0.19, w * 0.22, 0.018);
+        c.fillRect(x + w * 0.36, y + 0.115, 0.024, 0.024);
       }
     }
   });
@@ -517,13 +537,11 @@ function paving(c: Context, seed: number) {
 function landmark(
   c: Context,
   kind: string,
-  seed: number,
   ready: boolean,
   time = 0,
   rear = false,
   wide = false,
 ) {
-  if (kind === "caminho") return paving(c, seed);
   if (time && animals.has(kind)) {
     const size = widths[kind];
     shadow(c, size * 0.42);
@@ -563,6 +581,66 @@ function landmark(
     return;
   }
   c.drawImage(img, -width / 2, -width * base, width, width);
+}
+// Usa miniaturas do mesmo cache do terreno e deixa a cerca e o peitoril à frente.
+function drawResidents(
+  c: Context,
+  home: WorldObject,
+  residents: WorldObject[],
+) {
+  c.save();
+  if (home.kind === "curral") {
+    if (!home.wide) c.scale(0.5, 0.5);
+    c.clip(new Path2D("M-118 -19 L0 -70 L118 -19 L0 31 Z"));
+    const positions = [
+      [-6, -9],
+      [55, 0],
+      [-43, 10],
+      [12, 23],
+    ];
+    for (let i = 0; i < Math.min(positions.length, residents.length); i++) {
+      const kind = residents[i].kind;
+      const img = model(kind, false);
+      if (!img) continue;
+      const [x, y] = positions[i];
+      const size = widths[kind] * 0.69;
+      c.drawImage(img, x - size / 2, y - 0.86 * size, size, size);
+    }
+  } else {
+    const scale = widths[home.kind] / 100;
+    const rear = (home.rotation ?? 0) >= 2;
+    c.scale(scale, scale);
+    c.transform(1, 0.416, 0, 1, 0, 10.5);
+    const stable = home.kind === "estabulo";
+    const coop = home.kind === "galinheiro";
+    const windows = coop
+      ? [-27, -11]
+      : stable
+        ? [-31, -12]
+        : [rear ? -13 : -24];
+    for (let i = 0; i < Math.min(windows.length, residents.length); i++) {
+      const img = model(residents[i].kind, false);
+      if (!img) continue;
+      const x = windows[i],
+        y = stable ? (rear ? -18 : -21) : -22;
+      c.save();
+      c.fillStyle = "#3c2927";
+      c.beginPath();
+      if (coop) {
+        // O peitoril e a caixa de ovos ficam à frente das aves.
+        c.roundRect(x - 6.5, y - 8, 13, 11, [5, 5, 0, 0]);
+      } else {
+        c.rect(x - 7, y - 6, 14, 12);
+        c.fill();
+      }
+      c.clip();
+      c.translate(x, y);
+      c.transform(1, -0.416, 0, 1, 0, 0);
+      c.drawImage(img, -8, coop ? -9 : -7, 17, 17);
+      c.restore();
+    }
+  }
+  c.restore();
 }
 function annotation(c: Context, count: number) {
   const label = `×${count > 999 ? "999+" : count}`;
@@ -619,16 +697,17 @@ export function drawObject(
           : 0.84
         : 1.22;
   c.scale(scale, scale);
-  const seed = Math.abs(
-    Math.round((object.col + 9) * 83 + (object.row + 9) * 37),
-  );
   const rotation = object.rotation ?? 0;
   c.save();
   if (object.wide && object.kind !== "curral") c.scale(1.38, 1.17);
   if (mirrored(object.kind, rotation)) c.scale(-1, 1);
-  if (tiles && object.kind === "caminho")
-    tiles.draw(c, `path/${seed}`, (brush) => paving(brush, seed));
-  else landmark(c, object.kind, seed, ready, time, rotation >= 2, object.wide);
+  if (object.kind === "caminho") {
+    // Passos diferentes nos dois eixos evitam uma mesma laje na diagonal.
+    const seed = ((Math.round(object.col * 5 + object.row * 2) % 12) + 12) % 12;
+    if (tiles) tiles.draw(c, `path/${seed}`, (brush) => paving(brush, seed));
+    else paving(c, seed);
+  } else landmark(c, object.kind, ready, time, rotation >= 2, object.wide);
+  if (object.residents?.length) drawResidents(c, object, object.residents);
   c.restore();
   if (object.quantity > 1) annotation(c, object.quantity);
   c.restore();
@@ -672,7 +751,7 @@ export function renderWorldItem(
   if (id === "caminho") {
     c.translate(size / 2, size / 2);
     c.scale(0.85, 0.85);
-    paving(c, 538);
+    paving(c, 0);
   } else {
     const icon = model(id, ready, rotation >= 2);
     if (icon) c.drawImage(icon, 0, 0, size, size);

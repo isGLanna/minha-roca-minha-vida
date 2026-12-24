@@ -61,13 +61,14 @@ export type Cursor =
 export type Facing = { horizontal: number; depth: number };
 export type Target =
   | { type: "plot"; value: Plot; key: string }
-  | { type: "object"; value: WorldObject; key: string };
+  | { type: "object"; value: WorldObject; key: string; shelterId?: string };
 export type ActionTarget = {
   type: "plot" | "object" | "cell";
   cell: Cell;
   stamp: string;
 };
 export interface Order extends ActionTarget {
+  shelterId?: string;
   intent: Intent;
   tool: Tool;
   key: string;
@@ -109,7 +110,7 @@ export interface SceneActions {
   onMachine(tool: MachineTool, cell: Cell): Result;
   onRemove(...args: EntityID): Result;
   onMove(type: "plot", id: number, cell: Cell): Result;
-  onMove(type: "object", id: string, cell: Cell): Result;
+  onMove(type: "object", id: string, cell: Cell, shelterId?: string): Result;
   onInspect?(...args: EntitySelection): void;
   onObject(object: WorldObject): Result;
   onCell(cell: Cell, intent: Intent, tool: Tool): Result;

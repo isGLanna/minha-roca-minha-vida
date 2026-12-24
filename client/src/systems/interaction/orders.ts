@@ -36,6 +36,7 @@ interface QueueControls {
 }
 
 import { cellKey } from "../../engine/scene/cells.ts";
+import { shelterCapacity } from "../../entities/buildings.ts";
 import { fits } from "../../entities/footprint.ts";
 import { cellPoint, project } from "../../rendering/camera/world.ts";
 import {
@@ -149,8 +150,19 @@ export function createOrderQueue(
         actions.canMove()
       );
     }
-    if (intent === "move")
-      return order.source !== undefined && dropAvailable(order.source, cell);
+    if (intent === "move") {
+      const destination = byObject.get(tileKey(cell));
+      const shelterId =
+        destination?.id !== order.source?.value.id &&
+        shelterCapacity(destination)
+          ? destination?.id
+          : undefined;
+      return (
+        shelterId === order.shelterId &&
+        order.source !== undefined &&
+        dropAvailable(order.source, cell)
+      );
+    }
     if (
       intent === "place" &&
       order.tool.startsWith("animal:") &&
@@ -287,7 +299,12 @@ export function createOrderQueue(
         if (order.source?.type === "plot")
           success = await actions.onMove("plot", order.source.value.id, cell);
         else if (order.source?.type === "object")
-          success = await actions.onMove("object", order.source.value.id, cell);
+          success = await actions.onMove(
+            "object",
+            order.source.value.id,
+            cell,
+            order.shelterId,
+          );
       } else if (intent === "remove") {
         if (order.type === "plot" && typeof order.sourceID === "number")
           success = await actions.onRemove("plot", order.sourceID);
@@ -333,6 +350,15 @@ export function createOrderQueue(
     )
       return;
     const target: Order = { ...order, tool, intent, key, ...extra };
+    if (intent === "move") {
+      const destination = byObject.get(tileKey(cell));
+      if (
+        destination &&
+        destination.id !== extra.source?.value.id &&
+        shelterCapacity(destination)
+      )
+        target.shelterId = destination.id;
+    }
     if (
       intent === "fertilize" &&
       !actions.reserveFertilizer(

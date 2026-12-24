@@ -1,3 +1,4 @@
+import { shelterCapacity } from "../../entities/buildings.ts";
 import { stepSlot } from "../../entities/footprint.ts";
 
 import type { Bounds, Cell } from "../../entities/model.ts";
@@ -122,14 +123,37 @@ export function bindSceneInput(
       hover = null;
     });
   }
+  function shelterCell(event: MouseEvent) {
+    const button = targetButton(
+      document.elementFromPoint(event.clientX, event.clientY),
+    );
+    if (!button) return null;
+    const cell = buttonCell(button);
+    const target = targetAt(cell);
+    return target?.type === "object" && shelterCapacity(target.value)
+      ? cell
+      : null;
+  }
   function eventCell(event: MouseEvent | KeyboardEvent) {
+    // Uma copa ou fachada pode cobrir o solo vizinho. A pá mira o chão.
+    if (
+      read().tool === "plow" &&
+      event instanceof MouseEvent &&
+      event.button === 0 &&
+      (event.type !== "click" || event.detail !== 0)
+    )
+      return cameraController.pointerCell(event, overlay);
     if (
       (read().tool.startsWith("animal:") ||
         read().tool.startsWith("relocate:")) &&
       event instanceof MouseEvent &&
       (event.button === 0 || event.type === "pointermove") &&
       (event.type !== "click" || event.detail !== 0)
-    )
+    ) {
+      if (read().tool.startsWith("relocate:") && read().tool !== "relocate:") {
+        const home = shelterCell(event);
+        if (home) return home;
+      }
       return cameraController.pointerCell(
         event,
         overlay,
@@ -138,6 +162,7 @@ export function bindSceneInput(
           : read().tool.split(":")[2],
         read().moveRotation,
       );
+    }
     const btn = targetButton(event.target);
     if (btn) return buttonCell(btn);
     return event instanceof MouseEvent
@@ -187,6 +212,10 @@ export function bindSceneInput(
     )
       return null;
     const source = gesture?.source;
+    if (source?.type === "object" && usesQuarter(source.value)) {
+      const home = shelterCell(event);
+      if (home) return home;
+    }
     return cameraController.pointerCell(
       event,
       overlay,
@@ -288,10 +317,20 @@ export function bindSceneInput(
       const cell = dragTo(event);
       releaseGesture();
       if (actions.canMove() && cell && cellKey(cell) !== source.key) {
+        const destination = targetAt(cell);
         if (dropAvailable(source, cell))
           requestOrder(cell, actionAt(cell), "move", {
             source,
           });
+        else if (
+          destination?.type === "object" &&
+          shelterCapacity(destination.value)
+        )
+          actions.onBlocked(
+            destination.value.kind === "galinheiro"
+              ? "Confira as 9 vagas do galinheiro. Só galinhas adultas podem entrar."
+              : "Verifique as vagas da instalação. Só animais adultos podem entrar.",
+          );
         else
           actions.onBlocked?.(
             usesQuarter(source.value)

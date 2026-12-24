@@ -469,7 +469,13 @@ export function mountFarm(
             "Guardado no inventário do caderno.",
           );
     },
-    onMove(type, id, { col, row, slot }) {
+    onMove(type, id, { col, row, slot }, shelterId?: string) {
+      if (typeof id === "string" && shelterId)
+        return command(
+          `object-${id}`,
+          { type: "move", object: id, shelterId },
+          "Animal alojado.",
+        );
       const target = typeof id === "number" ? { plot: id } : { object: id };
       return command(
         `${type}-${id}`,

@@ -1,0 +1,27 @@
+.friend-start .friend-search {
+  min-width: 0;
+  width: 100%;
+  margin-top: 3px;
+  padding: 6px;
+}
+
+.friend-start .friend-search[hidden],
+.game-panel .friend-plank .friend-lists li[hidden] {
+  display: none;
+}
+
+.friend-match-count {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.friend-plank .friend-lists:focus-visible,
+.friend-plank .friend-lists li:focus-visible,
+.friend-plank .friend-lists .button:focus-visible {
+  outline: 3px solid #244b64;
+  outline-offset: -3px;
+  border-radius: 9px;
+}

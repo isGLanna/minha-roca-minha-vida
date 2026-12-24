@@ -22,9 +22,13 @@ test("nível 60, compra de pacote, colheita e preparo em lote", async ({
   ).json();
   const { rewards, item } = await shopCatalog(page);
   const pitayaPrice = item("pitaya").price;
-  const remainingNotes = 100 - pitayaPrice - 2 * item("gasolina").price;
+  const remainingNotes = 100 - pitayaPrice - item("gasolina").price;
+  const fuelPrice = item("gasolina").coinPrice;
+  expect(fuelPrice).toBe(350);
+  const machineBudget =
+    item("arador").price + item("colheitadeira").price + 140;
   expect(rewards).toHaveLength(100);
-  expect(rewards[99].xpRequired).toBe(322710);
+  expect(rewards[99].xpRequired).toBe(367559);
   expect(rewards[99].greenCoins).toBe(101);
   execFileSync(
     "docker",
@@ -51,7 +55,7 @@ test("nível 60, compra de pacote, colheita e preparo em lote", async ({
     ],
     {
       cwd: fileURLToPath(new URL("../../../Terreno Games/", import.meta.url)),
-      input: `UPDATE farms SET xp=:'xp'::integer, coins=2020140, green_coins=100,
+      input: `UPDATE farms SET xp=:'xp'::integer, coins=${machineBudget + Number(fuelPrice)}, green_coins=100,
           plots=jsonb_set(jsonb_set(plots,'{4}',(plots->0)||'{"id":4,"row":1,"col":0}'::jsonb),
           '{5}',(plots->0)||'{"id":5,"row":1,"col":1}'::jsonb)
           WHERE user_id=:'id'::uuid;`,
@@ -101,11 +105,14 @@ test("nível 60, compra de pacote, colheita e preparo em lote", async ({
   await expect(page.locator("#green-coins")).toHaveText(
     String(100 - pitayaPrice - item("gasolina").price),
   );
+  await page.getByLabel("Pagamento da gasolina").selectOption("coins");
   await page.locator("[data-buy=gasolina]").click();
   await expect(page.locator("#green-coins")).toHaveText(String(remainingNotes));
-  await expect(page.locator("#coins")).toHaveText("2020140");
+  await expect(page.locator("#coins")).toHaveText(String(machineBudget));
   await page.locator("[data-buy=arador]").click();
-  await expect(page.locator("#coins")).toHaveText("1050140");
+  await expect(page.locator("#coins")).toHaveText(
+    String(machineBudget - item("arador").price),
+  );
   await page.locator("[data-buy=colheitadeira]").click();
   await expect(page.locator("#coins")).toHaveText("140");
   const unowned = page

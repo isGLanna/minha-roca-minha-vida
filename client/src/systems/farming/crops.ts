@@ -27,6 +27,9 @@ interface Crop {
 export const crops: Record<string, Crop> = {};
 export let initialWorld: CropResponse["world"] | undefined;
 const names: Readonly<Record<string, string>> = {
+  rabanete: "Rabanete",
+  alface: "Alface",
+  beterraba: "Beterraba",
   couve: "Couve",
   quiabo: "Quiabo",
   "batata-doce": "Batata-doce",
@@ -188,7 +191,7 @@ export function visitingFarm(): Farm {
         plantedAt: new Date(planted).toISOString(),
         readyAt: new Date(planted + growth).toISOString(),
         rotAt: new Date(
-          planted + growth + Math.max(3 * 3600000, growth / 2),
+          planted + growth + Math.max(12 * 3600000, growth),
         ).toISOString(),
       };
     }),

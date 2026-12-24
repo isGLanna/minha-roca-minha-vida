@@ -7,6 +7,7 @@ export interface Item {
   category: string;
   currency: Wallet;
   price: number;
+  coinPrice?: number;
   description: string;
   level: number;
   sellPrice: number;
@@ -60,6 +61,7 @@ export interface Farm {
   bounds: { minCol: number; maxCol: number; minRow: number; maxRow: number };
   objects: {
     id: string;
+    residents?: WorldObject[];
     kind: string;
     col: number;
     row: number;
@@ -161,6 +163,7 @@ export const walletName = (wallet: Wallet) =>
   wallet === "coins" ? "moedas de ouro" : "notas verdes";
 export const objectNames: Record<string, string> = {
   caminho: "Caminho de pedras",
+  galinheiro: "Galinheiro",
   curral: "Curral",
   estabulo: "Estábulo",
   macieira: "Macieira",
@@ -215,7 +218,16 @@ export type MachineTool =
   | "colheitadeira-4"
   | "fertilizador-4";
 export type FarmCommand =
-  | { type: "buy"; item: string; slot?: number; col?: number; row?: number }
+  | { type: "move"; object: string; shelterId: string }
+  | {
+      type: "buy";
+      item: string;
+      currency?: Wallet;
+      expectedPrice?: number;
+      slot?: number;
+      col?: number;
+      row?: number;
+    }
   | {
       type: "place" | "sell";
       item: string;

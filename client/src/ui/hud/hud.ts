@@ -1,6 +1,7 @@
 import { progressOf } from "../../entities/model.ts";
 import { currencyIcon } from "./currency.ts";
 import { pictograms } from "./icons.ts";
+import "./hud.css";
 
 type Pictogram = keyof typeof pictograms;
 interface Control {
@@ -52,6 +53,7 @@ export function showProgress(main: HTMLElement, totalXP?: number): void {
   const fraction = main.querySelector<HTMLElement>("#xp-fraction");
   const bar = main.querySelector<HTMLProgressElement>("#xp-progress");
   if (!level || !fraction || !bar) return;
+  const profile = level.closest("button");
   if (level.dataset.xp === String(totalXP)) return;
   level.dataset.xp = String(totalXP);
   if (totalXP === undefined) {
@@ -59,27 +61,39 @@ export function showProgress(main: HTMLElement, totalXP?: number): void {
     fraction.textContent = "";
     bar.removeAttribute("value");
     bar.removeAttribute("aria-valuetext");
-    level.closest("button")?.removeAttribute("aria-description");
+    profile?.removeAttribute("aria-description");
+    profile?.removeAttribute("title");
+    delete fraction.dataset.compact;
     return;
   }
-  const { level: current, max, earned, needed } = progressOf(totalXP);
+  const {
+    level: current,
+    max,
+    earned,
+    needed,
+    remaining,
+  } = progressOf(totalXP);
   const total = document.createElement("span");
   total.className = "sr-only";
   total.textContent = ` · ${totalXP} XP acumulados`;
   level.replaceChildren(`Nível ${current}`, total);
   fraction.textContent = max ? "Máximo" : `${earned}/${needed} XP`;
+  // No celular, a porcentagem permanece abaixo de 100 até a troca de nível.
+  fraction.dataset.compact = max
+    ? "Máximo"
+    : `${Math.floor((earned * 100) / needed)}%`;
   bar.max = needed;
   bar.value = earned;
   const progress = max
     ? "Nível máximo."
     : `${earned} de ${needed} XP neste nível.`;
   bar.setAttribute("aria-valuetext", `${progress} ${totalXP} XP no total.`);
-  level
-    .closest("button")
-    ?.setAttribute(
-      "aria-description",
-      `Nível ${current}. ${progress} ${totalXP} XP acumulados.`,
-    );
+  const next = max
+    ? ""
+    : ` Falta${remaining === 1 ? "" : "m"} ${remaining} XP para o nível ${current + 1}.`;
+  const summary = `Nível ${current}. ${progress}${next} ${totalXP} XP acumulados.`;
+  profile?.setAttribute("aria-description", summary);
+  if (profile) profile.title = summary;
 }
 
 export function markLocked(card: HTMLElement, locked: boolean) {

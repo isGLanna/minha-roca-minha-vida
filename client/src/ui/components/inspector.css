@@ -1,0 +1,54 @@
+.game-panel .entity-lines[data-phase="early"] p:nth-child(-n + 2) {
+  color: #345728;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.game-panel .entity-lines[data-phase="early"] p:first-child,
+.game-panel .entity-lines[data-phase="rotten"] p:first-child,
+.game-panel .resident-status.at-limit {
+  color: #8c391d;
+}
+
+.game-panel .entity-lines[data-phase="early"] p:nth-child(3) {
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  font-weight: 500;
+  color: #574831;
+}
+
+.game-panel .shelter-occupancy,
+.game-panel .shelter-reward {
+  margin: 10px 0 6px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  color: #345728;
+}
+
+.game-panel .shelter-occupancy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.game-panel .shelter-occupancy progress {
+  width: 100%;
+  height: 12px;
+}
+
+.game-panel .shelter-reward:empty {
+  display: none;
+}
+
+.game-panel .shelter-residents .resident-status {
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-panel .shelter-residents .resident-row {
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  overflow-wrap: anywhere;
+}

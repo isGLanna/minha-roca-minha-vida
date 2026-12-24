@@ -30,7 +30,7 @@ export function expansionOffer(
   const height = bounds.maxRow - bounds.minRow + 1;
   const count = Math.max(0, (width + height - 16) / expansionStep);
   const cost = 5 + count * 2;
-  const requiredLevel = (count + 1) * 5;
+  const requiredLevel = (count + 1) * 4;
   if (level < requiredLevel) return null;
   function price(length: number): ExpansionPrice | null {
     const cells = length * expansionStep;

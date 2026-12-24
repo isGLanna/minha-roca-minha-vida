@@ -73,6 +73,7 @@ test("dicas da avó acompanham a colheita, o preparo e o plantio. O som é opcio
   await music.check();
   expect((await track).ok()).toBeTruthy();
   await page.locator("#music-volume").fill("23");
+  await expect(page.locator('output[for="music-volume"]')).toHaveText("23%");
   await page.reload();
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
   await page.locator("#settings").click();
@@ -86,7 +87,7 @@ test("dicas da avó acompanham a colheita, o preparo e o plantio. O som é opcio
   await expect(card).toBeVisible();
 });
 
-test("a feira exibe arte nas 73 ofertas e filtra as 36 sementes sem repetição", async ({
+test("a feira exibe arte nas 78 ofertas e filtra as 40 sementes sem repetição", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -106,7 +107,7 @@ test("a feira exibe arte nas 73 ofertas e filtra as 36 sementes sem repetição"
   await snap("roca-zefa");
   await page.locator("#shop").click();
   const cards = page.locator(".ware");
-  await expect(cards).toHaveCount(73);
+  await expect(cards).toHaveCount(78);
   // A loja desenha cada item quando o cartão entra na área visível.
   await cards.evaluateAll(async (nodes) => {
     for (const node of nodes) {
@@ -181,8 +182,8 @@ test("a feira exibe arte nas 73 ofertas e filtra as 36 sementes sem repetição"
         .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-buy")))),
     );
   }
-  expect(ids).toHaveLength(36);
-  expect(new Set(ids).size).toBe(36);
+  expect(ids).toHaveLength(40);
+  expect(new Set(ids).size).toBe(40);
   expect(ids).not.toContain("goiaba");
   await page.locator("[data-category=arvores]").click();
   await expect(page.locator(".ware:visible")).toHaveCount(8);

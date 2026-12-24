@@ -111,7 +111,7 @@ export function walkingPath(
   bounds: Bounds,
   blocked: ReadonlySet<string>,
   objects: Obstacles,
-  approach = false,
+  approach: boolean | "till" = false,
   interrupted?: { position: Cell; otherEnd?: Cell },
 ): Cell[] | null {
   if (!isInside(target, bounds)) return null;
@@ -130,8 +130,32 @@ export function walkingPath(
         : approach
           ? adjacent(target, 1)
           : [target];
-  // Lotes também podem ser atendidos a partir dos corredores entre os sulcos.
-  if (approach && blocked.has(targetKey) && !objects.get(targetKey)?.blocking)
+  // Um vizinho livre pode ficar do outro lado do alvo, sem acesso.
+  // A pá também alcança o solo pelas bordas e cruzamentos dos corredores.
+  if (approach === "till" && !tree && !objects.has(targetKey)) {
+    for (const [dx, dy] of directions)
+      candidates.push({ col: target.col + dx / 2, row: target.row + dy / 2 });
+    // Se uma parede fecha a passagem junto ao sulco, trabalhe da lateral
+    // do canteiro vizinho, desde que a borda em direção ao alvo esteja livre.
+    for (const [dx, dy] of axes) {
+      const col = target.col + dx,
+        row = target.row + dy;
+      const key = keyOf({ col, row });
+      if (!blocked.has(key) || objects.has(key)) continue;
+      for (const side of [-0.5, 0.5]) {
+        const edge = {
+          col: col - dx / 2 + dy * side,
+          row: row - dy / 2 + dx * side,
+        };
+        if (!walkable(edge, bounds, blocked, objects))
+          candidates.push({ col: col + dy * side, row: row + dx * side });
+      }
+    }
+  } else if (
+    approach &&
+    blocked.has(targetKey) &&
+    !objects.get(targetKey)?.blocking
+  )
     candidates.push(...adjacent(target, 0.5));
   const goals = candidates.filter((p) => walkable(p, bounds, blocked, objects));
   // Na última quina livre, só restam os corredores entre os canteiros.

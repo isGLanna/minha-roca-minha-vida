@@ -46,6 +46,23 @@ async function generate(page: import("@farm-playwright").Page) {
         "/farm-source/rendering/environment/botany.ts"
       );
       const { pictograms } = await import("/farm-source/ui/hud/icons.ts");
+      const { itemSvg } = await import(
+        "/farm-source/rendering/characters/work-items.ts"
+      );
+      const svg: Record<string, string> = { ...pictograms };
+      for (const item of [
+        "harvest",
+        "clear",
+        "milk",
+        "eggs",
+        "truffle",
+        "wool",
+        "freight",
+        "fruit",
+      ] as const) {
+        svg[item] =
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" stroke-linejoin="round">${itemSvg(item)}</svg>`;
+      }
       const { renderSamples } = await import("/farm-source/audio/sound.ts");
       const { drawAvatar, avatarPalettes } = await import(
         "/farm-source/rendering/characters/avatar.ts"
@@ -133,7 +150,7 @@ async function generate(page: import("@farm-playwright").Page) {
       return {
         icons,
         cuts,
-        svg: pictograms,
+        svg,
         sounds: await renderSamples(rate),
         portrait,
       };

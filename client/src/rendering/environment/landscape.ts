@@ -137,7 +137,15 @@ export function drawDetails(c: Context, id: string, animal: boolean) {
       }
     }
   } else if (
-    ["celeiro", "cabana", "moinho", "poco", "estabulo", "oficina"].includes(id)
+    [
+      "galinheiro",
+      "celeiro",
+      "cabana",
+      "moinho",
+      "poco",
+      "estabulo",
+      "oficina",
+    ].includes(id)
   ) {
     if (season() === "winter") snowPile(c, 48, 91, 1.1);
   }
