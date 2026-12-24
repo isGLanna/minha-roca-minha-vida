@@ -1,59 +1,78 @@
 # Economia do cultivo e da loja
 
-Uma fazenda nova tem 40 moedas de ouro, 12 canteiros e duas safras maduras, mirtilo e cenoura. No nível 1, a conta recebe cinco notas verdes e um presente sorteado. Os estoques de gasolina e adubo começam vazios. O jogador começa com zero XP e pode plantar mirtilo e cenoura. O milho é liberado no nível 2. O primeiro canteiro tem mirtilo pronto. A primeira colheita dá 7 moedas e 4 XP.
+Uma fazenda nova tem 40 moedas de ouro, 12 canteiros e duas safras maduras, mirtilo e cenoura. No nível 1, a conta recebe cinco notas verdes e um presente sorteado. Os estoques de gasolina e adubo começam vazios. O jogador começa com zero XP e pode plantar mirtilo e cenoura. O milho é liberado no nível 2. O primeiro canteiro tem mirtilo pronto. A primeira colheita dá 40 moedas e 2 XP.
 
 ## Sementes e colheitas
 
 O plantio usa primeiro uma unidade do estoque, inclusive uma semente recebida de presente antes do nível de compra. Sem estoque, a pitaya exige uma compra explícita de pacote. Para sementes avulsas, o servidor verifica o nível e desconta o preço indicado na moeda da cultura. A compra de uma semente avulsa ocorre no plantio. O jogador que escolheu usar uma semente de presente recebe um aviso se a unidade já tiver sido consumida.
 
-Cada safra colhida a tempo paga o ouro e o XP da tabela. Se um amigo colher durante uma visita, o dono recebe a safra e ambos recebem o mesmo XP. Ajudar pode render um presente de nível ao visitante. Limpar uma planta apodrecida não rende moeda nem XP.
+Cada safra colhida a tempo paga o ouro por unidade multiplicado por 10 ou 13 e o XP uma única vez. Se um amigo colher durante uma visita, o dono recebe a safra e ambos recebem o mesmo XP. Ajudar pode render um presente de nível ao visitante. Limpar uma planta apodrecida não rende moeda nem XP.
 
 ### Valor de colheita
 
-Cinco das nove culturas da primeira faixa amadurecem entre 16 e 36 horas. O espinafre rende 17 moedas líquidas a cada 8 horas, ou 51 por dia. O arroz do tier 2 cresce em solo comum por 40 horas e recebe o bônus do nível 10.
+O lucro de referência é de **150 moedas líquidas por dia por unidade**. Um canteiro rende 10 unidades maduras sem adubo. A tabela usa o custo de uma semente, replantio imediato e a duração completa, inclusive para ciclos de vários dias. Veja também a [distribuição de XP por cultura](xp-plantas.md).
 
-A referência de 200 moedas por canteiro ao dia orienta o balanceamento. O servidor mantém a base de colheita independente da compra. A cada dez níveis completos de desbloqueio da planta, aplique mais 2% sobre a base e arredonde ao inteiro mais próximo. O nível atual do fazendeiro não altera esse valor. O adubo entra por último.
+1. Ordene as culturas dentro do tier pela margem diária anterior por unidade, da menor à maior. Use a posição a partir de zero dividida pelo número de intervalos para interpolar entre os limites. A ordem fica registrada em [economy.go](../../server/game/economy.go). Uma espécie muito lucrativa influencia apenas sua posição na lista.
+2. Some a variação estável do identificador, de −1,5 a +1,5 ponto percentual, e limite a taxa à faixa do tier. As faixas são −20% a +5% no primeiro, −10% a +15% no segundo, −5% a +20% no terceiro e +50% a +100% nas raras. A [regra de cálculo](../../server/game/economy/crops.go) usa FNV-1a de 32 bits para manter o valor igual entre sessões.
+3. Sobre a base, some 2% por dez níveis completos de desbloqueio e 5% × (4 − log₁₀ dos minutos, arredondado ao inteiro mais próximo), com piso de zero para o bônus de tempo. O mirtilo de 20 minutos recebe 15%. Só a base comum fica entre 120 e 180. As raras partem de 225 a 300.
+4. Multiplique a meta diária pelo ciclo em dias. Some um décimo do custo por semente e arredonde o pagamento unitário para a moeda inteira mais próxima. Uma nota equivale a três moedas somente para essa conta. Na pitaya, divida o custo do pacote por 15 antes de distribuir entre as 10 unidades.
+5. Para conferir a última coluna, use (pagamento por unidade − custo da semente ÷ 10) × 86.400 ÷ segundos. A diferença entre a meta e a margem efetiva decorre do arredondamento. Com adubo são 13 unidades e o custo adicional é 1/9 do saco por canteiro. A colheita precoce paga metade do total, arredondado para baixo, e preserva o XP.
 
-| Cultura | Faixa | Nível | Compra | Duração | XP | Colheita em ouro |
-|---|---|---:|---:|---:|---:|---:|
-| Mirtilo | 1 | 1 | 2 ouro | 20 min | 4 | 7 |
-| Milho | 1 | 2 | 4 ouro | 32 h | 3 | 191 |
-| Cenoura | 1 | 1 | 2 ouro | 16 h | 2 | 98 |
-| Feijão | 1 | 2 | 8 ouro | 12 h | 5 | 36 |
-| Espinafre | 1 | 3 | 7 ouro | 8 h | 6 | 24 |
-| Amendoim | 1 | 4 | 10 ouro | 20 h | 7 | 70 |
-| Arroz | 2 | 10 | 12 ouro | 40 h | 8 | 93 |
-| Morango | 1 | 8 | 15 ouro | 28 h | 9 | 176 |
-| Melancia | 1 | 9 | 16 ouro | 36 h | 11 | 248 |
-| Abacaxi | 1 | 9 | 18 ouro | 48 h | 12 | 380 |
-| Maracujá | 2 | 10 | 22 ouro | 36 h | 18 | 319 |
-| Melão | 2 | 11 | 20 ouro | 24 h | 16 | 249 |
-| Girassol | 2 | 12 | 16 ouro | 24 h | 15 | 241 |
-| Abóbora | 2 | 13 | 16 ouro | 18 h | 10 | 220 |
-| Framboesa | 2 | 14 | 20 ouro | 48 h | 14 | 475 |
-| Tulipa | 2 | 15 | 40 ouro | 48 h | 45 | 526 |
-| Uva | 2 | 16 | 15 ouro | 12 h | 13 | 134 |
-| Amora | 2 | 17 | 21 ouro | 60 h | 15 | 490 |
-| Semente Mutante | Rara | 18 | 4 notas | 72 h | 80 | 2448 |
-| Abóbora Gigante | 3 | 25 | 116 ouro | 96 h | 90 | 1316 |
-| Copo de Leite | 3 | 28 | 28 ouro | 72 h | 38 | 778 |
-| Lichia | 3 | 30 | 30 ouro | 72 h | 56 | 785 |
-| Pitaya | Rara | 33 | 3 notas por 15 | 120 h | 22 | 1357 |
-| Kiwi | 3 | 35 | 30 ouro | 84 h | 44 | 885 |
-| Carambola | 3 | 40 | 42 ouro | 168 h | 68 | 1587 |
-| Acerola | 3 | 45 | 35 ouro | 144 h | 23 | 1643 |
+O mirtilo passou de 20 para 15 moedas por semente para aproximar a margem diária da meta com pagamento inteiro. São 40 moedas brutas e 25 líquidas por canteiro em 20 minutos. A cenoura custa 20 e rende 970 ou 1.261 com adubo.
+
+| Cultura | Tier | Nível | Ciclo | Compra | XP | Pagamento unitário anterior → novo | Lucro/dia anterior | Base/dia | Bônus | Lucro/dia novo |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Espinafre | 1 | 3 | 8 h | 70 | 19 | 24 → 49 | 51,00 | 120,00 | +5% | 126,00 |
+| Feijão | 1 | 2 | 12 h | 80 | 25 | 36 → 72 | 56,00 | 121,53 | +5% | 128,00 |
+| Amendoim | 1 | 4 | 20 h | 100 | 32 | 70 → 120 | 72,00 | 125,98 | +5% | 132,00 |
+| Morango | 1 | 8 | 28 h | 150 | 38 | 176 → 170 | 138,00 | 126,55 | +5% | 132,86 |
+| Milho | 1 | 2 | 32 h | 40 | 43 | 191 → 189 | 140,25 | 131,90 | +5% | 138,75 |
+| Cenoura | 1 | 1 | 16 h | 20 | 29 | 98 → 97 | 144,00 | 135,76 | +5% | 142,50 |
+| Trigo | 1 | 3 | 6 h | 60 | 17 | 43 → 43 | 148,00 | 139,08 | +5% | 148,00 |
+| Melancia | 1 | 9 | 36 h | 160 | 48 | 248 → 240 | 154,67 | 142,08 | +5% | 149,33 |
+| Couve | 1 | 5 | 4 h | 90 | 13 | 35 → 35 | 156,00 | 140,95 | +10% | 156,00 |
+| Quiabo | 1 | 6 | 6 h | 110 | 16 | 53 → 49 | 168,00 | 143,95 | +5% | 152,00 |
+| Batata-doce | 1 | 7 | 24 h | 130 | 35 | 193 → 168 | 180,00 | 147,33 | +5% | 155,00 |
+| Abacaxi | 1 | 9 | 48 h | 180 | 60 | 380 → 335 | 181,00 | 150,86 | +5% | 158,50 |
+| Mandioca | 1 | 8 | 40 h | 150 | 50 | 335 → 289 | 192,00 | 156,30 | +5% | 164,40 |
+| Mirtilo | 1 | 1 | 20 min | 15 | 2 | 7 → 4 | 360,00 | 156,16 | +15% | 180,00 |
+| Amora | 2 | 17 | 60 h | 210 | 89 | 490 → 367 | 187,60 | 135,60 | +2% | 138,40 |
+| Arroz | 2 | 10 | 40 h | 120 | 62 | 332 → 261 | 192,00 | 139,76 | +7% | 149,40 |
+| Maracujá | 2 | 10 | 36 h | 220 | 57 | 319 → 251 | 198,00 | 142,99 | +7% | 152,67 |
+| Maxixe | 2 | 12 | 12 h | 160 | 33 | 118 → 92 | 204,00 | 142,84 | +7% | 152,00 |
+| Chuchu | 2 | 14 | 20 h | 180 | 39 | 198 → 148 | 216,00 | 146,24 | +7% | 156,00 |
+| Girassol | 2 | 12 | 24 h | 160 | 40 | 241 → 179 | 225,00 | 152,47 | +7% | 163,00 |
+| Framboesa | 2 | 14 | 48 h | 200 | 74 | 475 → 348 | 227,50 | 153,36 | +7% | 164,00 |
+| Jiló | 2 | 16 | 16 h | 200 | 36 | 172 → 133 | 228,00 | 158,75 | +7% | 169,50 |
+| Melão | 2 | 11 | 24 h | 200 | 39 | 249 → 193 | 229,00 | 161,56 | +7% | 173,00 |
+| Uva | 2 | 16 | 12 h | 150 | 32 | 134 → 103 | 238,00 | 164,47 | +7% | 176,00 |
+| Pimenta-malagueta | 2 | 19 | 30 h | 240 | 48 | 324 → 246 | 240,00 | 165,77 | +7% | 177,60 |
+| Tulipa | 2 | 15 | 48 h | 400 | 70 | 526 → 398 | 243,00 | 167,14 | +7% | 179,00 |
+| Abóbora | 2 | 13 | 18 h | 160 | 33 | 220 → 154 | 272,00 | 171,98 | +7% | 184,00 |
+| Carambola | 3 | 40 | 168 h | 420 | 288 | 1587 → 1132 | 220,71 | 144,18 | +8% | 155,71 |
+| Kiwi | 3 | 35 | 84 h | 300 | 157 | 885 → 580 | 244,29 | 148,32 | +6% | 157,14 |
+| Copo de Leite | 3 | 28 | 72 h | 280 | 152 | 778 → 500 | 250,00 | 151,43 | +4% | 157,33 |
+| Lichia | 3 | 30 | 72 h | 300 | 150 | 785 → 540 | 251,67 | 160,25 | +6% | 170,00 |
+| Inhame | 3 | 26 | 72 h | 300 | 151 | 786 → 538 | 252,00 | 162,97 | +4% | 169,33 |
+| Taioba | 3 | 32 | 48 h | 340 | 114 | 562 → 411 | 264,00 | 169,65 | +11% | 188,50 |
+| Acerola | 3 | 45 | 144 h | 350 | 220 | 1643 → 1160 | 268,00 | 173,61 | +8% | 187,50 |
+| Abóbora Gigante | 3 | 25 | 96 h | 1160 | 169 | 1316 → 860 | 300,00 | 178,87 | +4% | 186,00 |
+| Pitaya | Rara | 33 | 120 h | 30 notas / 15 | 203 | 1357 → 1193 | 271,28 | 225,00 | +6% | 238,48 |
+| Semente Mutante | Rara | 18 | 72 h | 40 notas | 146 | 2448 → 930 | 812,00 | 300,00 | +2% | 306,00 |
+
+[Ver os canteiros e os produtos da feira](../art/horta-brasileira.png)
 
 ### Solo e adubo
 
-Preparar a terra e limpar plantações perdidas são ações gratuitas. Cada dose de adubo custa uma nota verde e pode ser revendida por uma moeda de ouro. A compra coloca a dose no inventário. A aplicação consome uma unidade depois de validar o canteiro. É possível adubar uma vez por ciclo, na terra preparada ou durante o crescimento. O servidor recusa a aplicação se faltar adubo, se o canteiro estiver esgotado ou adubado ou se a cultura já tiver amadurecido. Nessas situações, o estoque permanece intacto. O servidor multiplica o ouro da colheita por 1,25 e arredonda para cima. No milho, o pagamento passa de 191 para 239 moedas. O XP permanece igual.
+Cada saco custa uma nota verde e contém 9 doses. Só sacos inteiros podem ser revendidos. Aplique uma dose antes do plantio em um canteiro preparado e vazio. Aplicações inválidas preservam o estoque. Remover um canteiro adubado restitui uma dose. O rendimento passa de 10 para 13 unidades, sem alterar o XP nem o prazo.
 
-Mover o canteiro conserva o adubo e os prazos. Colher encerra o efeito do adubo e deixa o solo esgotado. É preciso arar o lote antes de plantar novamente. A limpeza de uma safra apodrecida também remove o adubo.
+Colher encerra o efeito do adubo e deixa o solo esgotado. É preciso arar o lote antes de plantar novamente. A limpeza de uma safra apodrecida também remove o adubo.
 
 ## Loja, inventário e prêmios
 
-O [catálogo](../../shared/catalogs/items.json) tem 63 ofertas, 55 em ouro e oito em notas. São 26 sementes, dez animais, oito árvores, seis construções, cinco decorações, dois insumos e seis máquinas.
+O [catálogo](../../shared/catalogs/items.json) tem 74 ofertas, 66 em ouro e oito em notas. São 37 sementes, dez animais, oito árvores, seis construções, cinco decorações, dois insumos e seis máquinas.
 
-O adubo é liberado no nível 4 e a gasolina no nível 14. A gasolina é adquirida exclusivamente na loja por uma nota verde e rende uma moeda de ouro na revenda. O arador prepara canteiros esgotados e a colheitadeira recolhe safras maduras. O fertilizador aplica um saco de adubo por alvo. Cada passada consome um galão. Os modelos ×4 trabalham em 2 × 2 e os modelos ×9 em 3 × 3. Com menos de quatro, o servidor preserva o combustível e todos os canteiros.
+O adubo é liberado no nível 4 e a gasolina no nível 14. A gasolina é adquirida exclusivamente na loja por uma nota verde e rende uma moeda de ouro na revenda. O arador prepara canteiros esgotados e a colheitadeira recolhe safras maduras. O fertilizador aplica uma dose de adubo por canteiro vazio. Cada passada consome um galão. Os modelos ×4 trabalham em 2 × 2 e os modelos ×9 em 3 × 3. Com menos de quatro, o servidor preserva o combustível e todos os canteiros.
 
 O preço de revenda é sempre em ouro e fica abaixo do custo equivalente de aquisição. O catálogo mostra o preço de uma unidade mesmo para itens recebidos gratuitamente. Peças iniciais da fazenda ficam fora do estoque vendável.
 
@@ -92,8 +111,6 @@ As três árvores iniciais já vêm com frutos. Após a primeira coleta, seguem 
 
 A média diária de longo prazo pressupõe coletas pontuais e um quadrado com nove aves, quatro árvores, quatro porcos, quatro carneiros ou três animais grandes. O cálculo distribui o pagamento pelos dias de cada ciclo e exclui o investimento inicial. A macieira rende 160 por quadrado ao dia e a goiabeira, 266. Os preços de compra e os prazos continuam iguais. O boi participa da reprodução e não gera coleta.
 
-Um canteiro de mirtilo rende 5 moedas líquidas a cada 20 minutos. Com 72 colheitas e replantio imediato, chega a 360 moedas por dia, uma exceção ao limite de 300 da faixa comum. Milho e cenoura rendem, em média, 140 e 144 moedas líquidas por dia, respectivamente.
-
 ### Criação de animais
 
 Mantenha os animais no terreno. Cada vaca com um boi ou égua com um cavalo tem seu próprio prazo de 7 a 14 dias. Galinhas, porcos e carneiros formam pares da mesma espécie. A cria nasce no inventário e atinge a fase adulta em 2 a 7 dias, inclusive fora do jogo. Os prazos são atualizados ao abrir a fazenda ou executar uma ação. Ausências longas não acumulam várias ninhadas por par.
@@ -102,7 +119,7 @@ O bezerro herda a raça da mãe, o potro vira cavalo e o pintinho herda a cor da
 
 ### Leitura pelas telas
 
-A loja usa `GET /api/shop` para obter os itens e prêmios. Os campos `level`, `price`, `currency` e `sellPrice` informam nível mínimo, preço, moeda e valor de revenda. Os campos `growSeconds`, `reward` e `xp` informam o tempo, o ouro e a experiência por ciclo. Em `GET /api/crops`, a sementeira consulta os mesmos valores e o preço no campo `cost`. A projeção diária fica restrita ao balanceamento interno e aos testes.
+A loja usa `GET /api/shop` para obter os itens e prêmios. Os campos `level`, `price`, `currency` e `sellPrice` informam nível mínimo, preço, moeda e valor de revenda. Os campos `growSeconds`, `reward` e `xp` informam o tempo, o ouro por unidade de cultivo e a experiência por ciclo. Em `GET /api/crops`, a sementeira consulta os mesmos valores e o preço no campo `cost`. A projeção diária fica restrita ao balanceamento interno e aos testes.
 
 Uma mudança de preço afeta plantios pagos e compras futuras. Sementes já guardadas continuam disponíveis. A [regra do plantio](../../server/game/farm.go) fixa o prazo ao semear e aplica o valor de recompensa vigente ao colher.
 

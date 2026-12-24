@@ -72,12 +72,14 @@ func TestBrowserSessionAndRealtime(t *testing.T) {
 			t.Fatal(msg)
 		}
 	}
+	berry := testShopItem("mirtilo")
+	harvested := 40 + 10*berry.Reward
 	cmd := farm.Command{ID: "a1", Type: "harvest", Plot: address(0)}
 	for range 2 {
 		send(t, first, cmd)
 		for i, ws := range []*websocket.Conn{first, second} {
 			msg := receive[snapshot](t, ws)
-			if (i == 0) != (msg.RequestID == "a1") || msg.Farm.Version != 2 || msg.Farm.Coins != 47 || msg.Farm.XP != 4 {
+			if (i == 0) != (msg.RequestID == "a1") || msg.Farm.Version != 2 || msg.Farm.Coins != harvested || msg.Farm.XP != berry.XP {
 				t.Fatal(msg)
 			}
 		}
@@ -101,7 +103,7 @@ func TestBrowserSessionAndRealtime(t *testing.T) {
 		}
 	}
 	send(t, second, farm.Command{ID: "a3", Type: "plant", Plot: address(0), Crop: "cenoura"})
-	if msg := receive[snapshot](t, second); msg.Farm.Coins != 45 || msg.Farm.Plots[0].ReadyAt == nil {
+	if msg := receive[snapshot](t, second); msg.Farm.Coins != harvested-testShopItem("cenoura").Price || msg.Farm.Plots[0].ReadyAt == nil {
 		t.Fatal(msg)
 	}
 	receive[snapshot](t, first)

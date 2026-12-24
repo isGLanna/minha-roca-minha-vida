@@ -17,7 +17,41 @@ type Bounds = terrain.Bounds
 
 var initialBounds = Bounds{MinCol: -2, MaxCol: 5, MinRow: -2, MaxRow: 5}
 
+func (f *Farm) expand(c Command) error {
+	next := f.Bounds
+	if err := next.Expand(c.Direction); err != nil {
+		return err
+	}
+	count := max(0, (f.Bounds.MaxCol-f.Bounds.MinCol+f.Bounds.MaxRow-f.Bounds.MinRow-14)/2)
+	if f.level() < 5*(count+1) {
+		return problem.New(409, "level_locked", "Libere uma nova expansão a cada cinco níveis.")
+	}
+	var balance *int
+	var cost int
+	switch c.Currency {
+	case "", "greenCoins": // Clientes antigos enviam somente a direção e pagam em notas.
+		balance = &f.GreenCoins
+		cost = 5 + 2*count
+	case "coins":
+		balance = &f.Coins
+		cost = (next.Area() - f.Bounds.Area()) * terrain.CoinsPerCell
+	default:
+		return problem.New(400, "invalid_currency", "Escolha moedas ou notas para expandir.")
+	}
+	if c.ExpectedPrice != 0 && c.ExpectedPrice != cost {
+		return problem.New(409, "price_changed", "O preço mudou. Confira a expansão novamente.")
+	}
+	if *balance < cost {
+		return problem.New(409, "insufficient_funds", "Saldo insuficiente para expandir.")
+	}
+	*balance -= cost
+	f.Bounds = next
+	return nil
+}
+
 type WorldObject struct {
+	Wide       bool        `json:"wide,omitempty"`
+	Rotation   int         `json:"rotation,omitempty"`
 	ID         string      `json:"id"`
 	Kind       string      `json:"kind"`
 	Col        int         `json:"col"`
@@ -32,8 +66,8 @@ type WorldObject struct {
 
 func initialObjects() []WorldObject {
 	return []WorldObject{
-		{ID: "base-curral", Kind: "curral", Col: -2, Row: -2, Blocking: true, Quantity: 1},
-		{ID: "base-estabulo", Kind: "estabulo", Col: 2, Row: -2, Blocking: true, Quantity: 1},
+		{ID: "base-curral", Kind: "curral", Wide: true, Col: -2, Row: -2, Blocking: true, Quantity: 1},
+		{ID: "base-estabulo", Kind: "estabulo", Wide: true, Col: 2, Row: -2, Blocking: true, Quantity: 1},
 		{ID: "base-macieira", Kind: "macieira", Col: -2, Row: 1, Blocking: true, Quantity: 1},
 		{ID: "base-mangueira", Kind: "mangueira", Col: -2, Row: 3, Blocking: true, Quantity: 1},
 		{ID: "base-coqueiro", Kind: "coqueiro", Col: 5, Row: 2, Blocking: true, Quantity: 1},
@@ -59,17 +93,73 @@ func (f *Farm) plot(id *int) (*Plot, error) {
 	return &f.Plots[i], nil
 }
 
-func (f *Farm) removePlot(id *int) error {
+// A segunda célula do estábulo e do celeiro acompanha a fachada.
+func (o WorldObject) extension() [2]int {
+	if o.Rotation == 1 || o.Rotation == 2 {
+		return [2]int{o.Col, o.Row + 1}
+	}
+	return [2]int{o.Col + 1, o.Row}
+}
+
+func (o WorldObject) extraCells() [][2]int {
+	if !o.Wide {
+		return nil
+	}
+	if o.Kind == "curral" {
+		return [][2]int{{o.Col + 1, o.Row}, {o.Col, o.Row + 1}, {o.Col + 1, o.Row + 1}}
+	}
+	return [][2]int{o.extension()}
+}
+
+// Se não houver espaço livre, mantém o curral antigo compacto até a próxima mudança.
+func (f *Farm) ExpandPens() {
+	for i, o := range f.Objects {
+		if o.Kind != "curral" || o.Wide {
+			continue
+		}
+		o.Wide = true
+		if pos, err := f.site(o, [2]int{o.Col, o.Row}, nil, nil); err == nil {
+			o.Col, o.Row = pos[0], pos[1]
+			f.Objects[i] = o
+		}
+	}
+}
+
+func (f *Farm) rotateObject(id string) error {
+	for i := range f.Objects {
+		o := &f.Objects[i]
+		if id != "" && o.ID == id {
+			next := *o
+			next.Rotation = (o.Rotation + 1) % 4
+			if terrain.AnimalWidth(next.Kind) == 2 {
+				if err := f.rotateAnimal(&next); err != nil {
+					return err
+				}
+			} else if next.Wide {
+				if _, err := f.site(next, [2]int{}, &next.Col, &next.Row); err != nil {
+					return err
+				}
+			}
+			*o = next
+			return nil
+		}
+	}
+	return problem.New(400, "unknown_object", "Escolha um objeto da fazenda.")
+}
+
+// O cliente confirma a cultura que será descartada. Um comando antigo
+// para solo vazio nunca pode destruir uma plantação que surgiu depois.
+func (f *Farm) removePlot(id *int, crop string) error {
 	i, err := f.plotIndex(id)
 	if err != nil {
 		return err
 	}
 	p := f.Plots[i]
-	if p.Crop != nil {
-		return problem.New(409, "occupied", "Colha ou limpe a plantação antes de desfazer o canteiro.")
+	if (p.Crop != nil && *p.Crop != crop) || (p.Crop == nil && crop != "") {
+		return problem.New(409, "occupied", "O canteiro mudou. Confira a plantação antes de remover.")
 	}
 	if p.Fertilized {
-		f.Inventory["adubo"]++
+		f.changeDoses(1)
 	}
 	f.Plots = slices.Delete(f.Plots, i, i+1)
 	return nil
@@ -84,7 +174,7 @@ func (f *Farm) plotAt(col, row *int) (*Plot, error) {
 		return nil, problem.New(409, "outside_bounds", "Expanda o terreno antes de usar esta célula.")
 	}
 	for _, o := range f.Objects {
-		if o.Col == *col && o.Row == *row {
+		if o.Col == *col && o.Row == *row || slices.Contains(o.extraCells(), [2]int{*col, *row}) {
 			return nil, problem.New(409, "blocked_cell", "Esta célula está ocupada.")
 		}
 	}
@@ -114,6 +204,19 @@ func (f *Farm) move(c Command) error {
 	if c.Object != "" {
 		for i := range f.Objects {
 			o := &f.Objects[i]
+			if o.ID == c.Object && (o.Wide || o.Kind == "curral") {
+				if c.Slot != nil || c.Col == nil || c.Row == nil {
+					return problem.New(400, "invalid_cell", "Escolha o início da construção.")
+				}
+				next := *o
+				next.Wide = true
+				if _, err := f.site(next, [2]int{}, c.Col, c.Row); err != nil {
+					return err
+				}
+				o.Wide = true
+				o.Col, o.Row = *c.Col, *c.Row
+				return nil
+			}
 			if o.ID == c.Object && usesQuarter(o.Kind) {
 				if c.Col == nil || c.Row == nil {
 					return problem.New(400, "invalid_cell", "Informe a coluna e a linha.")
@@ -202,11 +305,12 @@ func (f *Farm) placeGroup(item ShopItem, quantity int, at time.Time, col, row *i
 			return nil
 		}
 	}
-	pos, err := f.freePosition(preferredCell[item.ID], col, row)
+	o := WorldObject{ID: id, Kind: item.ID, Wide: item.ID == "celeiro" || item.ID == "estabulo", Blocking: item.Category != "animais", Quantity: quantity}
+	pos, err := f.site(o, preferredCell[item.ID], col, row)
 	if err != nil {
 		return err
 	}
-	o := WorldObject{ID: id, Kind: item.ID, Col: pos[0], Row: pos[1], Blocking: item.Category != "animais", Quantity: quantity}
+	o.Col, o.Row = pos[0], pos[1]
 	if rule, ok := producers[item.ID]; ok && !at.IsZero() {
 		o.Production = rule.Next(quantity, at)
 	}
@@ -215,26 +319,55 @@ func (f *Farm) placeGroup(item ShopItem, quantity int, at time.Time, col, row *i
 }
 
 func (f *Farm) freePosition(pos [2]int, col, row *int) ([2]int, error) {
-	if col != nil || row != nil {
-		if err := f.requireFreeCell(col, row); err != nil {
-			return pos, err
-		}
-		return [2]int{*col, *row}, nil
-	}
+	return f.site(WorldObject{}, pos, col, row)
+}
+
+func (f *Farm) site(piece WorldObject, pos [2]int, col, row *int) ([2]int, error) {
 	used := make(map[[2]int]bool, len(f.Objects)+len(f.Plots))
 	for _, o := range f.Objects {
+		if piece.ID != "" && o.ID == piece.ID {
+			continue
+		}
 		used[[2]int{o.Col, o.Row}] = true
+		for _, cell := range o.extraCells() {
+			used[cell] = true
+		}
 	}
 	for _, p := range f.Plots {
 		used[[2]int{p.Col, p.Row}] = true
 	}
-	if !used[pos] && f.Bounds.Contains(pos[0], pos[1]) {
+	free := func(p [2]int) bool { return !used[p] && f.Bounds.Contains(p[0], p[1]) }
+	fits := func(p [2]int) bool {
+		piece.Col, piece.Row = p[0], p[1]
+		for _, cell := range piece.extraCells() {
+			if !free(cell) {
+				return false
+			}
+		}
+		return free(p)
+	}
+	if col != nil || row != nil {
+		if !piece.Wide {
+			if err := f.requireFreeCell(col, row); err != nil {
+				return pos, err
+			}
+		}
+		if col == nil || row == nil {
+			return pos, problem.New(400, "invalid_cell", "Informe a coluna e a linha.")
+		}
+		pos = [2]int{*col, *row}
+		if !fits(pos) {
+			return pos, problem.New(409, "blocked_cell", "A construção precisa de espaço livre dentro da fazenda.")
+		}
+		return pos, nil
+	}
+	if fits(pos) {
 		return pos, nil
 	}
 	for row := f.Bounds.MinRow; row <= f.Bounds.MaxRow; row++ {
 		for col := f.Bounds.MinCol; col <= f.Bounds.MaxCol; col++ {
 			cell := [2]int{col, row}
-			if !used[cell] {
+			if fits(cell) {
 				return cell, nil
 			}
 		}
@@ -260,6 +393,7 @@ func (p Plot) stageAt(now time.Time) string {
 
 // RefreshStages calcula os estágios exibidos no instante do snapshot.
 func (f *Farm) RefreshStages(now time.Time) {
+	f.ExpandPens()
 	for i := range f.Plots {
 		f.Plots[i].Stage = f.Plots[i].stageAt(now)
 	}

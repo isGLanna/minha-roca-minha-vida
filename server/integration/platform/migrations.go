@@ -41,5 +41,6 @@ func migrations() []infra.Migration {
 		{SQL: storage.YoungAnimalsSQL},
 		{SQL: storage.AnimalCyclesSQL},
 		{SQL: storage.ProducerRewardsSQL},
+		{SQL: storage.RotatedAnimalsSQL},
 	}
 }

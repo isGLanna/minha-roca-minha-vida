@@ -15,20 +15,20 @@ func (f *Farm) growPlacedAnimal(id, adult string, now time.Time) bool {
 		if young.ID != id {
 			continue
 		}
-		next := WorldObject{ID: id, Kind: adult, Col: young.Col, Row: young.Row, Quantity: 1}
-		// Perto da borda, crescer para a esquerda pode preservar a posição
+		next := WorldObject{ID: id, Rotation: young.Rotation, Kind: adult, Col: young.Col, Row: young.Row, Quantity: 1}
+		// Perto da borda, crescer na direção oposta pode preservar a posição
 		// original. Dentre os espaços livres, prefira a maior área em comum.
 		var occupied uint64
 		for _, other := range f.Objects {
 			if other.ID != id && other.Col == young.Col && other.Row == young.Row {
-				occupied |= terrain.Footprint(other.Kind, other.Slot)
+				occupied |= terrain.Footprint(other.Kind, other.Slot, other.Rotation)
 			}
 		}
-		origin := terrain.Footprint(young.Kind, young.Slot)
+		origin := terrain.Footprint(young.Kind, young.Slot, young.Rotation)
 		first, end := animalSlots(adult)
 		best := -1
 		for slot := first; slot < end; slot++ {
-			area := terrain.Footprint(adult, slot)
+			area := terrain.Footprint(adult, slot, next.Rotation)
 			if area == 0 || area&occupied != 0 {
 				continue
 			}
@@ -48,4 +48,21 @@ func (f *Farm) growPlacedAnimal(id, adult string, now time.Time) bool {
 		return true
 	}
 	return false
+}
+
+// O giro conserva a âncora sempre que possível. Na borda, usa o espaço
+// anterior do mesmo eixo, sem atravessar a divisa do quadrado.
+func (f *Farm) rotateAnimal(next *WorldObject) error {
+	slot := next.Slot
+	if slot < 4 {
+		// Quadrantes anteriores à grade de nonos. Mantém o lado do quadrante original.
+		slot = 4 + 2*(slot%2) + 6*(slot/2)
+	}
+	if next.Rotation%2 != 0 && slot >= 10 {
+		slot -= 3
+	}
+	if next.Rotation%2 == 0 && (slot-4)%3 == 2 {
+		slot--
+	}
+	return f.positionProducer(next, Command{Col: &next.Col, Row: &next.Row, Slot: &slot})
 }

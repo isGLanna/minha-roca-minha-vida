@@ -46,3 +46,6 @@ var AnimalCyclesSQL string
 
 //go:embed migrations/020_producer_rewards.sql
 var ProducerRewardsSQL string
+
+//go:embed migrations/021_rotated_animals.sql
+var RotatedAnimalsSQL string

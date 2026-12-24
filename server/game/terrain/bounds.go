@@ -3,6 +3,7 @@ package terrain
 import "terreno/apps/backend/src/problem"
 
 const MaxSize = 64
+const CoinsPerCell = 500
 
 type Bounds struct {
 	MinCol int `json:"minCol"`
@@ -14,6 +15,11 @@ type Bounds struct {
 func (b Bounds) Contains(col, row int) bool {
 	return col >= b.MinCol && col <= b.MaxCol && row >= b.MinRow && row <= b.MaxRow
 }
+
+func (b Bounds) Area() int {
+	return (b.MaxCol - b.MinCol + 1) * (b.MaxRow - b.MinRow + 1)
+}
+
 func (b *Bounds) Expand(direction string) error {
 	next := *b
 	switch direction {

@@ -5,6 +5,18 @@ import (
 	"time"
 )
 
+func TestCustomAvatarColors(t *testing.T) {
+	now := time.Now().UTC()
+	f := New(now)
+	avatar := Avatar{Skin: "#382a1C", Shirt: "#00c8ff", Hat: "palha"}
+	command := Command{Type: "customize", Avatar: &avatar}
+	if err := f.Apply(command, now); err != nil || f.Avatar != avatar || f.Version != 2 {
+		t.Fatal(err, f.Avatar, f.Version)
+	}
+	avatar.Shirt = "#12345678"
+	requireRejection(t, &f, command, now, "invalid_avatar")
+}
+
 func TestCornUnlock(t *testing.T) {
 	now := time.Now().UTC()
 	f := New(now)
@@ -14,7 +26,7 @@ func TestCornUnlock(t *testing.T) {
 	requireRejection(t, &f, cmd, now, "level_locked")
 	f.XP++
 	coins := f.Coins
-	if err := f.Apply(cmd, now); err != nil || f.Coins != coins-4 {
+	if err := f.Apply(cmd, now); err != nil || f.Coins != coins-40 {
 		t.Fatal(err, f.Coins)
 	}
 }
@@ -23,8 +35,8 @@ func TestFarmRules(t *testing.T) {
 	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 	for name, rule := range crops {
 		f := New(now)
-		f.Coins = 200
-		f.GreenCoins = 20
+		f.Coins = 2000
+		f.GreenCoins = 100
 		clear(f.Inventory)
 		f.XP = levelRewards[99].XPRequired
 		gold, green := f.Coins, f.GreenCoins
@@ -49,7 +61,7 @@ func TestFarmRules(t *testing.T) {
 		if err := f.Apply(harvest, now.Add(rule.growsIn)); err != nil {
 			t.Fatal(err)
 		}
-		if f.Coins != gold+rule.reward || f.XP != levelRewards[99].XPRequired+rule.xp || f.Plots[4].Crop != nil || f.Version != 3 {
+		if f.Coins != gold+10*rule.reward || f.XP != levelRewards[99].XPRequired+rule.xp || f.Plots[4].Crop != nil || f.Version != 3 {
 			t.Fatal(f)
 		}
 	}

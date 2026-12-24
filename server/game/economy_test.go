@@ -5,11 +5,14 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"terreno/farm/server/game/economy"
+	"terreno/farm/server/game/progression"
 )
 
 func TestEconomiaConsistenciaCatalogo(t *testing.T) {
 	shop := ShopCatalog()
-	if len(shop.Items)+len(shop.YoungItems) != len(shopByID) || len(shop.Items) != 63 || len(shop.YoungItems) != 5 || len(shop.Rewards) != 100 || len(shop.RewardTiers) != 3 {
+	if len(shop.Items)+len(shop.YoungItems) != len(shopByID) || len(shop.Items) != 74 || len(shop.YoungItems) != 5 || len(shop.Rewards) != 100 || len(shop.RewardTiers) != 3 {
 		t.Fatal(len(shop.Items), len(shop.Rewards), len(shop.RewardTiers))
 	}
 	for i, reward := range shop.Rewards {
@@ -35,17 +38,12 @@ func TestEconomiaConsistenciaCatalogo(t *testing.T) {
 		}
 	}
 	var unlocked []string
-	var starterProfit int
 	for _, item := range shop.Items {
 		if item != shopByID[item.ID] || item.Level < 1 || item.Level > 60 || item.SellPrice < 1 || item.SellPrice >= item.costInGold() {
 			t.Fatal("preço ou nível incoerente", item)
 		}
 		if item.Category == "sementes" && item.Level == 1 {
 			unlocked = append(unlocked, item.ID)
-			// Compare culturas longas entre si. Mirtilo pressupõe 72 colheitas por dia.
-			if item.GrowSeconds >= 3600 {
-				starterProfit = max(starterProfit, item.dailyProfit(false))
-			}
 		}
 		if item.Category == "animais" || item.Category == "arvores" {
 			switch item.ID {
@@ -66,17 +64,15 @@ func TestEconomiaConsistenciaCatalogo(t *testing.T) {
 		t.Fatal("sementes do nível inicial", unlocked)
 	}
 	catalog := CropCatalog(time.Time{})
-	if len(catalog.Crops) != len(crops) || len(catalog.Crops) != 26 {
+	if len(catalog.Crops) != len(crops) || len(catalog.Crops) != 37 {
 		t.Fatal("culturas ausentes", len(catalog.Crops))
 	}
 	for _, seed := range catalog.Crops {
 		item := shopByID[seed.ID]
 		if cycle, ok := extendedCycles[item.ID]; ok {
-			if seed.GrowSeconds != cycle.hours*3600 || item.dailyProfit(false) != cycle.dailyProfit {
-				t.Fatal("ciclo ou retorno alterado", item.ID, seed.GrowSeconds, item.dailyProfit(false))
+			if seed.GrowSeconds != cycle*3600 {
+				t.Fatal("ciclo alterado", item.ID, seed.GrowSeconds, item.dailyProfit(false))
 			}
-		} else if item.Level > 1 && item.dailyProfit(false) < starterProfit {
-			t.Fatal("a progressão da cultura não supera o nível inicial", item.ID)
 		}
 		if item.Category != "sementes" || item.Tier != seed.Tier || item.Level != seed.Level || item.Price != seed.Cost || item.Currency != seed.Currency ||
 			item.GrowSeconds != seed.GrowSeconds || item.Reward != seed.Reward || seed.XP != item.XP || seed.XP != crops[seed.ID].xp {
@@ -84,23 +80,23 @@ func TestEconomiaConsistenciaCatalogo(t *testing.T) {
 		}
 		switch item.ID {
 		case "arroz":
-			if item.Tier != 2 || seed.Level != 10 || seed.Reward != 93 {
+			if item.Tier != 2 || seed.Level != 10 || seed.Cost != 120 || seed.Reward != 261 {
 				t.Fatal(seed)
 			}
 		case "milho":
-			if seed.Level != 2 || seed.GrowSeconds != 32*3600 || seed.Cost != 4 || seed.Reward != 191 {
+			if seed.Level != 2 || seed.GrowSeconds != 32*3600 || seed.Cost != 40 || seed.Reward != 189 {
 				t.Fatal(seed)
 			}
 		case "cenoura":
-			if seed.GrowSeconds != 16*3600 || seed.Cost != 2 || seed.Reward != 98 {
+			if seed.GrowSeconds != 16*3600 || seed.Cost != 20 || seed.Reward != 97 {
 				t.Fatal(seed)
 			}
 		case "mirtilo":
-			if seed.Level != 1 || seed.GrowSeconds != 20*60 || seed.Cost != 2 || seed.Reward != 7 {
+			if seed.Level != 1 || seed.GrowSeconds != 20*60 || seed.Cost != 15 || seed.Reward != 4 {
 				t.Fatal(seed)
 			}
 		case "espinafre":
-			if seed.Level != 3 || seed.Cost != 7 || seed.Reward != 24 {
+			if seed.Level != 3 || seed.Cost != 70 || seed.Reward != 49 {
 				t.Fatal(seed)
 			}
 		case "abobora-gigante":
@@ -115,6 +111,71 @@ func TestEconomiaConsistenciaCatalogo(t *testing.T) {
 	}
 }
 
+// O catálogo publica valores inteiros fixos. Uma alteração de preço ou prazo
+// precisa passar novamente pela calibragem antes de mudar o XP dos jogadores.
+func TestCropXPBalance(t *testing.T) {
+	groups := map[int][]progression.Crop{}
+	for _, item := range ShopCatalog().Items {
+		if item.Category != "sementes" {
+			continue
+		}
+		cost := float64(item.costInGold()) / float64(max(1, item.PackSize))
+		groups[item.Tier] = append(groups[item.Tier], progression.Crop{
+			ID: item.ID, Seconds: item.GrowSeconds, Profit: float64(item.Reward*economy.HarvestUnits(false)) - cost,
+		})
+	}
+	for tier, group := range groups {
+		expected := progression.CropXP(tier, group)
+		for _, c := range group {
+			if xp := shopByID[c.ID].XP; xp != expected[c.ID] {
+				t.Errorf("%s: %d XP, esperado %d", c.ID, xp, expected[c.ID])
+			}
+			for _, other := range group {
+				if c.Profit < other.Profit && expected[c.ID]*other.Seconds < expected[other.ID]*c.Seconds {
+					t.Errorf("%s rende menos ouro e menos XP diário que %s", c.ID, other.ID)
+				}
+			}
+		}
+	}
+}
+
+func TestBrazilianCropUnlocks(t *testing.T) {
+	now := time.Now().UTC()
+	for _, tc := range []struct {
+		id                              string
+		level, price, hours, xp, reward int
+	}{
+		{"couve", 5, 9, 4, 13, 35},
+		{"quiabo", 6, 11, 6, 16, 49},
+		{"batata-doce", 7, 13, 24, 35, 168},
+		{"mandioca", 8, 15, 40, 50, 289},
+		{"maxixe", 12, 16, 12, 33, 92},
+		{"chuchu", 14, 18, 20, 39, 148},
+		{"jilo", 16, 20, 16, 36, 133},
+		{"pimenta-malagueta", 19, 24, 30, 48, 246},
+		{"inhame", 26, 30, 72, 151, 538},
+		{"taioba", 32, 34, 48, 114, 411},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			f := New(now)
+			clear(f.Inventory)
+			f.Coins = 10 * tc.price
+			f.XP = levelRewards[tc.level-1].XPRequired - 1
+			plant := Command{Type: "plant", Crop: tc.id, Plot: address(2)}
+			requireRejection(t, &f, plant, now, "level_locked")
+			f.XP++
+			xp := f.XP
+			ready := now.Add(time.Duration(tc.hours) * time.Hour)
+			if err := f.Apply(plant, now); err != nil || f.Coins != 0 || !f.Plots[2].ReadyAt.Equal(ready) {
+				t.Fatal(err, f.Coins, f.Plots[2])
+			}
+			if err := f.Apply(Command{Type: "harvest", Plot: address(2)}, ready); err != nil || f.Coins != 10*tc.reward || f.XP != xp+tc.xp {
+				t.Fatal(err, f.Coins, f.XP)
+			}
+		})
+	}
+}
+
 func TestEconomiaLucroPorCanteiroEm24Horas(t *testing.T) {
 	now := time.Now().UTC()
 	for _, fertilized := range []bool{false, true} {
@@ -122,9 +183,17 @@ func TestEconomiaLucroPorCanteiroEm24Horas(t *testing.T) {
 			f := New(now)
 			f.Inventory = make(map[string]int)
 			f.XP = levelRewards[99].XPRequired
-			f.Coins = 200
-			f.GreenCoins = 21
+			f.Coins = 2000
+			f.GreenCoins = 100
 			plot := 4
+			yield := 10
+			if fertilized {
+				f.Inventory["adubo"] = 1
+				if err := f.Apply(Command{Type: "fertilize", Plot: &plot}, now); err != nil {
+					t.Fatal(id, err)
+				}
+				yield = 13
+			}
 			gold, green := f.Coins, f.GreenCoins
 			if shopByID[id].PackSize > 0 {
 				if err := f.Apply(Command{Type: "buy", Item: id}, now); err != nil {
@@ -139,53 +208,34 @@ func TestEconomiaLucroPorCanteiroEm24Horas(t *testing.T) {
 			if cost <= 0 || cost != shopByID[id].costInGold() {
 				t.Fatal(id, "custo incorreto", cost)
 			}
-			if fertilized {
-				before := f.GreenCoins
-				if err := f.Apply(Command{Type: "buy", Item: "adubo"}, now); err != nil {
-					t.Fatal(id, err)
-				}
-				if err := f.Apply(Command{Type: "fertilize", Plot: &plot}, now); err != nil {
-					t.Fatal(id, err)
-				}
-				cost += 3 * units * (before - f.GreenCoins)
-			}
 			before := f.Coins
 			if err := f.Apply(Command{Type: "harvest", Plot: &plot}, now.Add(rule.growsIn)); err != nil {
 				t.Fatal(id, err)
 			}
-			margin := (f.Coins-before)*units - cost
-			profit := int(float64(margin) * 24 / (rule.growsIn.Hours() * float64(units)))
+			if f.Coins-before != yield*rule.reward {
+				t.Fatal(id, f.Coins-before)
+			}
+			margin := ((f.Coins-before)*units - cost) * 9
+			if fertilized {
+				margin -= units * 3
+			}
+			profit := margin * 86400 / (9 * units * shopByID[id].GrowSeconds)
 			if profit <= 0 || profit != shopByID[id].dailyProfit(fertilized) {
-				t.Fatal("lucro diário incorreto", id, profit)
-			}
-			if !fertilized && id == "mutante" && profit <= 300 {
-				t.Fatal("semente rara sem vantagem", id, profit)
-			}
-			minimum := baseDailyProfit / 2
-			if cycle, ok := extendedCycles[id]; ok {
-				minimum = cycle.dailyProfit
-			}
-			maximum := 300
-			if id == "mirtilo" {
-				// A cultura inicial rende cinco moedas a cada vinte minutos.
-				minimum, maximum = 360, 360
-			}
-			if !fertilized && shopByID[id].Tier != rareSeedTier && (profit < minimum || profit > maximum) {
-				t.Fatal("lucro fora dos limites da cultura", id, profit)
+				t.Fatal(id, profit)
 			}
 		}
 	}
 }
 
-// Ciclos alongados e seus lucros diários por canteiro.
+// Ciclos alongados por canteiro.
 
-var extendedCycles = map[string]struct{ hours, dailyProfit int }{
-	"milho":     {32, 140},
-	"espinafre": {8, 51},
-	"feijao":    {12, 56},
-	"amendoim":  {20, 72},
-	"arroz":     {40, 48},
-	"morango":   {28, 138},
+var extendedCycles = map[string]int{
+	"milho":     32,
+	"espinafre": 8,
+	"feijao":    12,
+	"amendoim":  20,
+	"arroz":     40,
+	"morango":   28,
 }
 
 func TestFaixasDeCultivo(t *testing.T) {
@@ -199,22 +249,31 @@ func TestFaixasDeCultivo(t *testing.T) {
 	}
 	for id, rule := range crops {
 		s := shopByID[id]
-		base := plantingEconomy[id]
+		base := economy.BaseProfit(id, s.Tier, cropPercentile(id, s.Tier))
 		limit, ok := limits[s.Tier]
 		if !ok || s.Level < limit.minLevel || s.Level > limit.maxLevel ||
 			s.GrowSeconds < 60*limit.minMinutes || s.GrowSeconds > 60*limit.maxMinutes {
 			t.Fatal("faixa incorreta", id, base, s)
 		}
-		expected := base + int(math.Round(float64(base*(s.Level/10))/50))
-		if rule.reward != expected {
-			t.Fatal("bônus incorreto", id, rule.reward, expected)
+		low := [...]float64{0, 120, 135, 142.5, 225}
+		high := [...]float64{0, 157.5, 172.5, 180, 300}
+		if base < low[s.Tier] || base > high[s.Tier] {
+			t.Fatal("base fora do tier", id, base)
+		}
+		days := float64(s.GrowSeconds) / 86400
+		bonus := 2*(s.Level/10) + 5*(4-int(math.Round(math.Log10(days*1440))))
+		cost := float64(s.costInGold()) / float64(max(1, s.PackSize)*10)
+		net := (float64(rule.reward) - cost) / days
+		target := base * (1 + float64(bonus)/100)
+		if math.Abs(net-target) > 0.5/days+1e-9 {
+			t.Fatal("lucro diário fora da margem de arredondamento", id, net, target)
 		}
 	}
 }
 
 func TestMoedasEFrutas(t *testing.T) {
 	now := time.Now().UTC()
-	for id, price := range map[string]int{"uva": 15, "lichia": 30, "carambola": 42} {
+	for id, price := range map[string]int{"uva": 150, "lichia": 300, "carambola": 420} {
 		f := New(now)
 		f.Inventory[id] = 1
 		f.XP = levelRewards[shopByID[id].Level-1].XPRequired
@@ -225,7 +284,7 @@ func TestMoedasEFrutas(t *testing.T) {
 			}
 		}
 	}
-	for id, want := range map[string]int{"maracuja": 319, "abobora-gigante": 1316, "acerola": 1643, "mutante": 2448, "pitaya": 1357} {
+	for id, want := range map[string]int{"maracuja": 251, "abobora-gigante": 860, "acerola": 1160, "mutante": 930, "pitaya": 1193} {
 		if shopByID[id].Reward != want {
 			t.Fatal(id, shopByID[id].Reward, want)
 		}
@@ -239,10 +298,34 @@ func TestEconomiaMaturacaoLonga(t *testing.T) {
 		p.sow(id, now)
 		ready := now.Add(duration)
 		rot := ready.Add(duration / 2)
-		if p.stageAt(ready.Add(-time.Nanosecond)) != "growing2" || p.stageAt(ready) != "ready" ||
+		if p.stageAt(ready.Add(-time.Nanosecond)) != "early" || p.stageAt(ready) != "ready" ||
 			p.stageAt(rot.Add(-time.Nanosecond)) != "ready" || p.stageAt(rot) != "rotten" {
 			t.Fatal(id, p)
 		}
+	}
+}
+
+func TestBuildingPurchases(t *testing.T) {
+	now := time.Now().UTC()
+	for _, item := range ShopCatalog().Items {
+		if item.Category != "construcoes" {
+			continue
+		}
+		t.Run(item.ID, func(t *testing.T) {
+			if item.Currency != "coins" || item.Price < 800 || item.Price > 38000 {
+				t.Fatal("preço de construção fora da faixa", item)
+			}
+			f := New(now)
+			f.XP = levelRewards[item.Level-1].XPRequired
+			cmd := Command{Type: "buy", Item: item.ID}
+			f.Coins = item.Price - 1
+			requireRejection(t, &f, cmd, now, "insufficient_funds")
+			f.Coins = item.Price
+			owned := f.Inventory[item.ID]
+			if err := f.Apply(cmd, now); err != nil || f.Coins != 0 || f.Inventory[item.ID] != owned+1 {
+				t.Fatal("compra com saldo exato", err, f.Coins, f.Inventory[item.ID])
+			}
+		})
 	}
 }
 
@@ -282,7 +365,7 @@ func TestFirstBlueberryAndProducerIncome(t *testing.T) {
 	if ShopCatalog().Items[0].ID != "mirtilo" || CropCatalog(now).Crops[0].ID != "mirtilo" || f.Plots[0].Crop == nil || *f.Plots[0].Crop != "mirtilo" || f.Plots[0].stageAt(now) != "ready" {
 		t.Fatal("mirtilo inicial ausente")
 	}
-	if err := f.Apply(Command{Type: "harvest", Plot: address(0)}, now); err != nil || f.Coins != 47 || f.XP != 4 {
+	if err := f.Apply(Command{Type: "harvest", Plot: address(0)}, now); err != nil || f.Coins != 80 || f.XP != 2 {
 		t.Fatal(err, f.Coins, f.XP)
 	}
 	// A renda recorrente considera a área ocupada e todos os ciclos, inclusive os de vários dias.

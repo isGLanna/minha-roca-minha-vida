@@ -310,7 +310,7 @@ func TestMigrarXPDeV5(t *testing.T) {
 		t.Fatal(err)
 	}
 	// 49 XP antigos representam 24/25 do segundo nível.
-	move := farm.Command{ID: "antes", Type: "move", Plot: address(1), Col: address(-1), Row: address(-1)}
+	move := farm.Command{ID: "antes", Type: "move", Plot: address(1), Col: address(0), Row: address(-1)}
 	initial := farm.New(now)
 	// A versão 5 entregava o segundo lote com feijão maduro.
 	initial.Plots[1].Crop = address("feijao")
@@ -343,11 +343,12 @@ func TestMigrarXPDeV5(t *testing.T) {
 		}
 	}
 	f, _, err := old.Farm(key, &farm.Command{Type: "harvest", Plot: address(1), ID: "depois"}, now)
-	if err != nil || f.XP != 164 || farm.LevelForXP(f.XP) != 3 || f.Inventory["gasolina"] != 1 || f.GreenCoins != 5 {
+	// Os 25 XP do feijão agora completam o nível 4 na primeira colheita.
+	if err != nil || f.XP != 159+testShopItem("feijao").XP || farm.LevelForXP(f.XP) != 4 || f.Inventory["gasolina"] != 1 || f.GreenCoins != 10 {
 		t.Fatal(f, err)
 	}
-	checkPrizesIntegration(t, f)
-	f.AwardXP(xpRequired(4) - f.XP)
+	checkPrizesIntegration(t, f, 4)
+	f.AwardXP(1)
 	checkPrizesIntegration(t, f, 4)
 }
 

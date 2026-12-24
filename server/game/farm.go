@@ -7,7 +7,7 @@ import (
 
 	"terreno/apps/backend/src/problem"
 
-	"terreno/farm/server/game/inventory"
+	"terreno/farm/server/game/economy"
 	"terreno/farm/shared/contracts"
 	"terreno/farm/shared/schemas"
 )
@@ -78,6 +78,7 @@ func New(now time.Time) Farm {
 
 // Apply executa um comando e avança a versão em caso de sucesso.
 func (f *Farm) Apply(c Command, now time.Time) error {
+	f.ExpandPens()
 	if !f.HerdDue(now) {
 		return f.applyCommand(c, now)
 	}
@@ -101,8 +102,12 @@ func (f *Farm) applyCommand(c Command, now time.Time) error {
 		if err := f.storeObject(c.Object); err != nil {
 			return err
 		}
+	case "rotate":
+		if err := f.rotateObject(c.Object); err != nil {
+			return err
+		}
 	case "removePlot":
-		if err := f.removePlot(c.Plot); err != nil {
+		if err := f.removePlot(c.Plot, c.Crop); err != nil {
 			return err
 		}
 	case "machine":
@@ -122,20 +127,9 @@ func (f *Farm) applyCommand(c Command, now time.Time) error {
 			return err
 		}
 	case "expand":
-		next := f.Bounds
-		if err := next.Expand(c.Direction); err != nil {
+		if err := f.expand(c); err != nil {
 			return err
 		}
-		count := max(0, (f.Bounds.MaxCol-f.Bounds.MinCol+f.Bounds.MaxRow-f.Bounds.MinRow-14)/2)
-		if f.level() < 5*(count+1) {
-			return problem.New(409, "level_locked", "Libere uma nova expansão a cada cinco níveis.")
-		}
-		cost := 5 + 2*count
-		if f.GreenCoins < cost {
-			return problem.New(409, "insufficient_funds", "Notas insuficientes para expandir.")
-		}
-		f.GreenCoins -= cost
-		f.Bounds = next
 	case "buy", "sell", "place":
 		if original, ok := starterObject(c.Item); c.Type == "place" && ok {
 			if err := f.restoreStarter(original, c, now); err != nil {
@@ -155,7 +149,7 @@ func (f *Farm) applyCommand(c Command, now time.Time) error {
 			return problem.New(400, "invalid_avatar", "Escolha uma opção válida para cada parte do avatar.")
 		}
 		f.Avatar = *c.Avatar
-	case "plant", "harvest", "clear", "fertilize":
+	case "plant", "harvest", "earlyHarvest", "clear", "fertilize":
 		p, err := f.plot(c.Plot)
 		if err != nil {
 			return err
@@ -165,16 +159,16 @@ func (f *Farm) applyCommand(c Command, now time.Time) error {
 		}
 		switch c.Type {
 		case "fertilize":
-			if p.Crop != nil && !now.Before(*p.ReadyAt) {
-				return problem.New(409, "too_late_to_fertilize", "Adube a terra antes de a plantação amadurecer.")
+			if p.Crop != nil {
+				return problem.New(409, "too_late_to_fertilize", "Adube a terra antes de plantar.")
 			}
 			if p.Fertilized {
 				return problem.New(409, "already_fertilized", "Este canteiro já recebeu adubo.")
 			}
-			if f.Inventory["adubo"] < 1 {
+			if f.fertilizerDoses() < 1 {
 				return problem.New(409, "no_fertilizer", "Compre adubo na loja antes de adubar.")
 			}
-			inventory.UseUnit(f.Inventory, "adubo")
+			f.changeDoses(-1)
 			p.Fertilized = true
 		case "clear":
 			if p.stageAt(now) != "rotten" {
@@ -192,17 +186,21 @@ func (f *Farm) applyCommand(c Command, now time.Time) error {
 				return err
 			}
 			p.sow(c.Crop, now)
-		case "harvest":
+		case "harvest", "earlyHarvest":
 			if p.Crop == nil {
 				return problem.New(409, "empty", "Este canteiro está vazio.")
 			}
-			if now.Before(*p.ReadyAt) {
+			if c.Type == "earlyHarvest" && c.Crop != *p.Crop {
+				return problem.New(409, "crop_changed", "A plantação mudou. Confira o canteiro.")
+			}
+			early := c.Type == "earlyHarvest" && p.stageAt(now) == "early"
+			if now.Before(*p.ReadyAt) && !early {
 				return problem.New(409, "growing", "A plantação ainda está crescendo.")
 			}
 			if !now.Before(*p.RotAt) {
 				return problem.New(409, "rotten", "A safra apodreceu. Limpe o canteiro com a pá.")
 			}
-			f.harvestReady(p)
+			f.harvestCrop(p, early)
 		}
 	default:
 		return problem.New(400, "unknown_command", "Ação desconhecida.")
@@ -212,4 +210,19 @@ func (f *Farm) applyCommand(c Command, now time.Time) error {
 	}
 	f.Version++
 	return nil
+}
+
+func (f *Farm) fertilizerDoses() int {
+	return f.Inventory["adubo"]*economy.DosesPerBag + f.Inventory["adubo-dose"]
+}
+
+// Só sacos inteiros ficam disponíveis para revenda.
+func (f *Farm) changeDoses(delta int) {
+	n := f.fertilizerDoses() + delta
+	f.Inventory["adubo"], f.Inventory["adubo-dose"] = n/economy.DosesPerBag, n%economy.DosesPerBag
+	for _, key := range []string{"adubo", "adubo-dose"} {
+		if f.Inventory[key] == 0 {
+			delete(f.Inventory, key)
+		}
+	}
 }

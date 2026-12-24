@@ -58,7 +58,7 @@ func TestPassadaMista(t *testing.T) {
 	apply(Command{Type: "buy", Item: "gasolina"})
 	before := f.XP
 	apply(combine)
-	if f.Coins != 675 || f.GreenCoins != 3 || f.XP != before+12 || f.Inventory["gasolina"] != 0 || f.Inventory[combine.Item] != 1 {
+	if f.Coins != 5497 || f.GreenCoins != 3 || f.XP != before+117 || f.Inventory["gasolina"] != 0 || f.Inventory[combine.Item] != 1 {
 		t.Fatal(f)
 	}
 	requireRejection(t, &f, plow, now, "no_fuel")
@@ -70,7 +70,7 @@ func TestPassadaMista(t *testing.T) {
 	bad.Item = "milho"
 	requireRejection(t, &f, bad, now, "invalid_machine")
 	apply(plow)
-	if f.Coins != 675 || f.GreenCoins != 2 || f.Inventory["gasolina"] != 0 || f.Plots[6].Fertilized || f.Plots[2].stageAt(now) != "rotten" || f.Plots[3].stageAt(now) != "ready" || f.Plots[4].stageAt(now) != "seed" || len(f.Plots) != 12 {
+	if f.Coins != 5497 || f.GreenCoins != 2 || f.Inventory["gasolina"] != 0 || f.Plots[6].Fertilized || f.Plots[2].stageAt(now) != "rotten" || f.Plots[3].stageAt(now) != "ready" || f.Plots[4].stageAt(now) != "seed" || len(f.Plots) != 12 {
 		t.Fatal(f)
 	}
 	for _, i := range []int{0, 1, 5, 6, 8} {
@@ -137,7 +137,7 @@ func TestPacotesSemRecargaAutomatica(t *testing.T) {
 		t.Fatal(err)
 	}
 	remaining := 100 - shopByID[id].Price
-	if f.Inventory[id] != 15 || f.GreenCoins != remaining || remaining != 97 {
+	if f.Inventory[id] != 15 || f.GreenCoins != remaining || remaining != 70 {
 		t.Fatal(f)
 	}
 	if err := f.Apply(Command{Type: "sell", Item: id}, now); err != nil || f.Coins != 41 {
@@ -164,10 +164,10 @@ func TestFertilizadoresPorCapacidade(t *testing.T) {
 		}
 		f.Inventory[item] = 1
 		f.Inventory["gasolina"] = 1
-		f.Inventory["adubo"] = capacity - 1
+		f.Inventory["adubo-dose"] = capacity - 1
 		c := Command{Type: "machine", Item: item, Col: address(1), Row: address(1)}
 		requireRejection(t, &f, c, now, "no_fertilizer")
-		f.Inventory["adubo"]++
+		f.changeDoses(1)
 		if err := f.Apply(c, now); err != nil {
 			t.Fatal(err)
 		}
@@ -177,8 +177,31 @@ func TestFertilizadoresPorCapacidade(t *testing.T) {
 				count++
 			}
 		}
-		if count != capacity || f.Inventory["gasolina"] != 0 || f.Inventory["adubo"] != 0 {
+		if count != capacity || f.Inventory["gasolina"] != 0 || f.fertilizerDoses() != 0 {
 			t.Fatal(item, count, f.Inventory)
 		}
 	}
+}
+
+func TestMachineSkipsPlantedSoil(t *testing.T) {
+	now := time.Now().UTC()
+	f := New(now)
+	f.XP = levelRewards[44].XPRequired
+	for i := range f.Plots {
+		f.Plots[i].clear()
+	}
+	f.Plots[0].sow("cenoura", now)
+	f.Inventory["fertilizador"] = 1
+	f.Inventory["gasolina"] = 1
+	f.Inventory["adubo"] = 1
+	if err := f.Apply(Command{Type: "machine", Item: "fertilizador", Col: address(1), Row: address(1)}, now); err != nil {
+		t.Fatal(err)
+	}
+	if f.Plots[0].Fertilized || f.fertilizerDoses() != 1 {
+		t.Fatal(f.Plots[0], f.Inventory)
+	}
+	if err := f.Apply(Command{Type: "fertilize", Plot: address(3)}, now); err != nil || f.fertilizerDoses() != 0 {
+		t.Fatal(err, f.Inventory)
+	}
+	requireRejection(t, &f, Command{Type: "fertilize", Plot: address(7)}, now, "no_fertilizer")
 }

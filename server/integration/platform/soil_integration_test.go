@@ -45,7 +45,9 @@ func TestRecibosPacoteEMaquina(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = s.DB.Exec(context.Background(), "UPDATE farms SET xp=$2,coins=1050092,green_coins=50,inventory='{}' WHERE user_id=$1", u.ID, xpRequired(60))
+	corn, pitaya := testShopItem("milho"), testShopItem("pitaya")
+	budget := testShopItem("colheitadeira").Price + 4*corn.Price
+	_, err = s.DB.Exec(context.Background(), "UPDATE farms SET xp=$2,coins=$3,green_coins=50,inventory='{}' WHERE user_id=$1", u.ID, xpRequired(60), budget)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +73,7 @@ func TestRecibosPacoteEMaquina(t *testing.T) {
 			}
 		}
 	}
-	if f.Inventory["pitaya"] != 15 || f.Inventory["gasolina"] != 0 || f.GreenCoins != 46 || f.Coins != 840 || f.Version != 9 {
+	if f.Inventory["pitaya"] != pitaya.PackSize || f.Inventory["gasolina"] != 0 || f.GreenCoins != 50-pitaya.Price-testShopItem("gasolina").Price || f.Coins != 40*corn.Reward || f.XP != xpRequired(60)+4*corn.XP || f.Version != 9 {
 		t.Fatal(f)
 	}
 }

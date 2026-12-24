@@ -8,13 +8,13 @@ import (
 func TestSoloEAdubo(t *testing.T) {
 	now := time.Now().UTC()
 	for _, tc := range []struct {
-		crop        string
-		reward      int
-		beforePlant bool
+		crop   string
+		reward int
 	}{
-		{"milho", 239, true}, {"feijao", 45, false}, {"cenoura", 123, false},
+		{"milho", 2457}, {"feijao", 936}, {"cenoura", 1261},
 	} {
 		f := New(now)
+		f.Coins = 200
 		f.XP = levelRewards[3].XPRequired
 		apply := func(c Command, at time.Time, code string) {
 			t.Helper()
@@ -36,21 +36,20 @@ func TestSoloEAdubo(t *testing.T) {
 		till := Command{Type: "till", Col: &p.Col, Row: &p.Row}
 		apply(fertilize, now, "no_fertilizer")
 		apply(Command{Type: "buy", Item: "adubo"}, now, "")
-		if tc.beforePlant {
-			apply(fertilize, now, "")
-		}
+		apply(fertilize, now, "")
+		apply(fertilize, now, "already_fertilized")
 		apply(plant, now, "")
 		ready := *p.ReadyAt
-		if !tc.beforePlant {
-			apply(fertilize, ready.Add(-time.Nanosecond), "")
+		apply(fertilize, ready.Add(-time.Nanosecond), "too_late_to_fertilize")
+		if f.fertilizerDoses() != 8 {
+			t.Fatal(f.Inventory)
 		}
-		apply(fertilize, ready.Add(-time.Nanosecond), "already_fertilized")
 		apply(till, ready, "already_tilled")
-		if !p.Fertilized || !p.ReadyAt.Equal(ready) || f.Inventory["adubo"] != 0 || f.Coins != 40-rule.cost {
+		if !p.Fertilized || !p.ReadyAt.Equal(ready) || f.Inventory["adubo"] != 0 || f.Coins != 200-rule.cost {
 			t.Fatal(tc, p, f.Coins)
 		}
 		apply(harvest, ready, "")
-		wantCoins := 40 - rule.cost + tc.reward
+		wantCoins := 200 - rule.cost + tc.reward
 		if f.Coins != wantCoins || f.XP != levelRewards[3].XPRequired+rule.xp || f.GreenCoins != 4 || p.Fertilized || !p.NeedsTilling || p.Crop != nil {
 			t.Fatal(tc, p, f)
 		}
@@ -118,5 +117,23 @@ func TestDesfazerCanteiro(t *testing.T) {
 	}
 	if p, err := f.plot(address(3)); err != nil || p.Col != 3 {
 		t.Fatal("IDs deslocados após remoção")
+	}
+}
+func TestDescartarPlantacaoConfirmada(t *testing.T) {
+	now := time.Now().UTC()
+	f := New(now)
+	p := f.Plots[0]
+	f.Plots[0].Fertilized = true
+	cmd := Command{Type: "removePlot", Plot: &p.ID, Crop: "outra"}
+	if f.Apply(cmd, now) == nil || f.Inventory["adubo"] != 0 {
+		t.Fatal("aceitou cultura diferente")
+	}
+	coins, xp, version := f.Coins, f.XP, f.Version
+	cmd.Crop = *p.Crop
+	if err := f.Apply(cmd, now); err != nil {
+		t.Fatal(err)
+	}
+	if f.Coins != coins || f.XP != xp || f.Version != version+1 || len(f.Plots) != 11 || f.fertilizerDoses() != 1 || f.Apply(cmd, now) == nil {
+		t.Fatal("descarte inconsistente")
 	}
 }

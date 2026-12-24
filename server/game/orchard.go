@@ -37,7 +37,7 @@ func (f *Farm) positionInSlots(object *WorldObject, c Command, accepts func(stri
 		return problem.New(400, "invalid_cell", "Informe a coluna e a linha.")
 	}
 	if c.Slot != nil {
-		if !explicit || terrain.Footprint(object.Kind, *c.Slot) == 0 {
+		if !explicit || (terrain.AnimalWidth(object.Kind) == 2 && *c.Slot < first) || terrain.Footprint(object.Kind, *c.Slot, object.Rotation) == 0 {
 			return invalidTreeSlot()
 		}
 		first, end = *c.Slot, *c.Slot+1
@@ -54,8 +54,11 @@ func (f *Farm) positionInSlots(object *WorldObject, c Command, accepts func(stri
 			continue
 		}
 		key := [2]int{o.Col, o.Row}
+		for _, cell := range o.extraCells() {
+			used[cell] = terrain.FullCell
+		}
 		if accepts(o.Kind) {
-			used[key] |= terrain.Footprint(o.Kind, o.Slot)
+			used[key] |= terrain.Footprint(o.Kind, o.Slot, o.Rotation)
 		} else {
 			used[key] = terrain.FullCell
 		}
@@ -63,7 +66,7 @@ func (f *Farm) positionInSlots(object *WorldObject, c Command, accepts func(stri
 	try := func(col, row int) bool {
 		mask := used[[2]int{col, row}]
 		for i := first; i < end; i++ {
-			area := terrain.Footprint(object.Kind, i)
+			area := terrain.Footprint(object.Kind, i, object.Rotation)
 			if area != 0 && mask&area == 0 {
 				object.Col, object.Row, object.Slot = col, row, i
 				return true

@@ -1,15 +1,23 @@
 package farm
 
-const baseDailyProfit = 200
+import "slices"
+
 const rareSeedTier = 4
 
-// A colheita não acompanha reajustes de preço na loja. Estes valores
-// já incluem o ajuste original de cada espécie, antes do bônus de nível.
-var plantingEconomy = map[string]int{
-	"milho": 191, "cenoura": 98, "feijao": 36, "espinafre": 24, "mirtilo": 7,
-	"amendoim": 70, "arroz": 91, "morango": 176, "melancia": 248, "abacaxi": 380,
-	"maracuja": 313, "melao": 244, "abobora": 216, "framboesa": 466, "uva": 131, "amora": 480,
-	"mutante": 2400, "abobora-gigante": 1265, "lichia": 741, "pitaya": 1280,
-	"carambola": 1469, "tulipa": 516, "kiwi": 835, "acerola": 1521,
-	"girassol": 236, "copo-de-leite": 748,
+// Ordem histórica do lucro líquido diário por unidade dentro de cada tier.
+// A posição comprime os extremos sem recalcular a referência a cada compra.
+var cropRanks = map[int][]string{
+	1: {"espinafre", "feijao", "amendoim", "morango", "milho", "cenoura", "trigo", "melancia", "couve", "quiabo", "batata-doce", "abacaxi", "mandioca", "mirtilo"},
+	2: {"amora", "arroz", "maracuja", "maxixe", "chuchu", "girassol", "framboesa", "jilo", "melao", "uva", "pimenta-malagueta", "tulipa", "abobora"},
+	3: {"carambola", "kiwi", "copo-de-leite", "lichia", "inhame", "taioba", "acerola", "abobora-gigante"},
+	4: {"pitaya", "mutante"},
+}
+
+func cropPercentile(id string, tier int) float64 {
+	group := cropRanks[tier]
+	rank := slices.Index(group, id)
+	if rank < 0 {
+		panic("semente sem posição no tier: " + id)
+	}
+	return float64(rank) / float64(max(1, len(group)-1))
 }

@@ -51,7 +51,7 @@ func TestDurabilityIsolationAndConcurrentHarvest(t *testing.T) {
 	}
 	defer s.DB.Close()
 	f, _, err := s.Farm(key, nil, now.Add(time.Minute))
-	if err != nil || f.Coins != 47 || f.Plots[0].Crop != nil {
+	if err != nil || f.Coins != 40+10*testShopItem("mirtilo").Reward || f.Plots[0].Crop != nil {
 		t.Fatal(f, err)
 	}
 	f, _, err = s.Farm(services.Digest([]byte(other)), nil, now)
@@ -91,7 +91,7 @@ func TestShopInventoryAndGreenCurrency(t *testing.T) {
 		t.Fatal(replay)
 	}
 	harvested := apply(farm.Command{ID: "harvest", Type: "harvest", Plot: address(4)}, now.Add((time.Duration(testShopItem("cenoura").GrowSeconds) * time.Second)))
-	if harvested.GreenCoins != 5 || harvested.XP != testShopItem("cenoura").XP || harvested.Coins != planted.Coins+testShopItem("cenoura").Reward {
+	if harvested.GreenCoins != 5 || harvested.XP != testShopItem("cenoura").XP || harvested.Coins != planted.Coins+10*testShopItem("cenoura").Reward {
 		t.Fatal(harvested)
 	}
 	fence := apply(farm.Command{ID: "fence", Type: "buy", Item: "cerca"}, now)
@@ -218,7 +218,7 @@ func TestExpansaoDuasDirecoesEConcorrencia(t *testing.T) {
 	if _, _, err := s.Farm(key, &restricted, now); err == nil || normalizedError(err, "").Code != "level_locked" {
 		t.Fatal("expansão antes do nível cinco")
 	}
-	if _, err := s.DB.Exec(context.Background(), "UPDATE farms SET xp=$1, green_coins=12 WHERE user_id=$2", xpRequired(10), player.ID); err != nil {
+	if _, err := s.DB.Exec(context.Background(), "UPDATE farms SET xp=$1, green_coins=7, coins=8040 WHERE user_id=$2", xpRequired(10), player.ID); err != nil {
 		t.Fatal(err)
 	}
 	for _, d := range []struct {
@@ -230,6 +230,10 @@ func TestExpansaoDuasDirecoesEConcorrencia(t *testing.T) {
 			t.Fatal(d, err)
 		}
 		cmd := farm.Command{ID: d.dir, Type: "expand", Direction: d.dir}
+		if d.dir == "east" {
+			cmd.Currency = "coins"
+			cmd.ExpectedPrice = 8000
+		}
 		for range 2 {
 			expanded, _, err := s.Farm(key, &cmd, now)
 			if err != nil || expanded.Version != f.Version+1 || d.col > expanded.Bounds.MaxCol || d.row > expanded.Bounds.MaxRow {
@@ -252,7 +256,7 @@ func TestExpansaoDuasDirecoesEConcorrencia(t *testing.T) {
 	results := make(chan error, 2)
 	for _, id := range []string{"A", "B"} {
 		go func() {
-			_, _, err := s.Farm(key, &farm.Command{ID: id, Type: "till", Col: address(-1), Row: address(-1)}, now)
+			_, _, err := s.Farm(key, &farm.Command{ID: id, Type: "till", Col: address(1), Row: address(-1)}, now)
 			results <- err
 		}()
 	}

@@ -36,11 +36,11 @@ func (s ShopItem) costInGold() int {
 
 func (s *ShopItem) setProduction() {
 	if s.Category == "sementes" {
-		base, ok := plantingEconomy[s.ID]
-		if !ok || s.GrowSeconds <= 0 || s.XP <= 0 || s.Tier < 1 || s.Tier > rareSeedTier || (s.Tier == rareSeedTier) != (s.Currency == "greenCoins") {
+		if s.GrowSeconds <= 0 || s.XP <= 0 || s.Tier < 1 || s.Tier > rareSeedTier || (s.Tier == rareSeedTier) != (s.Currency == "greenCoins") {
 			panic("semente sem regra de cultivo compatível: " + s.ID)
 		}
-		s.Reward = economy.HarvestWithLevelBonus(base, s.Level)
+		base := economy.BaseProfit(s.ID, s.Tier, cropPercentile(s.ID, s.Tier))
+		s.Reward = economy.CropReward(base, s.Level, s.GrowSeconds, s.costInGold(), s.PackSize)
 		crops[s.ID] = cropRule{s.Price, s.Reward, s.XP, time.Duration(s.GrowSeconds) * time.Second}
 	} else if rule, ok := producers[s.ID]; ok {
 		if s.Category == "arvores" {
@@ -63,11 +63,11 @@ func (s ShopItem) dailyProfit(fertilized bool) int {
 		return (86400/s.GrowSeconds)*s.Reward - s.costInGold()
 	}
 	units := max(1, s.PackSize)
-	margin := s.Reward*units - s.costInGold()
+	margin := (s.Reward*economy.HarvestUnits(fertilized)*units - s.costInGold()) * economy.DosesPerBag
 	if fertilized {
-		margin += units * (economy.FertilizerBonus(s.Reward) - shopByID["adubo"].costInGold())
+		margin -= units * shopByID["adubo"].costInGold()
 	}
-	return int(int64(margin) * 86400 / int64(s.GrowSeconds*units))
+	return int(int64(margin) * 86400 / int64(s.GrowSeconds*units*economy.DosesPerBag))
 }
 
 var shopItems, youngItems []ShopItem
@@ -101,9 +101,11 @@ func init() {
 		shopItems = append(shopItems, *item)
 		shopByID[item.ID] = *item
 	}
-	for id := range plantingEconomy {
-		if shopByID[id].Category != "sementes" {
-			panic("cultura sem semente no catálogo: " + id)
+	for tier, ids := range cropRanks {
+		for _, id := range ids {
+			if shopByID[id].Tier != tier {
+				panic("cultura fora do tier no catálogo: " + id)
+			}
 		}
 	}
 }

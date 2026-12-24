@@ -10,7 +10,7 @@ func TestPomarQuatroQuadrantes(t *testing.T) {
 	f := New(now)
 	f.XP = levelRewards[99].XPRequired
 	f.Coins = 200
-	col, row := -1, -1
+	col, row := 0, -1
 	buy := Command{Type: "buy", Item: "macieira", Col: &col, Row: &row}
 	ids := [4]string{}
 	for i := range ids {
@@ -87,7 +87,7 @@ func TestPomarECultivoAntigo(t *testing.T) {
 	now := time.Now().UTC()
 	f := New(now)
 	f.Plots[3].sow("goiaba", now.Add(-36*time.Hour))
-	if err := f.Apply(Command{Type: "harvest", Plot: address(3)}, now); err != nil || f.Coins != 40+15774 || f.XP != 36 {
+	if err := f.Apply(Command{Type: "harvest", Plot: address(3)}, now); err != nil || f.Coins != 40+157740 || f.XP != 36 {
 		t.Fatal("safra legada de goiaba", err, f.Coins, f.XP)
 	}
 	if err := f.Apply(Command{Type: "plant", Plot: address(4), Crop: "goiaba"}, now); err == nil {
@@ -102,7 +102,7 @@ func TestAnimalSlots(t *testing.T) {
 	f.Coins = 10000
 	ids := [4]string{}
 	for slot, kind := range []string{"galinha", "macieira", "galinha", "galinha"} {
-		cmd := Command{Type: "buy", Item: kind, Col: address(-1), Row: address(-1), Slot: address(slot)}
+		cmd := Command{Type: "buy", Item: kind, Col: address(0), Row: address(-1), Slot: address(slot)}
 		if err := f.Apply(cmd, now); err != nil {
 			t.Fatal(err)
 		}

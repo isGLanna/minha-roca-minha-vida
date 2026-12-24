@@ -6,9 +6,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"terreno/apps/backend/src/controllers"
 	"terreno/apps/backend/src/services"
 	farm "terreno/farm/server/game"
 	"terreno/farm/server/game/terrain"
+	"terreno/farm/server/storage"
 )
 
 func TestGrowthOnFullCellReturnsAdultToInventory(t *testing.T) {
@@ -29,7 +32,7 @@ func TestGrowthOnFullCellReturnsAdultToInventory(t *testing.T) {
 		if i == 0 {
 			kind = "bezerro"
 		}
-		c := farm.Command{ID: "colocar-" + strconv.Itoa(i), Type: "place", Item: kind, Col: address(-1), Row: address(-1), Slot: address(slot)}
+		c := farm.Command{ID: "colocar-" + strconv.Itoa(i), Type: "place", Item: kind, Col: address(0), Row: address(-1), Slot: address(slot)}
 		if _, _, err := s.Farm(key, &c, now); err != nil {
 			t.Fatal(err)
 		}
@@ -68,12 +71,14 @@ func TestFootprintAgreement(t *testing.T) {
 	ctx := context.Background()
 	for _, kind := range []string{"galinha", "galinha-branca", "porco", "carneiro", "vaca", "nelore", "holandesa", "boi", "cavalo", "egua", "pintinho", "bezerro", "potro", "leitao", "cordeiro", "macieira"} {
 		for anchor := -1; anchor <= 13; anchor++ {
-			var area uint64
-			if err := s.DB.QueryRow(ctx, "SELECT farm_footprint($1,$2)", kind, anchor).Scan(&area); err != nil {
-				t.Fatal(err)
-			}
-			if want := terrain.Footprint(kind, anchor); area != want {
-				t.Fatalf("%s em %d, banco=%d, servidor=%d", kind, anchor, area, want)
+			for rotation := 0; rotation < 4; rotation++ {
+				var area uint64
+				if err := s.DB.QueryRow(ctx, "SELECT farm_footprint($1,$2,$3)", kind, anchor, rotation).Scan(&area); err != nil {
+					t.Fatal(err)
+				}
+				if want := terrain.Footprint(kind, anchor, rotation); area != want {
+					t.Fatalf("%s em %d, banco=%d, servidor=%d", kind, anchor, area, want)
+				}
 			}
 		}
 	}
@@ -86,5 +91,39 @@ func TestFootprintAgreement(t *testing.T) {
 		if err != nil || valid != (slot > 5) {
 			t.Fatal(slot, valid, err)
 		}
+	}
+}
+
+func TestLegacyAnimalRotation(t *testing.T) {
+	dsn := isolatedTestDSN(t)
+	old, err := controllers.OpenStore(dsn, migrations()[:20], func(ctx context.Context, tx pgx.Tx, id string, now time.Time) error {
+		f := farm.New(now)
+		f.Objects = []farm.WorldObject{
+			{ID: "edge", Kind: "cavalo", Col: 4, Row: 1, Slot: 11, Rotation: 3, Quantity: 1},
+			{ID: "free", Kind: "egua", Col: 4, Row: 2, Slot: 4, Rotation: 1, Quantity: 1},
+			{ID: "blocked", Kind: "vaca", Col: 4, Row: 3, Slot: 4, Rotation: 1, Quantity: 1},
+			{ID: "neighbor", Kind: "galinha", Col: 4, Row: 3, Slot: 7, Quantity: 1},
+		}
+		return storage.Insert(ctx, tx, id, f)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	u, _, err := old.Register("Ana", "rotation@example.test", "senha-segura", time.Now().UTC())
+	old.DB.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	current, err := openStore(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer current.DB.Close()
+	f, err := current.FarmByUserID(u.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Objects) != 4 || f.Objects[0].Rotation != 2 || f.Objects[1].Rotation != 1 || f.Objects[2].Rotation != 0 || f.Objects[3].Slot != 7 {
+		t.Fatal(f.Objects)
 	}
 }

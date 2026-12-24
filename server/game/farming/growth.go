@@ -14,6 +14,9 @@ func StageAt(plantedAt, readyAt, rotAt, now time.Time) string {
 		return "ready"
 	}
 	duration := readyAt.Sub(plantedAt)
+	if !now.Before(plantedAt.Add(4 * duration / 5)) {
+		return "early"
+	}
 	if !now.Before(plantedAt.Add(2 * duration / 3)) {
 		return "growing2"
 	}

@@ -17,7 +17,7 @@ func AnimalWidth(kind string) int {
 
 // Footprint devolve zero para uma âncora inválida, inclusive quando o
 // comprimento de um animal faria sua posição invadir a próxima linha.
-func Footprint(kind string, slot int) uint64 {
+func Footprint(kind string, slot, rotation int) uint64 {
 	if slot < 0 || slot > 12 {
 		return 0
 	}
@@ -27,9 +27,17 @@ func Footprint(kind string, slot int) uint64 {
 	}
 	x, y := (slot-4)%3, (slot-4)/3
 	width := AnimalWidth(kind)
-	if width == 0 || x+width > 3 {
+	height := 1
+	if rotation%2 != 0 {
+		width, height = height, width
+	}
+	if width == 0 || height == 0 || x+width > 3 || y+height > 3 {
 		return 0
 	}
 	row := uint64(1)<<(2*width) - 1
-	return (row | row<<6) << (2*x + 12*y)
+	area := row | row<<6
+	if height == 2 {
+		area |= area << 12
+	}
+	return area << (2*x + 12*y)
 }

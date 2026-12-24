@@ -12,12 +12,13 @@ import (
 )
 
 // Os dois modos de colheita usam a mesma liquidação por canteiro.
-func (f *Farm) harvestReady(p *Plot) {
+func (f *Farm) harvestCrop(p *Plot, early bool) {
 	rule, _ := plantedCrop(*p.Crop)
-	f.Coins += rule.reward
-	if p.Fertilized {
-		f.Coins += economy.FertilizerBonus(rule.reward)
+	coins := rule.reward * economy.HarvestUnits(p.Fertilized)
+	if early {
+		coins /= 2
 	}
+	f.Coins += coins
 	f.AwardXP(rule.xp)
 	p.clear()
 	p.NeedsTilling = true
@@ -48,7 +49,7 @@ func (f *Farm) runMachine(c Command, now time.Time) error {
 			continue
 		}
 		if (kind == "arador" && p.NeedsTilling && p.Crop == nil) ||
-			(kind == "fertilizador" && !p.NeedsTilling && !p.Fertilized && (p.Crop == nil || now.Before(*p.ReadyAt))) ||
+			(kind == "fertilizador" && !p.NeedsTilling && !p.Fertilized && p.Crop == nil) ||
 			(kind == "colheitadeira" && p.stageAt(now) == "ready") {
 			targets = append(targets, p)
 		}
@@ -56,17 +57,17 @@ func (f *Farm) runMachine(c Command, now time.Time) error {
 	if len(targets) < 4 || len(targets) > 9 {
 		return problem.New(409, "no_targets", "Escolha uma área com quatro a nove canteiros que precisem da máquina.")
 	}
-	if kind == "fertilizador" && f.Inventory["adubo"] < len(targets) {
-		return problem.New(409, "no_fertilizer", "Você precisa de um saco de adubo por canteiro.")
+	if kind == "fertilizador" && f.fertilizerDoses() < len(targets) {
+		return problem.New(409, "no_fertilizer", "Você precisa de uma dose de adubo por canteiro.")
 	}
 	for _, p := range targets {
 		if kind == "arador" {
 			p.NeedsTilling = false
 		} else if kind == "fertilizador" {
 			p.Fertilized = true
-			inventory.UseUnit(f.Inventory, "adubo")
+			f.changeDoses(-1)
 		} else {
-			f.harvestReady(p)
+			f.harvestCrop(p, false)
 		}
 	}
 	inventory.UseUnit(f.Inventory, "gasolina")

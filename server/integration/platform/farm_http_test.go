@@ -28,7 +28,7 @@ func TestEconomiaCatalogoPublico(t *testing.T) {
 		RewardTiers         []struct{ Tier int }
 	}
 	get("/api/shop", &shop)
-	if len(shop.Items) != 63 || len(shop.StarterItems) != 5 || len(shop.Rewards) != 100 || len(shop.RewardTiers) != 3 || shop.Rewards[1].XPRequired != 50 {
+	if len(shop.Items) != 74 || len(shop.StarterItems) != 5 || len(shop.Rewards) != 100 || len(shop.RewardTiers) != 3 || shop.Rewards[1].XPRequired != 50 {
 		t.Fatal(len(shop.Items), len(shop.StarterItems), len(shop.Rewards), len(shop.RewardTiers))
 	}
 	var catalog struct {
@@ -43,7 +43,7 @@ func TestEconomiaCatalogoPublico(t *testing.T) {
 		}
 	}
 	get("/api/crops", &catalog)
-	if len(catalog.Crops) != 26 || len(catalog.RetiredCrops) != 1 || catalog.RetiredCrops[0].ID != "goiaba" ||
+	if len(catalog.Crops) != 37 || len(catalog.RetiredCrops) != 1 || catalog.RetiredCrops[0].ID != "goiaba" ||
 		catalog.World.Bounds != testInitialBounds || catalog.World.MaxWidth != 64 || catalog.World.MaxHeight != 64 || len(catalog.World.Objects) != 5 {
 		t.Fatal(catalog)
 	}

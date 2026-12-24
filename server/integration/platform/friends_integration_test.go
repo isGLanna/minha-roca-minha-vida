@@ -127,15 +127,16 @@ func TestConvitesEVisita(t *testing.T) {
 	if msg := receive[snapshot](t, visitor); msg.Farm.Version != bought.Version || msg.RequestID != "" || msg.Owner == nil || msg.Owner.ID != sol.ID {
 		t.Fatal(msg)
 	}
+	berry, apple, chicken := testShopItem("mirtilo"), testShopItem("macieira"), testShopItem("galinha")
 	harvest := farm.Command{ID: "colheita", Type: "harvest", Plot: address(0)}
 	for _, step := range []struct {
 		command     farm.Command
 		gain, total int
 	}{
-		{harvest, 4, 4},
-		{harvest, 0, 4},
-		{farm.Command{ID: "fruta", Type: "collect", Object: "base-macieira"}, 1, 5},
-		{farm.Command{ID: "ovo", Type: "collect", Object: "item-galinha"}, 1, 6},
+		{harvest, berry.XP, berry.XP},
+		{harvest, 0, berry.XP},
+		{farm.Command{ID: "fruta", Type: "collect", Object: "base-macieira"}, apple.XP, berry.XP + apple.XP},
+		{farm.Command{ID: "ovo", Type: "collect", Object: "item-galinha"}, chicken.XP, berry.XP + apple.XP + chicken.XP},
 	} {
 		if step.command.ID == "ovo" {
 			clock.Add(int64(testShopItem("galinha").GrowSeconds))
@@ -154,7 +155,7 @@ func TestConvitesEVisita(t *testing.T) {
 	var saved snapshot
 	request(t, "GET", base+"/api/farm", nil, cSol, 200, &saved)
 	f := saved.Farm
-	if !f.Plots[0].NeedsTilling || f.Coins != bought.Coins+105 || f.GreenCoins != bought.GreenCoins || f.Products["ovo"] != 1 || f.Products["maca"] != 1 || f.XP != xpRequired(5)+6 || f.Version != bought.Version+3 {
+	if !f.Plots[0].NeedsTilling || f.Coins != bought.Coins+10*berry.Reward+apple.Reward+chicken.Reward || f.GreenCoins != bought.GreenCoins || f.Products["ovo"] != 1 || f.Products["maca"] != 1 || f.XP != xpRequired(5)+berry.XP+apple.XP+chicken.XP || f.Version != bought.Version+3 {
 		t.Fatal(f)
 	}
 	send(t, helper, harvest)
@@ -225,7 +226,8 @@ func TestAjudaConcorrente(t *testing.T) {
 		total += f.XP
 	}
 	f, _, err := s.Farm(key, nil, now)
-	if err != nil || successes != 1 || f.XP != 2 || total != 2 || f.Coins != 138 || f.Version != 2 {
+	carrot, corn := testShopItem("cenoura"), testShopItem("milho")
+	if err != nil || successes != 1 || f.XP != carrot.XP || total != carrot.XP || f.Coins != 40+10*carrot.Reward || f.Version != 2 {
 		t.Fatal(successes, total, f, err)
 	}
 	if _, err := s.DB.Exec(t.Context(), "UPDATE farms SET xp=$2 WHERE user_id=$1", owner.ID, xpRequired(4)); err != nil {
@@ -234,9 +236,9 @@ func TestAjudaConcorrente(t *testing.T) {
 	// A ajuda em solo adubado mantém a divisão de recompensas.
 	for _, c := range []farm.Command{
 		{ID: "preparo", Type: "till", Col: address(1), Row: address(0)},
-		{ID: "semente", Type: "plant", Plot: address(1), Crop: "milho"},
 		{ID: "comprar-adubo", Type: "buy", Item: "adubo"},
 		{ID: "adubo", Type: "fertilize", Plot: address(1)},
+		{ID: "semente", Type: "plant", Plot: address(1), Crop: "milho"},
 		{ID: "mover", Type: "move", Plot: address(1), Col: address(-2), Row: address(5)},
 	} {
 		if _, _, err := s.Farm(key, &c, now); err != nil {
@@ -249,11 +251,11 @@ func TestAjudaConcorrente(t *testing.T) {
 		t.Fatal(err)
 	}
 	v, err := s.Visit(keys[0], owner.ID, &farm.Command{ID: "adubado", Type: "harvest", Plot: address(1)}, at)
-	if err != nil || v.HelperXP != 3 || v.Helper.XP != before.XP+3 || v.Helper.Coins != before.Coins || v.Helper.GreenCoins != before.GreenCoins {
+	if err != nil || v.HelperXP != corn.XP || v.Helper.XP != before.XP+corn.XP || v.Helper.Coins != before.Coins || v.Helper.GreenCoins != before.GreenCoins {
 		t.Fatal(v.HelperXP, v.Helper, err)
 	}
 	saved, _, err := s.Farm(key, nil, at)
-	if err != nil || saved.Coins != 373 || saved.Inventory["adubo"] != 0 || saved.XP != xpRequired(4)+3 || saved.GreenCoins != 4 || saved.Plots[1].Col != -2 || saved.Plots[1].Row != 5 || !saved.Plots[1].NeedsTilling || saved.Plots[1].Fertilized {
+	if err != nil || saved.Coins != f.Coins-corn.Price+13*corn.Reward || saved.Inventory["adubo"] != 0 || saved.XP != xpRequired(4)+corn.XP || saved.GreenCoins != 4 || saved.Plots[1].Col != -2 || saved.Plots[1].Row != 5 || !saved.Plots[1].NeedsTilling || saved.Plots[1].Fertilized {
 		t.Fatal(saved, err)
 	}
 }
@@ -339,11 +341,12 @@ func TestPremioPorAjudaEReenvio(t *testing.T) {
 		}
 	}
 	f, _, err := s.Farm(a, nil, now)
-	if err != nil || f.XP != 53 || f.Version != 2 || f.GreenCoins != 8 || f.Inventory["uva"] != 2 || f.Coins != 47 {
+	berry := testShopItem("mirtilo")
+	if err != nil || f.XP != 49+berry.XP || f.Version != 2 || f.GreenCoins != 8 || f.Inventory["uva"] != 2 || f.Coins != 40+10*berry.Reward {
 		t.Fatal(f, err)
 	}
 	g, _, err := s.Farm(b, nil, now)
-	if err != nil || g.XP != 113 || g.Version != 2 || g.GreenCoins != 9 || g.Inventory["galinha"] != 1 || g.Inventory["uva"] != 0 || g.Coins != 40 || len(g.Objects) != 5 {
+	if err != nil || g.XP != 109+berry.XP || g.Version != 2 || g.GreenCoins != 9 || g.Inventory["galinha"] != 1 || g.Inventory["uva"] != 0 || g.Coins != 40 || len(g.Objects) != 5 {
 		t.Fatal(g, err)
 	}
 	checkPrizesIntegration(t, f, 1, 2)
@@ -389,7 +392,7 @@ func TestPremioPorAjudaEReenvio(t *testing.T) {
 		}
 	}
 	f, _, err = s.Farm(a, nil, now)
-	if err != nil || success != 1 || f.Inventory["uva"] != 0 || f.GreenCoins != 8 || f.Version != 4 || f.Coins != 47+testShopItem("uva").SellPrice {
+	if err != nil || success != 1 || f.Inventory["uva"] != 0 || f.GreenCoins != 8 || f.Version != 4 || f.Coins != 40+10*berry.Reward+testShopItem("uva").SellPrice {
 		t.Fatal(success, f, err)
 	}
 }

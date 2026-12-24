@@ -61,7 +61,7 @@ func (f *Farm) restoreStarter(o WorldObject, c Command, now time.Time) error {
 		if c.Slot != nil {
 			return invalidTreeSlot()
 		}
-		pos, err := f.freePosition([2]int{o.Col, o.Row}, c.Col, c.Row)
+		pos, err := f.site(o, [2]int{o.Col, o.Row}, c.Col, c.Row)
 		if err != nil {
 			return err
 		}

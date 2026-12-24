@@ -104,7 +104,7 @@ func (a *app) beginWork(p *peer) func() {
 
 func (a *app) applyCommand(p *peer, c farm.Command) {
 	switch c.Type {
-	case "harvest", "collect", "plant", "clear", "fertilize", "till", "machine", "place", "move", "removePlot", "removeObject", "expand":
+	case "harvest", "earlyHarvest", "collect", "plant", "clear", "fertilize", "till", "machine", "place", "move", "removePlot", "removeObject", "expand":
 		finish := a.beginWork(p)
 		if finish == nil {
 			return
