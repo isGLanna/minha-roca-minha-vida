@@ -95,6 +95,9 @@ func (f *Farm) positionInSlots(object *WorldObject, c Command, accepts func(stri
 
 func (f *Farm) placeProducer(kind string, c Command, now time.Time) error {
 	id := "item-" + kind
+	if _, resident := f.findResident(id); resident >= 0 {
+		id += "-" + identifier.Hex(8)
+	}
 	for _, o := range f.Objects {
 		if o.ID == id {
 			id += "-" + identifier.Hex(8)

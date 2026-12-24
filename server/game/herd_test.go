@@ -13,7 +13,8 @@ func TestHerdBirth(t *testing.T) {
 		t.Run(family.female, func(t *testing.T) {
 			now := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
 			f := New(now)
-			f.Coins, f.GreenCoins = 100, 100
+			clear(f.Inventory)
+			f.Coins, f.GreenCoins = 2000, 100
 			f.XP = levelRewards[maxLevel-1].XPRequired
 			run := func(c Command, at time.Time) {
 				t.Helper()
@@ -27,7 +28,7 @@ func TestHerdBirth(t *testing.T) {
 				t.Fatal("sem reprodutor no terreno")
 			}
 			run(Command{Type: "buy", Item: family.male}, now)
-			if family.female == "egua" && f.GreenCoins != 87 {
+			if family.female == "egua" && (f.GreenCoins != 100 || f.Coins != 2000-704-768) {
 				t.Fatal("preço do casal", f.GreenCoins)
 			}
 			due := objectByID(t, f, id).BirthAt
@@ -94,7 +95,8 @@ func TestPairsAndGrowth(t *testing.T) {
 		t.Run(pair.first, func(t *testing.T) {
 			now := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 			f := New(now)
-			f.Coins, f.GreenCoins = 1000, 1000
+			clear(f.Inventory)
+			f.Coins, f.GreenCoins = 2000, 1000
 			f.XP = levelRewards[maxLevel-1].XPRequired
 			run := func(c Command, at time.Time) {
 				t.Helper()
@@ -145,6 +147,7 @@ func TestPairsAndGrowth(t *testing.T) {
 func TestLegacyGrowthAndOfflineBirth(t *testing.T) {
 	now := time.Now().UTC()
 	f := New(now)
+	clear(f.Inventory)
 	f.Inventory["potro"] = 2
 	if !f.RefreshHerd(now) || len(f.YoungAnimals) != 2 || f.RefreshHerd(now) {
 		t.Fatal("migração de crias")

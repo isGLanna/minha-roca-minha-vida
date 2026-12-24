@@ -4,6 +4,7 @@ import (
 	"errors"
 	"time"
 
+	"terreno/farm/server/game/progression"
 	"terreno/farm/server/game/terrain"
 )
 
@@ -12,7 +13,7 @@ func (f *Farm) ImportLegacy(now time.Time) error {
 	if f.XP < 0 {
 		return errors.New("XP legado inválido")
 	}
-	f.XP = migratedXP(f.XP)
+	f.XP = progression.ConvertXP(migratedXP(f.XP))
 	if f.Inventory == nil {
 		f.Inventory = make(map[string]int)
 		f.GreenCoins = 5

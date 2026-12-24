@@ -31,19 +31,36 @@ func (f *Farm) collect(objectID string, now time.Time) error {
 		if o.ID != objectID {
 			continue
 		}
-		rule, ok := producers[o.Kind]
-		if !ok || o.Production == nil {
-			return problem.New(409, "not_producer", "Este objeto não tem produção para coletar.")
-		}
-		p := o.Production
-		if now.Before(p.ReadyAt) {
-			return problem.New(409, "production_wait", "Aguarde a próxima produção.")
-		}
-		f.Products[p.Product] += p.Quantity
-		f.Coins += p.Coins
-		f.AwardXP(p.XP)
-		o.Production = rule.Next(o.Quantity, now)
-		return nil
+		return f.collectProducer(o, now, false)
+	}
+	if shelter, index := f.findResident(objectID); index >= 0 {
+		return f.collectProducer(&shelter.Residents[index], now, true)
 	}
 	return problem.New(400, "unknown_object", "Escolha uma árvore ou um animal da fazenda.")
+}
+
+func (f *Farm) collectProducer(o *WorldObject, now time.Time, housed bool) error {
+	rule, ok := producers[o.Kind]
+	if !ok || o.Production == nil {
+		return problem.New(409, "not_producer", "Este objeto não tem produção para coletar.")
+	}
+	p := o.Production
+	if now.Before(p.ReadyAt) {
+		return problem.New(409, "production_wait", "Aguarde a próxima produção.")
+	}
+	cycles := 1
+	next := now
+	if housed && p.CooldownSeconds > 0 {
+		interval := time.Duration(p.CooldownSeconds) * time.Second
+		cycles += min(shelterCycles-1, int(now.Sub(p.ReadyAt)/interval))
+		// Um reservatório cheio pausa a produção até o recolhimento.
+		if cycles < shelterCycles {
+			next = p.ReadyAt.Add(time.Duration(cycles-1) * interval)
+		}
+	}
+	f.Products[p.Product] += p.Quantity * cycles
+	f.Coins += p.Coins * cycles
+	f.AwardXP(p.XP * cycles)
+	o.Production = rule.Next(o.Quantity, next)
+	return nil
 }

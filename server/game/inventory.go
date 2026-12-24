@@ -35,6 +35,9 @@ func (f *Farm) storeObject(id string) error {
 		if o.ID != id {
 			continue
 		}
+		if len(o.Residents) > 0 {
+			return occupiedShelter()
+		}
 		// Grupos adquiridos já contam no inventário. Remover a peça
 		// libera as unidades para uso, sem creditá-las novamente.
 		if _, initial := starterObject(id); initial {
@@ -117,6 +120,11 @@ func (f *Farm) consumeSeed(id string, giftOnly bool) error {
 func (f *Farm) placed(id string) (units, last int) {
 	last = -1
 	for i, o := range f.Objects {
+		for _, resident := range o.Residents {
+			if resident.Kind == id {
+				units++
+			}
+		}
 		if o.Kind == id && !strings.HasPrefix(o.ID, "base-") {
 			units += o.Quantity
 			last = i
@@ -126,6 +134,16 @@ func (f *Farm) placed(id string) (units, last int) {
 }
 
 func (f *Farm) inventoryCommand(c Command, item ShopItem, now time.Time) error {
+	if c.Type == "buy" {
+		if c.Currency == "coins" && item.CoinPrice > 0 {
+			item.Price, item.Currency = item.CoinPrice, "coins"
+		} else if c.Currency != "" && c.Currency != item.Currency {
+			return problem.New(400, "invalid_currency", "Moeda indisponível para esta compra.")
+		}
+		if c.ExpectedPrice != 0 && c.ExpectedPrice != item.Price {
+			return problem.New(409, "price_changed", "O preço mudou. Confira a loja novamente.")
+		}
+	}
 	if item.InventoryOnly && c.Type != "place" {
 		return problem.New(409, "young_animal", "Filhotes não podem ser comprados nem vendidos.")
 	}
@@ -139,6 +157,9 @@ func (f *Farm) inventoryCommand(c Command, item ShopItem, now time.Time) error {
 			return problem.New(409, "no_item", "Não há uma unidade deste item para vender.")
 		}
 		if owned == placed {
+			if last < 0 || len(f.Objects[last].Residents) > 0 {
+				return occupiedShelter()
+			}
 			f.removePlacedUnit(last)
 		}
 		inventory.UseUnit(f.Inventory, item.ID)

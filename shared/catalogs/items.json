@@ -9,7 +9,7 @@
     "level": 1,
     "sellPrice": 1,
     "tier": 1,
-    "xp": 2,
+    "xp": 1,
     "growSeconds": 1200
   },
   {
@@ -22,7 +22,7 @@
     "level": 2,
     "sellPrice": 2,
     "tier": 1,
-    "xp": 43,
+    "xp": 28,
     "growSeconds": 115200
   },
   {
@@ -35,7 +35,7 @@
     "level": 1,
     "sellPrice": 1,
     "tier": 1,
-    "xp": 29,
+    "xp": 17,
     "growSeconds": 57600
   },
   {
@@ -48,7 +48,7 @@
     "level": 2,
     "sellPrice": 4,
     "tier": 1,
-    "xp": 25,
+    "xp": 13,
     "growSeconds": 43200
   },
   {
@@ -61,7 +61,7 @@
     "level": 3,
     "sellPrice": 3,
     "tier": 1,
-    "xp": 19,
+    "xp": 9,
     "growSeconds": 28800
   },
   {
@@ -74,7 +74,7 @@
     "level": 4,
     "sellPrice": 5,
     "tier": 1,
-    "xp": 32,
+    "xp": 20,
     "growSeconds": 72000
   },
   {
@@ -87,7 +87,7 @@
     "level": 3,
     "sellPrice": 3,
     "tier": 1,
-    "xp": 17,
+    "xp": 7,
     "growSeconds": 21600
   },
   {
@@ -100,7 +100,7 @@
     "level": 10,
     "sellPrice": 6,
     "tier": 2,
-    "xp": 62,
+    "xp": 42,
     "growSeconds": 144000
   },
   {
@@ -113,7 +113,7 @@
     "level": 8,
     "sellPrice": 7,
     "tier": 1,
-    "xp": 38,
+    "xp": 25,
     "growSeconds": 100800
   },
   {
@@ -126,7 +126,7 @@
     "level": 13,
     "sellPrice": 8,
     "tier": 2,
-    "xp": 33,
+    "xp": 21,
     "growSeconds": 64800
   },
   {
@@ -139,7 +139,7 @@
     "level": 9,
     "sellPrice": 8,
     "tier": 1,
-    "xp": 48,
+    "xp": 31,
     "growSeconds": 129600
   },
   {
@@ -152,7 +152,7 @@
     "level": 16,
     "sellPrice": 7,
     "tier": 2,
-    "xp": 32,
+    "xp": 19,
     "growSeconds": 43200
   },
   {
@@ -165,7 +165,7 @@
     "level": 33,
     "sellPrice": 1,
     "tier": 4,
-    "xp": 203,
+    "xp": 135,
     "growSeconds": 432000,
     "packSize": 15
   },
@@ -174,7 +174,7 @@
     "name": "Galinha Caipira",
     "category": "animais",
     "currency": "coins",
-    "price": 10,
+    "price": 144,
     "description": "Põe um ovo no ninho.",
     "level": 5,
     "sellPrice": 2
@@ -184,7 +184,7 @@
     "name": "Galinha Leghorn Branca",
     "category": "animais",
     "currency": "coins",
-    "price": 26,
+    "price": 240,
     "description": "Põe um ovo no ninho.",
     "level": 3,
     "sellPrice": 8
@@ -194,7 +194,7 @@
     "name": "Porquinho da grota",
     "category": "animais",
     "currency": "coins",
-    "price": 25,
+    "price": 368,
     "description": "Fareja uma trufa.",
     "level": 3,
     "sellPrice": 6
@@ -204,7 +204,7 @@
     "name": "Vaca Girolando",
     "category": "animais",
     "currency": "coins",
-    "price": 35,
+    "price": 512,
     "description": "Produz um balde de leite.",
     "level": 7,
     "sellPrice": 7
@@ -214,7 +214,7 @@
     "name": "Carneiro de lã clara",
     "category": "animais",
     "currency": "coins",
-    "price": 22,
+    "price": 432,
     "description": "Produz um novelo de lã.",
     "level": 11,
     "sellPrice": 5
@@ -223,8 +223,8 @@
     "id": "cavalo",
     "name": "Cavalo Mangalarga Marchador",
     "category": "animais",
-    "currency": "greenCoins",
-    "price": 6,
+    "currency": "coins",
+    "price": 704,
     "description": "Faz fretes. Com uma égua, gera potros.",
     "level": 25,
     "sellPrice": 5
@@ -233,8 +233,8 @@
     "id": "egua",
     "name": "Égua Mangalarga Marchador",
     "category": "animais",
-    "currency": "greenCoins",
-    "price": 7,
+    "currency": "coins",
+    "price": 768,
     "description": "Com um cavalo, dá um potro em 7 a 14 dias.",
     "level": 25,
     "sellPrice": 6
@@ -244,7 +244,7 @@
     "name": "Vaca Nelore",
     "category": "animais",
     "currency": "coins",
-    "price": 42,
+    "price": 576,
     "description": "Dá leite. Com um boi, gera bezerros.",
     "level": 9,
     "sellPrice": 12
@@ -254,7 +254,7 @@
     "name": "Vaca Holandesa",
     "category": "animais",
     "currency": "coins",
-    "price": 50,
+    "price": 640,
     "description": "Dá leite. Com um boi, gera bezerros.",
     "level": 12,
     "sellPrice": 16
@@ -264,7 +264,7 @@
     "name": "Boi Nelore",
     "category": "animais",
     "currency": "coins",
-    "price": 45,
+    "price": 680,
     "description": "Com uma vaca, dá um bezerro em 7 a 14 dias.",
     "level": 10,
     "sellPrice": 14
@@ -309,7 +309,7 @@
     "name": "Macieira da serra",
     "category": "arvores",
     "currency": "coins",
-    "price": 14,
+    "price": 320,
     "description": "Uma copa abaulada salpicada de maçãs.",
     "level": 5,
     "sellPrice": 7
@@ -319,7 +319,7 @@
     "name": "Bananeira do quintal",
     "category": "arvores",
     "currency": "coins",
-    "price": 7,
+    "price": 352,
     "description": "Folhas compridas fazem sombra sobre o cacho.",
     "level": 7,
     "sellPrice": 3
@@ -329,7 +329,7 @@
     "name": "Cerejeira do terreiro",
     "category": "arvores",
     "currency": "coins",
-    "price": 9,
+    "price": 495,
     "description": "Os frutos rubros aparecem entre pares de folhas.",
     "level": 13,
     "sellPrice": 4
@@ -343,6 +343,16 @@
     "description": "Um aro de pedra contorna a boca do poço.",
     "level": 3,
     "sellPrice": 4
+  },
+  {
+    "id": "galinheiro",
+    "name": "Galinheiro",
+    "category": "construcoes",
+    "currency": "coins",
+    "price": 1200,
+    "description": "Arraste até 9 galinhas adultas para o galinheiro. Cada uma acumula até 3 ciclos de ovos, mesmo com o jogo fechado.",
+    "level": 3,
+    "sellPrice": 120
   },
   {
     "id": "moinho",
@@ -460,6 +470,7 @@
     "category": "insumos",
     "currency": "greenCoins",
     "price": 1,
+    "coinPrice": 350,
     "description": "Abastece aradores, fertilizadores e colheitadeiras.",
     "level": 14,
     "sellPrice": 1
@@ -474,7 +485,7 @@
     "level": 9,
     "sellPrice": 9,
     "tier": 1,
-    "xp": 60,
+    "xp": 39,
     "growSeconds": 172800
   },
   {
@@ -487,7 +498,7 @@
     "level": 14,
     "sellPrice": 10,
     "tier": 2,
-    "xp": 74,
+    "xp": 50,
     "growSeconds": 172800
   },
   {
@@ -500,7 +511,7 @@
     "level": 18,
     "sellPrice": 6,
     "tier": 4,
-    "xp": 146,
+    "xp": 97,
     "growSeconds": 259200
   },
   {
@@ -513,7 +524,7 @@
     "level": 17,
     "sellPrice": 10,
     "tier": 2,
-    "xp": 89,
+    "xp": 60,
     "growSeconds": 216000
   },
   {
@@ -526,7 +537,7 @@
     "level": 11,
     "sellPrice": 10,
     "tier": 2,
-    "xp": 39,
+    "xp": 26,
     "growSeconds": 86400
   },
   {
@@ -539,7 +550,7 @@
     "level": 10,
     "sellPrice": 11,
     "tier": 2,
-    "xp": 57,
+    "xp": 38,
     "growSeconds": 129600
   },
   {
@@ -552,7 +563,7 @@
     "level": 45,
     "sellPrice": 17,
     "tier": 3,
-    "xp": 220,
+    "xp": 146,
     "growSeconds": 518400
   },
   {
@@ -565,7 +576,7 @@
     "level": 15,
     "sellPrice": 20,
     "tier": 2,
-    "xp": 70,
+    "xp": 47,
     "growSeconds": 172800
   },
   {
@@ -573,7 +584,7 @@
     "name": "Mangueira",
     "category": "arvores",
     "currency": "coins",
-    "price": 18,
+    "price": 392,
     "description": "Mangas douradas amadurecem entre folhas compridas.",
     "level": 8,
     "sellPrice": 9
@@ -583,7 +594,7 @@
     "name": "Coqueiro",
     "category": "arvores",
     "currency": "coins",
-    "price": 22,
+    "price": 424,
     "description": "Cocos verdes crescem sob as palmas.",
     "level": 12,
     "sellPrice": 11
@@ -593,7 +604,7 @@
     "name": "Cajueiro",
     "category": "arvores",
     "currency": "coins",
-    "price": 32,
+    "price": 580,
     "description": "Cajus vermelhos com uma castanha na ponta.",
     "level": 18,
     "sellPrice": 16
@@ -603,7 +614,7 @@
     "name": "Cajazeira",
     "category": "arvores",
     "currency": "coins",
-    "price": 44,
+    "price": 570,
     "description": "Cachos de cajás amarelos perfumam o pomar.",
     "level": 24,
     "sellPrice": 22
@@ -613,7 +624,7 @@
     "name": "Goiabeira",
     "category": "arvores",
     "currency": "coins",
-    "price": 24,
+    "price": 532,
     "description": "Goiabas de polpa rosada crescem na copa.",
     "level": 28,
     "sellPrice": 12
@@ -628,7 +639,7 @@
     "level": 35,
     "sellPrice": 15,
     "tier": 3,
-    "xp": 157,
+    "xp": 105,
     "growSeconds": 302400
   },
   {
@@ -641,7 +652,7 @@
     "level": 25,
     "sellPrice": 58,
     "tier": 3,
-    "xp": 169,
+    "xp": 113,
     "growSeconds": 345600
   },
   {
@@ -654,7 +665,7 @@
     "level": 30,
     "sellPrice": 15,
     "tier": 3,
-    "xp": 150,
+    "xp": 100,
     "growSeconds": 259200
   },
   {
@@ -667,7 +678,7 @@
     "level": 40,
     "sellPrice": 21,
     "tier": 3,
-    "xp": 288,
+    "xp": 192,
     "growSeconds": 604800
   },
   {
@@ -695,20 +706,20 @@
     "name": "Arador ×4",
     "category": "maquinas",
     "currency": "coins",
-    "price": 600000,
+    "price": 300000,
     "level": 11,
     "description": "Prepara a terra após a colheita.",
-    "sellPrice": 300000
+    "sellPrice": 150000
   },
   {
     "id": "colheitadeira-4",
     "name": "Colheitadeira ×4",
     "category": "maquinas",
     "currency": "coins",
-    "price": 680000,
+    "price": 340000,
     "level": 17,
     "description": "Recolhe as safras maduras.",
-    "sellPrice": 340000
+    "sellPrice": 170000
   },
   {
     "id": "fertilizador",
@@ -725,10 +736,10 @@
     "name": "Fertilizador ×4",
     "category": "maquinas",
     "currency": "coins",
-    "price": 430000,
+    "price": 215000,
     "level": 14,
     "description": "Aduba canteiros vazios antes do plantio. Usa 1 dose por canteiro.",
-    "sellPrice": 215000
+    "sellPrice": 107500
   },
   {
     "id": "girassol",
@@ -740,7 +751,7 @@
     "level": 12,
     "sellPrice": 8,
     "tier": 2,
-    "xp": 40,
+    "xp": 27,
     "growSeconds": 86400
   },
   {
@@ -753,7 +764,7 @@
     "level": 28,
     "sellPrice": 14,
     "tier": 3,
-    "xp": 152,
+    "xp": 101,
     "growSeconds": 259200
   },
   {
@@ -766,7 +777,7 @@
     "level": 5,
     "sellPrice": 4,
     "tier": 1,
-    "xp": 13,
+    "xp": 5,
     "growSeconds": 14400
   },
   {
@@ -779,7 +790,7 @@
     "level": 6,
     "sellPrice": 5,
     "tier": 1,
-    "xp": 16,
+    "xp": 7,
     "growSeconds": 21600
   },
   {
@@ -792,7 +803,7 @@
     "level": 7,
     "sellPrice": 6,
     "tier": 1,
-    "xp": 35,
+    "xp": 22,
     "growSeconds": 86400
   },
   {
@@ -805,7 +816,7 @@
     "level": 8,
     "sellPrice": 7,
     "tier": 1,
-    "xp": 50,
+    "xp": 33,
     "growSeconds": 144000
   },
   {
@@ -818,7 +829,7 @@
     "level": 12,
     "sellPrice": 8,
     "tier": 2,
-    "xp": 33,
+    "xp": 20,
     "growSeconds": 43200
   },
   {
@@ -831,7 +842,7 @@
     "level": 14,
     "sellPrice": 9,
     "tier": 2,
-    "xp": 39,
+    "xp": 25,
     "growSeconds": 72000
   },
   {
@@ -844,7 +855,7 @@
     "level": 16,
     "sellPrice": 10,
     "tier": 2,
-    "xp": 36,
+    "xp": 22,
     "growSeconds": 57600
   },
   {
@@ -857,7 +868,7 @@
     "level": 19,
     "sellPrice": 12,
     "tier": 2,
-    "xp": 48,
+    "xp": 32,
     "growSeconds": 108000
   },
   {
@@ -870,7 +881,7 @@
     "level": 26,
     "sellPrice": 15,
     "tier": 3,
-    "xp": 151,
+    "xp": 101,
     "growSeconds": 259200
   },
   {
@@ -883,7 +894,46 @@
     "level": 32,
     "sellPrice": 17,
     "tier": 3,
-    "xp": 114,
+    "xp": 76,
     "growSeconds": 172800
+  },
+  {
+    "id": "rabanete",
+    "name": "Rabanete",
+    "category": "sementes",
+    "currency": "coins",
+    "price": 20,
+    "description": "Raiz vermelha de polpa branca e sabor picante.",
+    "level": 2,
+    "sellPrice": 1,
+    "tier": 1,
+    "xp": 2,
+    "growSeconds": 3600
+  },
+  {
+    "id": "alface",
+    "name": "Alface",
+    "category": "sementes",
+    "currency": "coins",
+    "price": 30,
+    "description": "Folhas claras e crocantes formam uma roseta.",
+    "level": 3,
+    "sellPrice": 1,
+    "tier": 1,
+    "xp": 3,
+    "growSeconds": 7200
+  },
+  {
+    "id": "beterraba",
+    "name": "Beterraba",
+    "category": "sementes",
+    "currency": "coins",
+    "price": 40,
+    "description": "Raiz roxa de sabor adocicado.",
+    "level": 4,
+    "sellPrice": 1,
+    "tier": 1,
+    "xp": 4,
+    "growSeconds": 10800
   }
 ]

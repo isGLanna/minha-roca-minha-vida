@@ -21,6 +21,43 @@ import (
 	"terreno/farm/server/storage"
 )
 
+func TestHarvestWindowUpgrade(t *testing.T) {
+	ctx := t.Context()
+	db, err := pgxpool.New(ctx, isolatedTestDSN(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	tx, err := db.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	_, err = tx.Exec(ctx, `CREATE TEMP TABLE farms(user_id int, plots jsonb);
+	INSERT INTO farms VALUES(1,jsonb_build_array(
+	  jsonb_build_object('plantedAt', now()-interval '1 hour','readyAt',now(),'rotAt',now()+interval '3 hours'),
+	  jsonb_build_object('plantedAt', now()-interval '5 hours','readyAt',now()-interval '4 hours','rotAt',now()-interval '1 hour'),
+	  jsonb_build_object('plantedAt', now()-interval '2 days','readyAt',now(),'rotAt',now()+interval '1 day'),
+	  '{"crop":null}'::jsonb));`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for pass := 0; pass < 2; pass++ {
+		tag, err := tx.Exec(ctx, storage.HarvestWindowSQL)
+		if err != nil || tag.RowsAffected() != int64(1-pass) {
+			t.Fatal(tag, err)
+		}
+	}
+	var valid bool
+	err = tx.QueryRow(ctx, `SELECT (plots#>>'{0,rotAt}')::timestamptz=now()+interval '12 hours'
+	AND (plots#>>'{1,rotAt}')::timestamptz=now()-interval '1 hour'
+	AND (plots#>>'{2,rotAt}')::timestamptz=now()+interval '48 hours'
+	AND plots->3='{"crop":null}'::jsonb FROM farms`).Scan(&valid)
+	if err != nil || !valid {
+		t.Fatal(valid, err)
+	}
+}
+
 func TestLegacyImportPreservesLoginSessionAndProgress(t *testing.T) {
 	s := testStore(t)
 	ctx := context.Background()
@@ -97,6 +134,9 @@ func TestLegacyImportPreservesLoginSessionAndProgress(t *testing.T) {
 		t.Fatal(restored, err)
 	}
 	key := services.Digest([]byte(newToken))
+	if _, err := s.DB.Exec(ctx, "UPDATE farms SET coins=$2 WHERE user_id=$1", profile.ID, testShopItem("galinha-branca").Price); err != nil {
+		t.Fatal(err)
+	}
 	purchase, _, err := s.Farm(key, &farm.Command{ID: "compra", Type: "buy", Item: "galinha-branca"}, now)
 	if err != nil {
 		t.Fatal(err)
@@ -156,7 +196,7 @@ func TestUpgradeTerrenoV1(t *testing.T) {
 		t.Fatal(err)
 	}
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	ready := now.Add(-18 * time.Hour)
+	ready := now.Add(-34 * time.Hour)
 	var userID string
 	err = old.QueryRow(ctx, "INSERT INTO users(name,email,salt,password_hash,password_iterations) VALUES ('Ana','a@teste.local',$1,$2,600000) RETURNING id::text", make([]byte, 16), make([]byte, 32)).Scan(&userID)
 	if err != nil {
@@ -184,7 +224,7 @@ func TestUpgradeTerrenoV1(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := f.Plots[4]
-	if f.Bounds != testInitialBounds || len(f.Plots) != 12 || p.Col != 0 || p.Row != 1 || !p.ReadyAt.Equal(ready) || !p.RotAt.Equal(ready.Add(16*time.Hour)) || p.Stage != "rotten" || f.GreenCoins != 8 || f.Coins != 37 || f.XP != 27 || f.Version != 11 || f.Inventory["cenoura"] != 2 {
+	if f.Bounds != testInitialBounds || len(f.Plots) != 12 || p.Col != 0 || p.Row != 1 || !p.ReadyAt.Equal(ready) || !p.RotAt.Equal(ready.Add(32*time.Hour)) || p.Stage != "rotten" || f.GreenCoins != 8 || f.Coins != 37 || f.XP != 27 || f.Version != 11 || f.Inventory["cenoura"] != 2 {
 		t.Fatal(f)
 	}
 	stables := map[string]int{}
@@ -343,12 +383,12 @@ func TestMigrarXPDeV5(t *testing.T) {
 		}
 	}
 	f, _, err := old.Farm(key, &farm.Command{Type: "harvest", Plot: address(1), ID: "depois"}, now)
-	// Os 25 XP do feijão agora completam o nível 4 na primeira colheita.
-	if err != nil || f.XP != 159+testShopItem("feijao").XP || farm.LevelForXP(f.XP) != 4 || f.Inventory["gasolina"] != 1 || f.GreenCoins != 10 {
+	// A colheita do feijão preserva o nível até o próximo marco.
+	if err != nil || f.XP != 159+testShopItem("feijao").XP || farm.LevelForXP(f.XP) != 3 || f.Inventory["gasolina"] != 1 || f.GreenCoins != 5 {
 		t.Fatal(f, err)
 	}
-	checkPrizesIntegration(t, f, 4)
-	f.AwardXP(1)
+	checkPrizesIntegration(t, f)
+	f.AwardXP(xpRequired(4) - f.XP)
 	checkPrizesIntegration(t, f, 4)
 }
 

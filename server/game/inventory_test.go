@@ -61,6 +61,7 @@ func TestInventarioEVenda(t *testing.T) {
 		t.Fatal(f)
 	}
 	f.XP = levelRewards[4].XPRequired
+	f.Coins = 3 * shopByID["galinha"].Price
 	run("buy", "galinha", "")
 	run("buy", "galinha", "")
 	now = now.Add(24 * time.Hour)

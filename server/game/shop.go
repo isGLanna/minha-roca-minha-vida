@@ -15,6 +15,7 @@ type ShopItem struct {
 	Category      string `json:"category"`
 	Currency      string `json:"currency"`
 	Price         int    `json:"price"`
+	CoinPrice     int    `json:"coinPrice,omitempty"`
 	PackSize      int    `json:"packSize,omitempty"`
 	Description   string `json:"description"`
 	Level         int    `json:"level"`

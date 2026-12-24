@@ -63,12 +63,38 @@ func (f *Farm) addYoung(kind, adult string, start time.Time, o *WorldObject) {
 	f.YoungAnimals = append(f.YoungAnimals, y)
 }
 
-// Só animais no terreno formam pares. Cada fêmea bovina ou equina recebe
+func (f *Farm) herdMembers(yield func(*WorldObject) bool) {
+	for i := range f.Objects {
+		o := &f.Objects[i]
+		if !yield(o) {
+			return
+		}
+		for j := range o.Residents {
+			if !yield(&o.Residents[j]) {
+				return
+			}
+		}
+	}
+}
+
+// Uma mudança de instalação altera a ordem dos objetos da fazenda.
+// Reservar os pares já formados primeiro evita reiniciar a gestação.
+func (f *Farm) mothers(yield func(*WorldObject) bool) {
+	for _, scheduled := range []bool{true, false} {
+		for o := range f.herdMembers {
+			if (o.BirthAt != nil) == scheduled && !yield(o) {
+				return
+			}
+		}
+	}
+}
+
+// Animais soltos e alojados formam pares. Cada fêmea bovina ou equina recebe
 // um prazo. Nos demais grupos, um prazo para cada dois adultos.
 func (f *Farm) pairAnimals(now time.Time, apply bool) bool {
 	available := map[string]int{}
-	for i := range f.Objects {
-		kind := f.Objects[i].Kind
+	for o := range f.herdMembers {
+		kind := o.Kind
 		if kind == "boi" || kind == "cavalo" {
 			available[kind]++
 		} else if family, ok := families[kind]; ok && family.mate == "" {
@@ -76,8 +102,7 @@ func (f *Farm) pairAnimals(now time.Time, apply bool) bool {
 		}
 	}
 	changed := false
-	for i := range f.Objects {
-		o := &f.Objects[i]
+	for o := range f.mothers {
 		family, ok := families[o.Kind]
 		if !ok {
 			continue

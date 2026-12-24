@@ -49,3 +49,6 @@ var ProducerRewardsSQL string
 
 //go:embed migrations/021_rotated_animals.sql
 var RotatedAnimalsSQL string
+
+//go:embed migrations/023_harvest_window.sql
+var HarvestWindowSQL string

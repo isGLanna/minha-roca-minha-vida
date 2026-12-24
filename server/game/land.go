@@ -23,8 +23,8 @@ func (f *Farm) expand(c Command) error {
 		return err
 	}
 	count := max(0, (f.Bounds.MaxCol-f.Bounds.MinCol+f.Bounds.MaxRow-f.Bounds.MinRow-14)/2)
-	if f.level() < 5*(count+1) {
-		return problem.New(409, "level_locked", "Libere uma nova expansão a cada cinco níveis.")
+	if f.level() < 4*(count+1) {
+		return problem.New(409, "level_locked", "Libere uma nova expansão a cada quatro níveis.")
 	}
 	var balance *int
 	var cost int
@@ -50,18 +50,19 @@ func (f *Farm) expand(c Command) error {
 }
 
 type WorldObject struct {
-	Wide       bool        `json:"wide,omitempty"`
-	Rotation   int         `json:"rotation,omitempty"`
-	ID         string      `json:"id"`
-	Kind       string      `json:"kind"`
-	Col        int         `json:"col"`
-	Row        int         `json:"row"`
-	Blocking   bool        `json:"blocking"`
-	Quantity   int         `json:"quantity"`
-	Production *Production `json:"production,omitempty"`
-	Slot       int         `json:"slot"`
-	BirthAt    *time.Time  `json:"birthAt,omitempty"`
-	GrowAt     *time.Time  `json:"growAt,omitempty"`
+	Wide       bool          `json:"wide,omitempty"`
+	Rotation   int           `json:"rotation,omitempty"`
+	ID         string        `json:"id"`
+	Kind       string        `json:"kind"`
+	Col        int           `json:"col"`
+	Row        int           `json:"row"`
+	Blocking   bool          `json:"blocking"`
+	Quantity   int           `json:"quantity"`
+	Production *Production   `json:"production,omitempty"`
+	Slot       int           `json:"slot"`
+	BirthAt    *time.Time    `json:"birthAt,omitempty"`
+	GrowAt     *time.Time    `json:"growAt,omitempty"`
+	Residents  []WorldObject `json:"residents,omitempty"`
 }
 
 func initialObjects() []WorldObject {
@@ -285,7 +286,7 @@ var preferredCell = map[string][2]int{
 	"mangueira": {-2, -2}, "coqueiro": {5, -1}, "goiabeira": {-2, 5},
 	"cajueiro": {-1, -2}, "cajazeira": {0, -2},
 	"bananeira": {-2, 0}, "macieira": {-1, 5}, "cerejeira": {1, 5}, "poco": {-1, -2},
-	"moinho": {3, -2}, "celeiro": {5, -2}, "cabana": {2, 5}, "estabulo": {5, 1}, "oficina": {4, -2},
+	"galinheiro": {4, 2}, "moinho": {3, -2}, "celeiro": {5, -2}, "cabana": {2, 5}, "estabulo": {5, 1}, "oficina": {4, -2},
 	"feno": {3, 5}, "cerca": {4, 3}, "fogueira": {1, 3}, "lagoa": {5, 0},
 }
 
@@ -295,6 +296,11 @@ func (f *Farm) placePurchased(item ShopItem, quantity int, at time.Time) error {
 
 func (f *Farm) placeGroup(item ShopItem, quantity int, at time.Time, col, row *int) error {
 	id := "item-" + item.ID
+	// Cada galinheiro ocupa uma célula e mantém seu próprio grupo de aves.
+	if item.ID == "galinheiro" {
+		id += "-" + identifier.Hex(8)
+		quantity = 1
+	}
 	explicit := col != nil || row != nil
 	for i, o := range f.Objects {
 		if o.ID == id {

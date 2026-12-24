@@ -88,6 +88,9 @@ func (f *Farm) Apply(c Command, now time.Time) error {
 	next.Inventory = maps.Clone(f.Inventory)
 	next.YoungAnimals = slices.Clone(f.YoungAnimals)
 	next.Objects = slices.Clone(f.Objects)
+	for i := range next.Objects {
+		next.Objects[i].Residents = slices.Clone(next.Objects[i].Residents)
+	}
 	next.advanceHerd(now)
 	if err := next.applyCommand(c, now); err != nil {
 		return err
@@ -115,7 +118,7 @@ func (f *Farm) applyCommand(c Command, now time.Time) error {
 			return err
 		}
 	case "move":
-		if err := f.move(c); err != nil {
+		if err := f.moveWithShelter(c, now); err != nil {
 			return err
 		}
 	case "collect":

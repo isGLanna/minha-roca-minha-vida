@@ -119,7 +119,7 @@ func TestConvitesEVisita(t *testing.T) {
 			t.Fatal(msg)
 		}
 	}
-	if _, err := a.store.DB.Exec(t.Context(), "UPDATE farms SET xp=$2 WHERE user_id=$1", sol.ID, xpRequired(5)); err != nil {
+	if _, err := a.store.DB.Exec(t.Context(), "UPDATE farms SET xp=$2, coins=$3 WHERE user_id=$1", sol.ID, xpRequired(5), testShopItem("galinha").Price); err != nil {
 		t.Fatal(err)
 	}
 	send(t, owner, farm.Command{ID: "compra", Type: "buy", Item: "galinha"})

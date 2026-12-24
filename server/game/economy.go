@@ -14,6 +14,17 @@ var cropRanks = map[int][]string{
 }
 
 func cropPercentile(id string, tier int) float64 {
+	// As novas culturas não deslocam a posição histórica das anteriores.
+	if tier == 1 {
+		switch id {
+		case "rabanete":
+			return 0.25
+		case "alface":
+			return 0.5
+		case "beterraba":
+			return 0.75
+		}
+	}
 	group := cropRanks[tier]
 	rank := slices.Index(group, id)
 	if rank < 0 {

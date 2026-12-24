@@ -3,7 +3,7 @@ package farming
 import "time"
 
 func RotAt(ready time.Time, duration time.Duration) time.Time {
-	return ready.Add(max(3*time.Hour, duration/2))
+	return ready.Add(max(12*time.Hour, duration))
 }
 
 func StageAt(plantedAt, readyAt, rotAt, now time.Time) string {

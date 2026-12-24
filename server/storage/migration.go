@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	farm "terreno/farm/server/game"
+	"terreno/farm/server/game/progression"
 )
 
 // Usa o mesmo cálculo da importação bbolt. A tabela fixa de conversão evita
@@ -148,4 +149,26 @@ func splitGroups(ctx context.Context, tx pgx.Tx, predicate string) error {
 			return err
 		}
 	}
+}
+
+// A conversão mantém o nível e a fração conquistada sem sortear novos prêmios.
+func UpgradeProgression(ctx context.Context, tx pgx.Tx) error {
+	var previous, current []int64
+	var xp int
+	for level := 1; level <= 100; level++ {
+		previous = append(previous, int64(xp))
+		current = append(current, int64(progression.ConvertXP(xp)))
+		xp += progression.PreviousCost(level)
+	}
+	_, err := tx.Exec(ctx, `WITH levels AS (
+		SELECT lo, dest, lead(lo) OVER (ORDER BY lo) AS hi, lead(dest) OVER (ORDER BY lo) AS next
+		FROM unnest($1::bigint[], $2::bigint[]) AS a(lo, dest)
+	)
+	UPDATE farms SET xp = dest + CASE
+		WHEN hi IS NULL THEN xp - lo
+		ELSE (xp - lo) * (next - dest) / (hi - lo)
+	END
+	FROM levels
+	WHERE xp >= lo AND (xp < hi OR hi IS NULL) AND (lo <> dest OR hi <> next)`, previous, current)
+	return err
 }

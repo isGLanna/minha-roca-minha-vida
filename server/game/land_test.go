@@ -12,8 +12,9 @@ func TestExpansionPayments(t *testing.T) {
 		f := New(now)
 		f.Coins, f.GreenCoins = 8000, 12
 		c := Command{Type: "expand", Direction: first, Currency: "coins", ExpectedPrice: 8000}
+		f.XP = levelRewards[3].XPRequired - 1
 		requireRejection(t, &f, c, now, "level_locked")
-		f.XP = levelRewards[9].XPRequired
+		f.XP++
 		f.Coins--
 		requireRejection(t, &f, c, now, "insufficient_funds")
 		f.Coins++
@@ -28,6 +29,9 @@ func TestExpansionPayments(t *testing.T) {
 		if first == "south" {
 			c.Direction = "east"
 		}
+		f.XP = levelRewards[7].XPRequired - 1
+		requireRejection(t, &f, c, now, "level_locked")
+		f.XP++
 		requireRejection(t, &f, c, now, "price_changed")
 		c.ExpectedPrice = 10000
 		if err := f.Apply(c, now); err != nil || f.Coins != 0 || f.GreenCoins != 12 || f.Bounds.Area() != 100 {
@@ -62,7 +66,7 @@ func TestCincoEstagiosELimpeza(t *testing.T) {
 		}
 		p := f.Plots[4]
 		duration := crops[id].growsIn
-		untilRot := duration + max(3*time.Hour, duration/2)
+		untilRot := duration + max(12*time.Hour, duration)
 		for _, c := range []struct {
 			after time.Duration
 			stage string
@@ -111,6 +115,7 @@ func TestMoverPreservaCiclos(t *testing.T) {
 	}
 	do(Command{Type: "collect", Object: "base-macieira"})
 	f.XP = levelRewards[4].XPRequired
+	f.Coins += shopByID["galinha"].Price
 	do(Command{Type: "buy", Item: "galinha"})
 	do(Command{Type: "buy", Item: "caminho", Col: address(0), Row: address(-2)})
 	path := f.Objects[len(f.Objects)-1].ID
@@ -187,7 +192,7 @@ func TestAreaDaConstrucao(t *testing.T) {
 	if err := f.till(address(2), address(-1)); err != nil {
 		t.Fatal(err)
 	}
-	if f.Apply(Command{Type: "rotate", Object: original.ID}, now) == nil || objectByID(t, f, original.ID) != original {
+	if f.Apply(Command{Type: "rotate", Object: original.ID}, now) == nil || !reflect.DeepEqual(objectByID(t, f, original.ID), original) {
 		t.Fatal("girou sobre um canteiro")
 	}
 }

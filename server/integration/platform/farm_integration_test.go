@@ -216,9 +216,9 @@ func TestExpansaoDuasDirecoesEConcorrencia(t *testing.T) {
 	}
 	restricted := farm.Command{ID: "nivel", Type: "expand", Direction: "east"}
 	if _, _, err := s.Farm(key, &restricted, now); err == nil || normalizedError(err, "").Code != "level_locked" {
-		t.Fatal("expansão antes do nível cinco")
+		t.Fatal("expansão antes do nível quatro")
 	}
-	if _, err := s.DB.Exec(context.Background(), "UPDATE farms SET xp=$1, green_coins=7, coins=8040 WHERE user_id=$2", xpRequired(10), player.ID); err != nil {
+	if _, err := s.DB.Exec(context.Background(), "UPDATE farms SET xp=$1, green_coins=7, coins=8040 WHERE user_id=$2", xpRequired(8), player.ID); err != nil {
 		t.Fatal(err)
 	}
 	for _, d := range []struct {

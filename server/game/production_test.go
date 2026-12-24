@@ -14,7 +14,7 @@ func TestProducaoFrutasEAnimais(t *testing.T) {
 			id := "base-" + kind
 			ready := now
 			if ok {
-				f.Coins, f.GreenCoins = 100, 100
+				f.Coins, f.GreenCoins = 2000, 100
 				f.XP = levelRewards[maxLevel-1].XPRequired
 				if err := f.Apply(Command{Type: "buy", Item: item.ID}, now); err != nil {
 					t.Fatal(err)

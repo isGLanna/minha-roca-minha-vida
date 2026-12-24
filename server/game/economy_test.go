@@ -12,7 +12,7 @@ import (
 
 func TestEconomiaConsistenciaCatalogo(t *testing.T) {
 	shop := ShopCatalog()
-	if len(shop.Items)+len(shop.YoungItems) != len(shopByID) || len(shop.Items) != 74 || len(shop.YoungItems) != 5 || len(shop.Rewards) != 100 || len(shop.RewardTiers) != 3 {
+	if len(shop.Items)+len(shop.YoungItems) != len(shopByID) || len(shop.Items) != 78 || len(shop.YoungItems) != 5 || len(shop.Rewards) != 100 || len(shop.RewardTiers) != 3 {
 		t.Fatal(len(shop.Items), len(shop.Rewards), len(shop.RewardTiers))
 	}
 	for i, reward := range shop.Rewards {
@@ -64,7 +64,7 @@ func TestEconomiaConsistenciaCatalogo(t *testing.T) {
 		t.Fatal("sementes do nível inicial", unlocked)
 	}
 	catalog := CropCatalog(time.Time{})
-	if len(catalog.Crops) != len(crops) || len(catalog.Crops) != 37 {
+	if len(catalog.Crops) != len(crops) || len(catalog.Crops) != 40 {
 		t.Fatal("culturas ausentes", len(catalog.Crops))
 	}
 	for _, seed := range catalog.Crops {
@@ -111,8 +111,38 @@ func TestEconomiaConsistenciaCatalogo(t *testing.T) {
 	}
 }
 
-// O catálogo publica valores inteiros fixos. Uma alteração de preço ou prazo
-// precisa passar novamente pela calibragem antes de mudar o XP dos jogadores.
+func TestProducerPayback(t *testing.T) {
+	for _, item := range ShopCatalog().Items {
+		if item.Category != "animais" && item.Category != "arvores" || item.ID == "boi" {
+			continue
+		}
+		if item.Reward <= 0 || item.GrowSeconds <= 0 || item.Currency != "coins" {
+			t.Fatal(item)
+		}
+		days := float64(item.Price*item.GrowSeconds) / float64(item.Reward*86400)
+		if days < 7 || days > 10 {
+			t.Errorf("%s: %.2f dias", item.ID, days)
+		}
+	}
+}
+
+func TestFuelPayment(t *testing.T) {
+	now := time.Now().UTC()
+	f := New(now)
+	f.XP = levelRewards[13].XPRequired
+	f.Coins, f.GreenCoins = 349, 1
+	c := Command{Type: "buy", Item: "gasolina", Currency: "coins", ExpectedPrice: 350}
+	requireRejection(t, &f, c, now, "insufficient_funds")
+	f.Coins++
+	if err := f.Apply(c, now); err != nil || f.Coins != 0 || f.GreenCoins != 1 || f.Inventory["gasolina"] != 1 {
+		t.Fatal(f, err)
+	}
+	c.ExpectedPrice = 349
+	requireRejection(t, &f, c, now, "price_changed")
+	c.Item = "adubo"
+	requireRejection(t, &f, c, now, "invalid_currency")
+}
+
 func TestCropXPBalance(t *testing.T) {
 	groups := map[int][]progression.Crop{}
 	for _, item := range ShopCatalog().Items {
@@ -145,16 +175,16 @@ func TestBrazilianCropUnlocks(t *testing.T) {
 		id                              string
 		level, price, hours, xp, reward int
 	}{
-		{"couve", 5, 9, 4, 13, 35},
-		{"quiabo", 6, 11, 6, 16, 49},
-		{"batata-doce", 7, 13, 24, 35, 168},
-		{"mandioca", 8, 15, 40, 50, 289},
-		{"maxixe", 12, 16, 12, 33, 92},
-		{"chuchu", 14, 18, 20, 39, 148},
-		{"jilo", 16, 20, 16, 36, 133},
-		{"pimenta-malagueta", 19, 24, 30, 48, 246},
-		{"inhame", 26, 30, 72, 151, 538},
-		{"taioba", 32, 34, 48, 114, 411},
+		{"couve", 5, 9, 4, 5, 35},
+		{"quiabo", 6, 11, 6, 7, 49},
+		{"batata-doce", 7, 13, 24, 22, 168},
+		{"mandioca", 8, 15, 40, 33, 289},
+		{"maxixe", 12, 16, 12, 20, 92},
+		{"chuchu", 14, 18, 20, 25, 148},
+		{"jilo", 16, 20, 16, 22, 133},
+		{"pimenta-malagueta", 19, 24, 30, 32, 246},
+		{"inhame", 26, 30, 72, 101, 538},
+		{"taioba", 32, 34, 48, 76, 411},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
 			f := New(now)
@@ -297,7 +327,7 @@ func TestEconomiaMaturacaoLonga(t *testing.T) {
 		p := Plot{}
 		p.sow(id, now)
 		ready := now.Add(duration)
-		rot := ready.Add(duration / 2)
+		rot := ready.Add(duration)
 		if p.stageAt(ready.Add(-time.Nanosecond)) != "early" || p.stageAt(ready) != "ready" ||
 			p.stageAt(rot.Add(-time.Nanosecond)) != "ready" || p.stageAt(rot) != "rotten" {
 			t.Fatal(id, p)
@@ -365,7 +395,7 @@ func TestFirstBlueberryAndProducerIncome(t *testing.T) {
 	if ShopCatalog().Items[0].ID != "mirtilo" || CropCatalog(now).Crops[0].ID != "mirtilo" || f.Plots[0].Crop == nil || *f.Plots[0].Crop != "mirtilo" || f.Plots[0].stageAt(now) != "ready" {
 		t.Fatal("mirtilo inicial ausente")
 	}
-	if err := f.Apply(Command{Type: "harvest", Plot: address(0)}, now); err != nil || f.Coins != 80 || f.XP != 2 {
+	if err := f.Apply(Command{Type: "harvest", Plot: address(0)}, now); err != nil || f.Coins != 80 || f.XP != 1 {
 		t.Fatal(err, f.Coins, f.XP)
 	}
 	// A renda recorrente considera a área ocupada e todos os ciclos, inclusive os de vários dias.

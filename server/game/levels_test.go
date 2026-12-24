@@ -7,7 +7,7 @@ import (
 )
 
 func TestMarcosDeXP(t *testing.T) {
-	if len(levelRewards) != 100 || levelRewards[99].XPRequired != 322710 {
+	if len(levelRewards) != 100 || levelRewards[99].XPRequired != 367559 {
 		t.Fatal("trilha incompleta")
 	}
 	f := New(time.Now())
@@ -30,7 +30,8 @@ func TestMarcosDeXP(t *testing.T) {
 			t.Fatal("nível incorreto", i, f.level())
 		}
 		extra := (i + 1) / 5
-		xp += 2*(25+5*i+i*i/4) + 4*(16*extra+4*(extra/2)*((extra+1)/2))
+		cost := 2*(25+5*i+i*i/4) + 4*(16*extra+4*(extra/2)*((extra+1)/2))
+		xp += cost + (cost*max(0, i-9)+222)/445
 	}
 	for old := 0; old < 2500; old++ {
 		f.XP = migratedXP(old)
@@ -138,10 +139,10 @@ func TestPremiosESaltosDeNivel(t *testing.T) {
 		t.Fatal(f)
 	}
 	checkPrizes(t, f, 1, 30, 31)
-	f.XP = 322709
+	f.XP = 367558
 	f.AwardXP(1)
 	f.AwardXP(100000)
-	if f.level() != 100 || f.XP != 422710 || f.GreenCoins != 169 || f.Inventory["gasolina"] != 0 {
+	if f.level() != 100 || f.XP != 467559 || f.GreenCoins != 169 || f.Inventory["gasolina"] != 0 {
 		t.Fatal(f)
 	}
 	checkPrizes(t, f, 1, 30, 31, 100)

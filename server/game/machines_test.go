@@ -58,7 +58,7 @@ func TestPassadaMista(t *testing.T) {
 	apply(Command{Type: "buy", Item: "gasolina"})
 	before := f.XP
 	apply(combine)
-	if f.Coins != 5497 || f.GreenCoins != 3 || f.XP != before+117 || f.Inventory["gasolina"] != 0 || f.Inventory[combine.Item] != 1 {
+	if f.Coins != 5497 || f.GreenCoins != 3 || f.XP != before+74 || f.Inventory["gasolina"] != 0 || f.Inventory[combine.Item] != 1 {
 		t.Fatal(f)
 	}
 	requireRejection(t, &f, plow, now, "no_fuel")

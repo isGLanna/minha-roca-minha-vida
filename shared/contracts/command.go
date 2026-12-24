@@ -25,4 +25,5 @@ type Command struct {
 	GiftOnly      bool    `json:"giftOnly,omitempty"`
 	Currency      string  `json:"currency,omitempty"`
 	ExpectedPrice int     `json:"expectedPrice,omitempty"`
+	ShelterID     string  `json:"shelterId,omitempty"`
 }

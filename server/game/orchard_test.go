@@ -9,7 +9,7 @@ func TestPomarQuatroQuadrantes(t *testing.T) {
 	now := time.Now().UTC()
 	f := New(now)
 	f.XP = levelRewards[99].XPRequired
-	f.Coins = 200
+	f.Coins = 5 * shopByID["macieira"].Price
 	col, row := 0, -1
 	buy := Command{Type: "buy", Item: "macieira", Col: &col, Row: &row}
 	ids := [4]string{}

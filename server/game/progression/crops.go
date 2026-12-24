@@ -16,7 +16,7 @@ type Crop struct {
 // Cada grupo contém apenas culturas do mesmo tier. O lucro desconta a semente
 // de uma colheita madura inteira, sem adubo e sem dividir pelo tempo de cultivo.
 func CropXP(tier int, group []Crop) map[string]int {
-	const dailyXP = 30
+	const dailyXP = 20
 	bonus := [...]float64{1: 1, 2: 1.10, 3: 1.20, 4: 1.20}
 	crops := slices.Clone(group)
 	slices.SortFunc(crops, func(a, b Crop) int {
@@ -41,8 +41,8 @@ func CropXP(tier int, group []Crop) map[string]int {
 	result := make(map[string]int, len(crops))
 	for i, c := range crops {
 		days := float64(c.Seconds) / 86400
-		speed := math.Cbrt(max(1, 1/days))
-		score := min(5, max(1, weights[i]*speed))
+		speed := math.Pow(max(1, 1/days), 0.18)
+		score := min(3.6, max(1, weights[i]*speed))
 		xp := int(math.Round(dailyXP * bonus[tier] * score * days))
 		// Evita que o arredondamento ou um ciclo curto favoreçam o lucro maior.
 		if i > 0 {
