@@ -1,6 +1,6 @@
 # Economia do cultivo e da loja
 
-Uma fazenda nova tem 40 moedas de ouro, 12 canteiros e duas safras maduras, mirtilo e cenoura. No nível 1, a conta recebe cinco notas verdes e um presente sorteado. Os estoques de gasolina e adubo começam vazios. O jogador começa com zero XP e pode plantar mirtilo e cenoura. O milho é liberado no nível 2. O primeiro canteiro tem mirtilo pronto. A primeira colheita dá 40 moedas e 2 XP.
+Uma fazenda nova tem 40 moedas de ouro, 12 canteiros e duas safras maduras, mirtilo e cenoura. No nível 1, a conta recebe cinco notas verdes e um presente sorteado. Os estoques de gasolina e adubo começam vazios. O jogador começa com zero XP e pode plantar mirtilo e cenoura. O milho é liberado no nível 2. O primeiro canteiro tem mirtilo pronto. A primeira colheita dá 40 moedas e 1 XP.
 
 ## Sementes e colheitas
 
@@ -22,43 +22,45 @@ O mirtilo passou de 20 para 15 moedas por semente para aproximar a margem diári
 
 | Cultura | Tier | Nível | Ciclo | Compra | XP | Pagamento unitário anterior → novo | Lucro/dia anterior | Base/dia | Bônus | Lucro/dia novo |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Espinafre | 1 | 3 | 8 h | 70 | 19 | 24 → 49 | 51,00 | 120,00 | +5% | 126,00 |
-| Feijão | 1 | 2 | 12 h | 80 | 25 | 36 → 72 | 56,00 | 121,53 | +5% | 128,00 |
-| Amendoim | 1 | 4 | 20 h | 100 | 32 | 70 → 120 | 72,00 | 125,98 | +5% | 132,00 |
-| Morango | 1 | 8 | 28 h | 150 | 38 | 176 → 170 | 138,00 | 126,55 | +5% | 132,86 |
-| Milho | 1 | 2 | 32 h | 40 | 43 | 191 → 189 | 140,25 | 131,90 | +5% | 138,75 |
-| Cenoura | 1 | 1 | 16 h | 20 | 29 | 98 → 97 | 144,00 | 135,76 | +5% | 142,50 |
-| Trigo | 1 | 3 | 6 h | 60 | 17 | 43 → 43 | 148,00 | 139,08 | +5% | 148,00 |
-| Melancia | 1 | 9 | 36 h | 160 | 48 | 248 → 240 | 154,67 | 142,08 | +5% | 149,33 |
-| Couve | 1 | 5 | 4 h | 90 | 13 | 35 → 35 | 156,00 | 140,95 | +10% | 156,00 |
-| Quiabo | 1 | 6 | 6 h | 110 | 16 | 53 → 49 | 168,00 | 143,95 | +5% | 152,00 |
-| Batata-doce | 1 | 7 | 24 h | 130 | 35 | 193 → 168 | 180,00 | 147,33 | +5% | 155,00 |
-| Abacaxi | 1 | 9 | 48 h | 180 | 60 | 380 → 335 | 181,00 | 150,86 | +5% | 158,50 |
-| Mandioca | 1 | 8 | 40 h | 150 | 50 | 335 → 289 | 192,00 | 156,30 | +5% | 164,40 |
-| Mirtilo | 1 | 1 | 20 min | 15 | 2 | 7 → 4 | 360,00 | 156,16 | +15% | 180,00 |
-| Amora | 2 | 17 | 60 h | 210 | 89 | 490 → 367 | 187,60 | 135,60 | +2% | 138,40 |
-| Arroz | 2 | 10 | 40 h | 120 | 62 | 332 → 261 | 192,00 | 139,76 | +7% | 149,40 |
-| Maracujá | 2 | 10 | 36 h | 220 | 57 | 319 → 251 | 198,00 | 142,99 | +7% | 152,67 |
-| Maxixe | 2 | 12 | 12 h | 160 | 33 | 118 → 92 | 204,00 | 142,84 | +7% | 152,00 |
-| Chuchu | 2 | 14 | 20 h | 180 | 39 | 198 → 148 | 216,00 | 146,24 | +7% | 156,00 |
-| Girassol | 2 | 12 | 24 h | 160 | 40 | 241 → 179 | 225,00 | 152,47 | +7% | 163,00 |
-| Framboesa | 2 | 14 | 48 h | 200 | 74 | 475 → 348 | 227,50 | 153,36 | +7% | 164,00 |
-| Jiló | 2 | 16 | 16 h | 200 | 36 | 172 → 133 | 228,00 | 158,75 | +7% | 169,50 |
-| Melão | 2 | 11 | 24 h | 200 | 39 | 249 → 193 | 229,00 | 161,56 | +7% | 173,00 |
-| Uva | 2 | 16 | 12 h | 150 | 32 | 134 → 103 | 238,00 | 164,47 | +7% | 176,00 |
-| Pimenta-malagueta | 2 | 19 | 30 h | 240 | 48 | 324 → 246 | 240,00 | 165,77 | +7% | 177,60 |
-| Tulipa | 2 | 15 | 48 h | 400 | 70 | 526 → 398 | 243,00 | 167,14 | +7% | 179,00 |
-| Abóbora | 2 | 13 | 18 h | 160 | 33 | 220 → 154 | 272,00 | 171,98 | +7% | 184,00 |
-| Carambola | 3 | 40 | 168 h | 420 | 288 | 1587 → 1132 | 220,71 | 144,18 | +8% | 155,71 |
-| Kiwi | 3 | 35 | 84 h | 300 | 157 | 885 → 580 | 244,29 | 148,32 | +6% | 157,14 |
-| Copo de Leite | 3 | 28 | 72 h | 280 | 152 | 778 → 500 | 250,00 | 151,43 | +4% | 157,33 |
-| Lichia | 3 | 30 | 72 h | 300 | 150 | 785 → 540 | 251,67 | 160,25 | +6% | 170,00 |
-| Inhame | 3 | 26 | 72 h | 300 | 151 | 786 → 538 | 252,00 | 162,97 | +4% | 169,33 |
-| Taioba | 3 | 32 | 48 h | 340 | 114 | 562 → 411 | 264,00 | 169,65 | +11% | 188,50 |
-| Acerola | 3 | 45 | 144 h | 350 | 220 | 1643 → 1160 | 268,00 | 173,61 | +8% | 187,50 |
-| Abóbora Gigante | 3 | 25 | 96 h | 1160 | 169 | 1316 → 860 | 300,00 | 178,87 | +4% | 186,00 |
-| Pitaya | Rara | 33 | 120 h | 30 notas / 15 | 203 | 1357 → 1193 | 271,28 | 225,00 | +6% | 238,48 |
-| Semente Mutante | Rara | 18 | 72 h | 40 notas | 146 | 2448 → 930 | 812,00 | 300,00 | +2% | 306,00 |
+| Espinafre | 1 | 3 | 8 h | 70 | 9 | 24 → 49 | 51,00 | 120,00 | +5% | 126,00 |
+| Feijão | 1 | 2 | 12 h | 80 | 13 | 36 → 72 | 56,00 | 121,53 | +5% | 128,00 |
+| Amendoim | 1 | 4 | 20 h | 100 | 20 | 70 → 120 | 72,00 | 125,98 | +5% | 132,00 |
+| Morango | 1 | 8 | 28 h | 150 | 25 | 176 → 170 | 138,00 | 126,55 | +5% | 132,86 |
+| Milho | 1 | 2 | 32 h | 40 | 28 | 191 → 189 | 140,25 | 131,90 | +5% | 138,75 |
+| Cenoura | 1 | 1 | 16 h | 20 | 17 | 98 → 97 | 144,00 | 135,76 | +5% | 142,50 |
+| Trigo | 1 | 3 | 6 h | 60 | 7 | 43 → 43 | 148,00 | 139,08 | +5% | 148,00 |
+| Melancia | 1 | 9 | 36 h | 160 | 31 | 248 → 240 | 154,67 | 142,08 | +5% | 149,33 |
+| Couve | 1 | 5 | 4 h | 90 | 5 | 35 → 35 | 156,00 | 140,95 | +10% | 156,00 |
+| Quiabo | 1 | 6 | 6 h | 110 | 7 | 53 → 49 | 168,00 | 143,95 | +5% | 152,00 |
+| Batata-doce | 1 | 7 | 24 h | 130 | 22 | 193 → 168 | 180,00 | 147,33 | +5% | 155,00 |
+| Abacaxi | 1 | 9 | 48 h | 180 | 39 | 380 → 335 | 181,00 | 150,86 | +5% | 158,50 |
+| Mandioca | 1 | 8 | 40 h | 150 | 33 | 335 → 289 | 192,00 | 156,30 | +5% | 164,40 |
+| Mirtilo | 1 | 1 | 20 min | 15 | 1 | 7 → 4 | 360,00 | 156,16 | +15% | 180,00 |
+| Amora | 2 | 17 | 60 h | 210 | 60 | 490 → 367 | 187,60 | 135,60 | +2% | 138,40 |
+| Arroz | 2 | 10 | 40 h | 120 | 42 | 332 → 261 | 192,00 | 139,76 | +7% | 149,40 |
+| Maracujá | 2 | 10 | 36 h | 220 | 38 | 319 → 251 | 198,00 | 142,99 | +7% | 152,67 |
+| Maxixe | 2 | 12 | 12 h | 160 | 20 | 118 → 92 | 204,00 | 142,84 | +7% | 152,00 |
+| Chuchu | 2 | 14 | 20 h | 180 | 25 | 198 → 148 | 216,00 | 146,24 | +7% | 156,00 |
+| Girassol | 2 | 12 | 24 h | 160 | 27 | 241 → 179 | 225,00 | 152,47 | +7% | 163,00 |
+| Framboesa | 2 | 14 | 48 h | 200 | 50 | 475 → 348 | 227,50 | 153,36 | +7% | 164,00 |
+| Jiló | 2 | 16 | 16 h | 200 | 22 | 172 → 133 | 228,00 | 158,75 | +7% | 169,50 |
+| Melão | 2 | 11 | 24 h | 200 | 26 | 249 → 193 | 229,00 | 161,56 | +7% | 173,00 |
+| Uva | 2 | 16 | 12 h | 150 | 19 | 134 → 103 | 238,00 | 164,47 | +7% | 176,00 |
+| Pimenta-malagueta | 2 | 19 | 30 h | 240 | 32 | 324 → 246 | 240,00 | 165,77 | +7% | 177,60 |
+| Tulipa | 2 | 15 | 48 h | 400 | 47 | 526 → 398 | 243,00 | 167,14 | +7% | 179,00 |
+| Abóbora | 2 | 13 | 18 h | 160 | 21 | 220 → 154 | 272,00 | 171,98 | +7% | 184,00 |
+| Carambola | 3 | 40 | 168 h | 420 | 192 | 1587 → 1132 | 220,71 | 144,18 | +8% | 155,71 |
+| Kiwi | 3 | 35 | 84 h | 300 | 105 | 885 → 580 | 244,29 | 148,32 | +6% | 157,14 |
+| Copo de Leite | 3 | 28 | 72 h | 280 | 101 | 778 → 500 | 250,00 | 151,43 | +4% | 157,33 |
+| Lichia | 3 | 30 | 72 h | 300 | 100 | 785 → 540 | 251,67 | 160,25 | +6% | 170,00 |
+| Inhame | 3 | 26 | 72 h | 300 | 101 | 786 → 538 | 252,00 | 162,97 | +4% | 169,33 |
+| Taioba | 3 | 32 | 48 h | 340 | 76 | 562 → 411 | 264,00 | 169,65 | +11% | 188,50 |
+| Acerola | 3 | 45 | 144 h | 350 | 146 | 1643 → 1160 | 268,00 | 173,61 | +8% | 187,50 |
+| Abóbora Gigante | 3 | 25 | 96 h | 1160 | 113 | 1316 → 860 | 300,00 | 178,87 | +4% | 186,00 |
+| Pitaya | Rara | 33 | 120 h | 30 notas / 15 | 135 | 1357 → 1193 | 271,28 | 225,00 | +6% | 238,48 |
+| Semente Mutante | Rara | 18 | 72 h | 40 notas | 97 | 2448 → 930 | 812,00 | 300,00 | +2% | 306,00 |
+
+Rabanete, alface e beterraba têm ciclos de 1, 2 e 3 horas. Suas posições de referência são 25%, 50% e 75% da faixa do primeiro tier. O prazo após a maturação é o maior entre 12 horas e um ciclo completo.
 
 [Ver os canteiros e os produtos da feira](../art/horta-brasileira.png)
 
@@ -70,44 +72,47 @@ Colher encerra o efeito do adubo e deixa o solo esgotado. É preciso arar o lote
 
 ## Loja, inventário e prêmios
 
-O [catálogo](../../shared/catalogs/items.json) tem 74 ofertas, 66 em ouro e oito em notas. São 37 sementes, dez animais, oito árvores, seis construções, cinco decorações, dois insumos e seis máquinas.
+O [catálogo](../../shared/catalogs/items.json) tem 77 ofertas, 71 com preço principal em ouro e seis em notas. São 40 sementes, dez animais, oito árvores, seis construções, cinco decorações, dois insumos e seis máquinas.
 
-O adubo é liberado no nível 4 e a gasolina no nível 14. A gasolina é adquirida exclusivamente na loja por uma nota verde e rende uma moeda de ouro na revenda. O arador prepara canteiros esgotados e a colheitadeira recolhe safras maduras. O fertilizador aplica uma dose de adubo por canteiro vazio. Cada passada consome um galão. Os modelos ×4 trabalham em 2 × 2 e os modelos ×9 em 3 × 3. Com menos de quatro, o servidor preserva o combustível e todos os canteiros.
+O adubo é liberado no nível 4 e a gasolina no nível 14. A gasolina é adquirida exclusivamente na loja por uma nota verde ou 350 moedas e rende uma moeda de ouro na revenda. O arador prepara canteiros esgotados e a colheitadeira recolhe safras maduras. O fertilizador aplica uma dose de adubo por canteiro vazio. Cada passada consome um galão. Os modelos ×4 trabalham em 2 × 2 e os modelos ×9 em 3 × 3. Com menos de quatro, o servidor preserva o combustível e todos os canteiros.
 
 O preço de revenda é sempre em ouro e fica abaixo do custo equivalente de aquisição. O catálogo mostra o preço de uma unidade mesmo para itens recebidos gratuitamente. Peças iniciais da fazenda ficam fora do estoque vendável.
 
-[Comparação das três curvas de progressão](progressao.md)
+[Curva atual de XP e comparação histórica](progressao.md)
 
-O [calendário com XP acumulado e prêmios](100-requisitos.md#plano-de-100-níveis) começa no cadastro e termina no nível 100, com 322.710 XP. Uma coleta que atravessa vários marcos paga os prêmios ainda não recebidos. Depois do nível 100 continua sendo possível ganhar XP. Cada nível concede notas garantidas e um sorteio entre três faixas de presentes. As probabilidades começam em 70%, 25% e 5% e variam em −0,4, +0,1 e +0,3 ponto percentual a cada nível. O servidor registra o prêmio recebido para que recarregar a tela preserve o resultado.
+O [calendário com XP acumulado e prêmios](100-requisitos.md#plano-de-100-níveis) começa no cadastro e termina no nível 100, com 367.559 XP. Uma coleta que atravessa vários marcos paga os prêmios ainda não recebidos. Depois do nível 100 continua sendo possível ganhar XP. Cada nível concede notas garantidas e um sorteio entre três faixas de presentes. As chances de presente comum, raro e épico começam em 68%, 26% e 6%. No nível 100 chegam a 10%, 40% e 50%. O servidor registra o prêmio recebido para que recarregar a tela preserve o resultado.
 
 ### Produção de animais e árvores
+
+O preço de cada produtor corresponde a cerca de 7 a 10 dias da produção média. O pagamento ocorre por ciclo completo e pode ultrapassar esse prazo. O boi custa 680 moedas e participa da reprodução. Os animais alojados acumulam no máximo três ciclos. Cada quadrado do abrigo comporta nove adultos.
 
 | Árvore | Nível | Compra em ouro | Ciclo | Ouro por coleta | XP |
 |---|---:|---:|---:|---:|---:|
 | Macieira | 5 | 14 | 2 dias | 80 | 1 |
 | Bananeira | 7 | 7 | 2 dias | 88 | 1 |
-| Mangueira | 8 | 18 | 3 dias | 144 | 2 |
-| Coqueiro | 12 | 22 | 4 dias | 208 | 2 |
+| Mangueira | 8 | 392 | 3 dias | 144 | 2 |
+| Coqueiro | 12 | 424 | 4 dias | 208 | 2 |
 | Cerejeira | 13 | 9 | 3 dias | 165 | 2 |
-| Cajueiro | 18 | 32 | 5 dias | 290 | 15 |
-| Cajazeira | 24 | 44 | 6 dias | 379 | 18 |
-| Goiabeira | 28 | 24 | 4 dias | 266 | 12 |
+| Cajueiro | 18 | 580 | 5 dias | 290 | 15 |
+| Cajazeira | 24 | 570 | 6 dias | 379 | 18 |
+| Goiabeira | 28 | 532 | 4 dias | 266 | 12 |
 
 As três árvores iniciais já vêm com frutos. Após a primeira coleta, seguem os mesmos prazos das árvores compradas. Goiabas plantadas em canteiros antes da mudança permanecem até a colheita ou limpeza.
 
-Árvores e animais entregam produtos que aparecem no caderno. O servidor credita produtos, ouro e XP e inicia o próximo ciclo. Uma macieira rende uma maçã, 80 moedas de ouro e um XP a cada dois dias. A galinha bronze produz um ovo a cada 24 horas e a branca a cada 8 horas. A primeira coleta das contas antigas preserva o horário agendado e paga o novo valor. O lucro projetado para o primeiro dia de um produtor considera os ciclos completos e desconta uma única vez a compra do exemplar. [Regras por espécie](../../server/game/production/rules.go)
+Árvores e animais entregam produtos que aparecem no caderno. O servidor credita produtos, ouro e XP e inicia o próximo ciclo. Uma macieira rende uma maçã, 80 moedas de ouro e um XP a cada dois dias. A galinha caipira produz um ovo a cada 24 horas e a branca a cada 8 horas. A primeira coleta das contas antigas preserva o horário agendado e paga o novo valor. O lucro projetado para o primeiro dia de um produtor considera os ciclos completos e desconta uma única vez a compra do exemplar. [Regras por espécie](../../server/game/production/rules.go)
 
-| Animal | Ciclo | Ouro por coleta | Ouro por quadrado em 24 h |
-|---|---:|---:|---:|
-| Galinha bronze | 24 h | 18 | 162 |
-| Galinha branca | 8 h | 10 | 270 |
-| Porco | 12 h | 23 | 184 |
-| Vaca malhada | 24 h | 64 | 192 |
-| Vaca Nelore | 16 h | 48 | 216 |
-| Vaca holandesa | 12 h | 40 | 240 |
-| Carneiro | 24 h | 54 | 216 |
-| Cavalo | 18 h | 66 | 264 |
-| Égua | 16 h | 64 | 288 |
+| Animal | Compra | Ciclo | Ouro por coleta | Ouro por animal em 24 h |
+|---|---:|---:|---:|---:|
+| Galinha Caipira | 144 | 24 h | 18 | 18 |
+| Galinha Leghorn Branca | 240 | 8 h | 10 | 30 |
+| Porquinho da grota | 368 | 12 h | 23 | 46 |
+| Vaca Girolando | 512 | 24 h | 64 | 64 |
+| Carneiro de lã clara | 432 | 24 h | 54 | 54 |
+| Cavalo Mangalarga Marchador | 704 | 18 h | 66 | 88 |
+| Égua Mangalarga Marchador | 768 | 16 h | 64 | 96 |
+| Vaca Nelore | 576 | 16 h | 48 | 72 |
+| Vaca Holandesa | 640 | 12 h | 40 | 80 |
+| Boi Nelore | 680 | — | 0 | — |
 
 A média diária de longo prazo pressupõe coletas pontuais e um quadrado com nove aves, quatro árvores, quatro porcos, quatro carneiros ou três animais grandes. O cálculo distribui o pagamento pelos dias de cada ciclo e exclui o investimento inicial. A macieira rende 160 por quadrado ao dia e a goiabeira, 266. Os preços de compra e os prazos continuam iguais. O boi participa da reprodução e não gera coleta.
 

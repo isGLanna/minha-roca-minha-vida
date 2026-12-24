@@ -6,6 +6,10 @@
 
 ![Prancha de produtos, animais, construções e ferramentas](catalogo.png)
 
+![Plantas no canteiro, produtos da feira e detalhe da cenoura](horta-brasileira.png)
+
+Os desenhos da horta são originais do projeto. Os módulos [raízes e folhas](../../client/src/rendering/environment/brazilianRoots.ts) e [hortaliças de fruto](../../client/src/rendering/environment/brazilianGarden.ts) geram as imagens em Canvas. A cenoura mostra só o topo da raiz no canteiro e fica inteira na banca. As versões anteriores estão no histórico do projeto.
+
 ## Identidade e escala
 
 A loja é uma banca de madeira com papel de embrulho. No campo, o telhado de barro do estábulo, a mangueira e o coqueiro situam a propriedade. Dentro do Guia, o avental amarelo e o lenço de bolinhas identificam Jandira mesmo quando o retrato é pequeno.
@@ -21,20 +25,20 @@ A loja é uma banca de madeira com papel de embrulho. No campo, o telhado de bar
 
 ## O que o ZIP contém
 
-Somam-se **260 arquivos**. São exportações de uso, incluindo variações de cor, fases compartilhadas, modelos novos e desenhos que o projeto já possuía. A quantidade de arquivos não corresponde à quantidade de desenhos inéditos.
+Somam-se **340 arquivos**. São exportações de uso, incluindo variações de cor, fases compartilhadas, modelos novos e desenhos que o projeto já possuía. A quantidade de arquivos não corresponde à quantidade de desenhos inéditos.
 
 | Pasta | Quantidade | Conteúdo |
 | --- | ---: | --- |
-| [loja](oficina/loja) | 69 | 63 ofertas atuais, cinco filhotes exclusivos do inventário e a ilustração anterior da goiaba |
-| [plantas](oficina/plantas) | 125 | 25 culturas × 5 fases. Brotos e plantas secas podem ser idênticos entre espécies |
+| [loja](oficina/loja) | 79 | 73 ofertas atuais, cinco filhotes exclusivos do inventário e a ilustração anterior da goiaba |
+| [plantas](oficina/plantas) | 185 | 36 culturas e a goiaba de arquivo, cada uma em cinco fases. [Ver as trepadeiras](trepadeiras.png) |
 | [campo](oficina/campo) | 13 | Seis pares de estados do pomar e o curral. Algumas frutíferas também aparecem na loja |
 | [retratos](oficina/retratos) | 27 | Variações do personagem preexistente em três tons de pele, roupas e acessórios |
 | [bilhetes](oficina/bilhetes) | 7 | Ilustrações botânicas dos bilhetes. Não são novas ofertas |
-| [ferramentas](oficina/ferramentas) | 8 | SVG de bota, bússola, mapa, feira, caderno, broto, ajustes e pá. A bota é uma opção de acervo |
+| [ferramentas](oficina/ferramentas) | 18 | Dez controles e oito desenhos de coleta e limpeza em SVG. [Conferir os gestos](coleta-e-cultivo.png) |
 | [sons](oficina/sons) | 10 | WAV mono PCM de 16 bits a 44,1 kHz. Ativar, abrir, andar, arar, plantar, adubar, colher, comprar, pronto e nível |
 | [vo-zefa.webp](oficina/vo-zefa.webp) | 1 | Retrato transparente que o jogo carrega |
 
-Os 241 PNGs têm 144 × 144 px. Os desenhos do pacote podem ser reutilizados sem o servidor. A [prancha de loja](catalogo.png) separada é uma malha 8 × 8 com as mesmas 63 ofertas. O arquivo [JSON](catalogo.json) usa coordenadas em pixels a partir do canto superior esquerdo.
+Os 311 PNGs têm 144 × 144 px. Os desenhos do pacote podem ser reutilizados sem o servidor. A [prancha de loja](catalogo.png) separada é uma malha 8 × 10 com as mesmas 73 ofertas. O arquivo [JSON](catalogo.json) usa coordenadas em pixels a partir do canto superior esquerdo.
 
 A captura do usuário e seus [49 recortes](../development/referencia-mini-fazenda/materiais/recortes) ficam apenas no acervo de comparação. As bases coloridas dos botões do jogo são do pacote CC0 de Kenney. Os créditos históricos continuam em [procedência](procedencia.md) e [HUD](hud/README.md).
 
@@ -53,6 +57,24 @@ Nove agentes de três modelos trabalharam em lotes separados. A integração cen
 | Ícones | GPT-6.2 Astra | [8 pictogramas](../../client/src/ui/hud/icons.ts) |
 | Botânica | GPT-6.3 Astra | [6 motivos originais e um lírio acrescentado na revisão](../../client/src/rendering/environment/botany.ts) |
 | Sons | GPT-6.2 Sol | [10 efeitos por síntese](../../client/src/audio/sound.ts) |
+
+## Música e controles
+
+![Atalhos do campo](atalhos.png)
+
+Os desenhos de baú e presente são originais do projeto. Os [seis veículos](veiculos.png) combinam sombras de contato, reflexos no metal e detalhes dos pneus para sugerir volume. O jogo reutiliza as texturas nas prévias.
+
+[Canto do Pomar](../../assets/audio/orchard.ogg) é a trilha da partida. A composição original em ré maior tem 48 compassos em 4/4, a 80 bpm. O assobio apresenta o tema, a sanfona responde e a viola volta à melodia depois de um trecho com teclado e pássaros. Plantar e colher retomam as primeiras notas. A [versão para ouvir em MP3](canto-do-pomar.mp3) fica fora do pacote do jogo.
+
+O [gerador estéreo](../../tools/generators/orchard.ts) cria os timbres sem amostras externas e prolonga as notas e reflexões sobre o início do ciclo. A faixa é carregada sob demanda e fica separada dos efeitos do ZIP. A composição anterior [Varanda de manhã](../../assets/audio/meadow.ogg) permanece no acervo com seu [gerador](../../tools/generators/meadow.ts).
+
+Para gerar o áudio na raiz do jogo com Node e FFmpeg, execute os comandos abaixo.
+
+```powershell
+node tools/generators/orchard.ts "$env:TEMP/roca-orchard.wav"
+ffmpeg -i "$env:TEMP/roca-orchard.wav" -c:a libvorbis -q:a 3 -metadata "title=Canto do Pomar" assets/audio/orchard.ogg
+ffmpeg -i "$env:TEMP/roca-orchard.wav" -c:a libmp3lame -b:a 160k -metadata "title=Canto do Pomar" docs/art/canto-do-pomar.mp3
+```
 
 ## Produção e reprodução
 

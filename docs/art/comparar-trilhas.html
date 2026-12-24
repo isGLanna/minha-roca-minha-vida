@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escuta comparada · Canto do Pomar</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:5vh 5vw;max-width:1140px;color:#223f36;background:#f6f4ec;font:16px/1.55 system-ui}
+h1,h2{font-family:Georgia,serif;line-height:1.1;margin:.45em 0}
+h1{font-size:clamp(2rem,5vw,3.7rem)}
+small{letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:#51694e}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin:28px 0}
+article{background:white;border:1px solid #d6dfd5;border-radius:20px;padding:24px}
+article+article{background:#ecf3eb}
+audio,iframe{width:100%;border:none;display:block;margin:18px 0}
+a{color:#14624d;text-underline-offset:3px}
+button{background:#245843;color:white;padding:10px 15px;font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:18px;margin:4px}
+button:hover{background:#387453}
+footer{border-top:1px solid #c4cec0;padding-top:16px;font-size:.92rem}
+</style>
+<small>Minha Roça, Minha Vida · Oficina de áudio</small>
+<h1>Escuta comparada</h1>
+<p>A referência disponível é da edição infantil da Vostu. A trilha da versão clássica do Orkut continua sem identificação confirmada.</p>
+<main>
+<article>
+<small>01 · Projeto · 2 min 24 s</small>
+<h2>Canto do Pomar</h2>
+<audio controls loop preload="metadata" src="canto-do-pomar.mp3"></audio>
+<button data-time="0">Assobio</button><button data-time="24">Sanfona</button><button data-time="48">Teclado</button><button data-time="72">Viola</button><button data-time="138">Emenda do ciclo</button>
+<p>Ré maior, 4/4, 80 bpm. O assobio parte de fá sustenido, sobe até si e volta. A viola responde entre as frases. A última passagem em lá com sétima prepara a volta a ré.</p>
+<a href="canto-do-pomar.mp3">Abrir o MP3 local</a>
+</article>
+<article>
+<small>02 · Referência externa · 53 s</small>
+<h2>Mini Fazenda Kids</h2>
+<p>Vostu · Música e efeitos de jmakingsounds. Demonstração publicada em 2015.</p>
+<button id="listen">Carregar player do SoundCloud</button>
+<p><a href="https://soundcloud.com/jmakingsounds/mini-fazenda-kids-vostu-music-sfx-by-jmakingsounds" target="_blank" rel="noopener noreferrer">Ouvir na página do autor</a></p>
+<p>Por volta de 9 s, ouça as notas agudas e o baixo caminhando. Aos 21 s, repare na percussão seca. Perto de 38 s, o arranjo fica mais espaçado e sobressaem os sons de madeira e pequenos efeitos.</p>
+<p>Os trechos sugerem um centro em dó maior com passagens cromáticas. Os timbres e a tonalidade são estimativas de escuta.</p>
+</article>
+</main>
+<footer>O áudio de terceiros permanece no SoundCloud. O player só se conecta ao serviço quando solicitado. A obra não integra o jogo nem o pacote de assets. Consulte o <a href="https://jmakingsounds.webnode.com.ar/portfolio/">portfólio do compositor</a>. A <a href="https://www.terra.com.br/gameon/vostu-lanca-radio-para-jogos-em-redes-sociais,3d7cc8bdf355a310VgnCLD200000bbcceb0aRCRD.html">rádio da versão social</a> tinha programação própria.</footer>
+<script>
+const song=document.querySelector("audio");
+for(const button of document.querySelectorAll("[data-time]")){
+  button.onclick=()=>{song.currentTime=Number(button.dataset.time);song.play()};
+}
+document.querySelector("#listen").onclick=function(){
+  song.pause();
+  const frame=document.createElement("iframe");
+  frame.title="Mini Fazenda Kids por jmakingsounds";
+  frame.height="166";
+  frame.src="https://w.soundcloud.com/player/?auto_play=false&show_comments=false&url=https%3A%2F%2Fapi.soundcloud.com%2Ftracks%2F219220567";
+  this.replaceWith(frame);
+};
+</script>
+</html>

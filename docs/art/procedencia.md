@@ -30,3 +30,7 @@ O autor publicou a folha no OpenGameArt em 24 de agosto de 2012 sob CC0. A base 
 A adaptação recorta a região entre `(192,0)` e `(240,48)`, aplica as cores de pele e camisa do jogo, acrescenta cabelo ou acessório e organiza as poses em uma [folha de 540 × 180 pixels](archive/licenciados/caminhada.png). Cada célula de 20 × 20 conserva a posição dos pés. O SHA-256 do PNG de origem é `edaf9cbd192f52778caa6c0818d050042ea8d3356a8a2f0d77b112d7c55c0e2d`.
 
 A capa do catálogo e as duas vistas documentais são capturas do terreno com esses materiais aplicados. As demais silhuetas de cultivos, animais, arquitetura e vegetação são desenhos programados do projeto. O [renderizador do mundo](../../client/src/rendering/camera/world.ts) desenha as pedras do caminho e os frutos de cada espécie em Canvas, com as mesmas formas na cena e nas miniaturas.
+
+## Galinhas
+
+As galinhas Caipira e Leghorn Branca são desenhos originais em Canvas, com corpo, asas, cabeça e cauda articulados em [animals.ts](../../client/src/rendering/characters/animals.ts). A [prévia animada](galinhas.webp) foi gerada com o desenho do cliente. A [versão estática anterior](archive/hens.webp), gerada para o jogo com ImageGen, fica no acervo. Nenhuma dessas imagens é baixada durante a partida.

@@ -10,7 +10,7 @@ O jogo deve servir a quem quer cuidar de um sítio entre outras atividades do di
 | Entrada | Criar uma conta ou entrar com credenciais existentes | Uma conta nova ganha a fazenda inicial. Uma conta existente recupera a própria fazenda |
 | Colheita inicial | Colher o mirtilo maduro no primeiro canteiro | A terra fica clara e rachada, aguardando a pá. A confirmação credita 7 moedas de ouro e 4 XP |
 | Preparo | Usar a pá ou o botão direito sobre a terra esgotada | O solo volta a aceitar sementes |
-| Adubação | Usar um saco de adubo do inventário antes da maturação | A terra escurece e a recompensa em moedas sobe 50% até a próxima colheita |
+| Adubação | Aplicar uma das 9 doses do saco no canteiro preparado antes de plantar | A terra escurece e a colheita passa de 10 para 13 unidades |
 | Organização | Arrastar um objeto ou canteiro para uma célula vazia | A posição é salva. O estado do solo e os prazos continuam os mesmos |
 | Plantio | Escolher a semente pelo custo e pelo tempo. Acionar um canteiro livre | A seleção fica no ponteiro, e o servidor cobra cada plantio confirmado ou usa uma semente de presente. A tela passa a mostrar o crescimento |
 | Retorno | Fechar a aba e voltar durante a janela de colheita | A pessoa pode colher antes de apodrecer. Depois do prazo, usa a pá para liberar o lote |
@@ -24,7 +24,7 @@ A vitrine é uma composição demonstrativa. Entrar abre o progresso da conta. P
 
 ## Canteiro e ciclo de cultivo
 
-Cada canteiro aceita uma cultura por vez. O cliente apresenta a semente escolhida, o estágio e o tempo restante. O servidor calcula a maturação e o apodrecimento. Após amadurecer, a safra pode ser colhida durante a maior de duas janelas, 3 horas ou metade do tempo de crescimento. Limpar uma cultura podre libera a mesma célula e conserva saldos e XP.
+Cada canteiro aceita uma cultura por vez. O cliente apresenta a semente escolhida, o estágio e o tempo restante. O servidor calcula a maturação e o apodrecimento. Após amadurecer, a safra pode ser colhida durante a maior de duas janelas, 12 horas ou o tempo completo de crescimento. Limpar uma cultura podre libera a mesma célula e conserva saldos e XP.
 
 ```mermaid
 stateDiagram-v2

@@ -56,7 +56,9 @@ O [desenho do solo](../../client/src/rendering/environment/soil.ts) combina a te
 
 | Cursor | Ação ou estado |
 | --- | --- |
-| Foice | Colher produção pronta |
+| Foice | Colher um canteiro maduro |
+| Cesta de frutas | Colher no pomar |
+| Balde, cestas de ovos e trufas, novelo e vale de frete | Recolher a produção de cada animal |
 | Pá | Preparar o solo |
 | Pá com cruz vermelha | Limpar uma cultura apodrecida |
 | Sementes | Plantar |

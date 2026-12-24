@@ -24,4 +24,7 @@ Use os dados recebidos do servidor para saldos, experiência, estoque e prazos. 
 
 ## Recursos e validação
 
+- Para comparar mudanças de renderização ou carregamento use o [benchmark Colheita](../../../tests/performance/README.md). Preserve as medições anteriores e registre resultados, inclusive regressões, no [histórico](../../../tests/performance/HISTORY.md).
+- Mantenha módulos opcionais fora da entrada da partida. Compartilhe os componentes pequenos diretamente para evitar carregar uma tela inteira por uma dependência indireta. Vincule os observadores ao ciclo de vida do painel.
+
 Use `client/` como diretório de trabalho para npm e Biome. Rode `npm test` para verificar navegação, integração com o catálogo e desempenho. Para validar a montagem no portal, execute `npm run check`, `npm run build` e `npm run test:e2e` em `Terreno Games/apps/frontend/`.

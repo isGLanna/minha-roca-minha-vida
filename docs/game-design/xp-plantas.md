@@ -1,4 +1,60 @@
-# XP por canteiro e por dia
+# XP por canteiro
+
+## Cultivo com 40 opções
+
+O XP é concedido uma vez por safra, inclusive com adubo. A referência diária é 20 XP no tier 1, 22 no tier 2 e 24 no tier 3 e nas raras. O [cálculo](../../server/game/progression/crops.go) ordena as culturas por lucro líquido do canteiro e aplica a compensação de até 45% com variação estável de ±15%. O fator de frequência passou da raiz cúbica para a potência 0,18 do número de safras diárias, com mínimo de 1. O multiplicador combinado tem teto de 3,6. O catálogo mantém os valores inteiros validados por TestCropXPBalance.
+
+A comparação usa safras completas e replantio imediato. Para culturas de vários dias, XP/dia é uma média. O mirtilo permanece em 1 XP por safra, o mínimo inteiro positivo. As 37 culturas anteriores tiveram redução entre 32,26% e 61,54%. A colheita precoce aos 80% do ciclo conserva o XP.
+
+| Cultura | Tier | Ciclo | XP antes | XP agora | Redução | XP/dia antes | XP/dia agora |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mirtilo | 1 | 20 min | 2 | 1 | 50% | 144 | 72 |
+| Rabanete | 1 | 1 h | Nova | 2 | — | — | 48 |
+| Alface | 1 | 2 h | Nova | 3 | — | — | 36 |
+| Beterraba | 1 | 3 h | Nova | 4 | — | — | 32 |
+| Couve | 1 | 4 h | 13 | 5 | 61,54% | 78 | 30 |
+| Trigo | 1 | 6 h | 17 | 7 | 58,82% | 68 | 28 |
+| Quiabo | 1 | 6 h | 16 | 7 | 56,25% | 64 | 28 |
+| Espinafre | 1 | 8 h | 19 | 9 | 52,63% | 57 | 27 |
+| Feijão | 1 | 12 h | 25 | 13 | 48% | 50 | 26 |
+| Cenoura | 1 | 16 h | 29 | 17 | 41,38% | 43,5 | 25,5 |
+| Amendoim | 1 | 20 h | 32 | 20 | 37,5% | 38,4 | 24 |
+| Batata-doce | 1 | 24 h | 35 | 22 | 37,14% | 35 | 22 |
+| Morango | 1 | 28 h | 38 | 25 | 34,21% | 32,57 | 21,43 |
+| Milho | 1 | 32 h | 43 | 28 | 34,88% | 32,25 | 21 |
+| Melancia | 1 | 36 h | 48 | 31 | 35,42% | 32 | 20,67 |
+| Mandioca | 1 | 40 h | 50 | 33 | 34% | 30 | 19,8 |
+| Abacaxi | 1 | 48 h | 60 | 39 | 35% | 30 | 19,5 |
+| Uva | 2 | 12 h | 32 | 19 | 40,63% | 64 | 38 |
+| Maxixe | 2 | 12 h | 33 | 20 | 39,39% | 66 | 40 |
+| Jiló | 2 | 16 h | 36 | 22 | 38,89% | 54 | 33 |
+| Abóbora | 2 | 18 h | 33 | 21 | 36,36% | 44 | 28 |
+| Chuchu | 2 | 20 h | 39 | 25 | 35,9% | 46,8 | 30 |
+| Melão | 2 | 24 h | 39 | 26 | 33,33% | 39 | 26 |
+| Girassol | 2 | 24 h | 40 | 27 | 32,5% | 40 | 27 |
+| Pimenta-malagueta | 2 | 30 h | 48 | 32 | 33,33% | 38,4 | 25,6 |
+| Maracujá | 2 | 36 h | 57 | 38 | 33,33% | 38 | 25,33 |
+| Arroz | 2 | 40 h | 62 | 42 | 32,26% | 37,2 | 25,2 |
+| Framboesa | 2 | 48 h | 74 | 50 | 32,43% | 37 | 25 |
+| Tulipa | 2 | 48 h | 70 | 47 | 32,86% | 35 | 23,5 |
+| Amora | 2 | 60 h | 89 | 60 | 32,58% | 35,6 | 24 |
+| Taioba | 3 | 48 h | 114 | 76 | 33,33% | 57 | 38 |
+| Lichia | 3 | 72 h | 150 | 100 | 33,33% | 50 | 33,33 |
+| Copo de Leite | 3 | 72 h | 152 | 101 | 33,55% | 50,67 | 33,67 |
+| Inhame | 3 | 72 h | 151 | 101 | 33,11% | 50,33 | 33,67 |
+| Kiwi | 3 | 84 h | 157 | 105 | 33,12% | 44,86 | 30 |
+| Abóbora Gigante | 3 | 96 h | 169 | 113 | 33,14% | 42,25 | 28,25 |
+| Acerola | 3 | 144 h | 220 | 146 | 33,64% | 36,67 | 24,33 |
+| Carambola | 3 | 168 h | 288 | 192 | 33,33% | 41,14 | 27,43 |
+| Semente Mutante | Rara | 72 h | 146 | 97 | 33,56% | 48,67 | 32,33 |
+| Pitaya | Rara | 120 h | 203 | 135 | 33,5% | 40,6 | 27 |
+
+## Histórico da versão com 37 culturas
+
+<details>
+<summary>Calibração anterior</summary>
+
+
 
 **Pontuação** é o XP médio por canteiro em 24 horas. O número maior favorece quem quer subir de nível. A média pressupõe replantio imediato, sem tempo perdido. Um cultivo de sete dias só paga ao colher, mesmo que a tabela atribua a cada dia um sétimo da recompensa. O XP não depende do adubo. A colheita precoce aos 80% mantém o XP e pode elevar o ritmo em 25%.
 
@@ -131,5 +187,7 @@ Os valores inteiros já estão no campo `xp` do [catálogo de itens](../../share
 2. Limite a média diária anterior ao intervalo `[0,4 × R, 1,6 × R]`, obtendo `A`. A média `(R + A) / 2` mantém parte da diferença histórica e restringe os extremos a 30% da referência antes da variação e do arredondamento.
 3. Calcule `u` dividindo por 255 o primeiro byte do SHA-256 do identificador `id` da cultura codificado em UTF-8. O fator `0,97 + 0,06 × u` varia em até 3% para cada cultura e se mantém igual entre jogadores e safras.
 4. Para cada ciclo, use `máximo(1, arredondar((R + A) / 2 × (0,97 + 0,06 × u) × growSeconds / 86400))`. Arredonde ao inteiro mais próximo, com empates para cima. A duração e a quantidade de unidades colhidas permanecem as mesmas. Os bônus financeiros são independentes do XP.
+
+</details>
 
 </details>
