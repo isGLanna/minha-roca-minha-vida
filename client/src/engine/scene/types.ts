@@ -87,7 +87,7 @@ export interface Order extends ActionTarget {
 }
 export type OrderDetails = Pick<
   Order,
-  "direction" | "currency" | "name" | "price" | "source" | "sourceID"
+  "crop" | "direction" | "currency" | "name" | "price" | "source" | "sourceID"
 >;
 export type SeedChoice = { crop: string; giftOnly: boolean };
 export type Result = boolean | undefined | Promise<boolean | undefined>;
@@ -107,7 +107,7 @@ export interface SceneActions {
   onWalk?(): void;
   endMove(): void;
   onApproach?(): void;
-  onMachine(tool: MachineTool, cell: Cell): Result;
+  onMachine(tool: MachineTool, cell: Cell, crop?: string): Result;
   onRemove(...args: EntityID): Result;
   onMove(type: "plot", id: number, cell: Cell): Result;
   onMove(type: "object", id: string, cell: Cell, shelterId?: string): Result;

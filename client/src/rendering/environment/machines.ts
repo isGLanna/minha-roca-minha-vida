@@ -500,7 +500,161 @@ function sprayer(c: CanvasRenderingContext2D) {
       oval(c, x + (j - 1) * 3, y + 6 + (j % 2) * 4, 1.8, 3, 0, "#70f7ff");
   }
 }
+// Implementos engatados ao mesmo chassi. A cabine e as rodas acompanham o porte.
+function fieldTractor(
+  c: Brush,
+  size: 2 | 3 | 4,
+  implement: "seed" | "disc" | "spray",
+) {
+  const large = size === 4,
+    compact = size === 2;
+  const [light, paint, shade] =
+    implement === "disc"
+      ? ["#ff8657", "#d93c22", "#842120"]
+      : implement === "spray"
+        ? ["#7addff", "#1688cd", "#143d74"]
+        : large
+          ? ["#e1fb73", "#6daf24", "#2c5d23"]
+          : compact
+            ? ["#ffe476", "#f58924", "#ae3619"]
+            : ["#73eed5", "#119d86", "#0b504c"];
+  const body = enamel(c, 52, 36, light, paint, shade);
+  const steel = enamel(c, 88, 26, "#e3edf1", "#718493", "#252c42");
+  const hub = implement === "seed" ? "#ffe059" : "#ded8c5";
+  c.save();
+  if (compact) {
+    c.translate(5, 17);
+    c.scale(0.94, 0.84);
+  }
+  line(c, "M29 87L74 78L134 85", "#222839", 10);
+  tire(c, 83, 81, 23, hub);
+  tire(c, 137, 84, 18, hub);
+  if (implement === "spray") {
+    shape(
+      c,
+      "M9 47Q10 30 32 29H67L78 81L23 91Q8 87 9 47",
+      enamel(c, 28, 57, "#fffce7", "#e0e4d4", "#65829b"),
+    );
+    line(c, "M21 36Q12 64 26 85M39 30Q28 61 42 82", "#375672", 5);
+    line(c, "M15 56L51 50", "#279ddd", 6);
+    line(c, "M7 26L9 94L30 46L7 26L26 84L7 62", "#354052", 4);
+    line(c, "M7 27L9 92L29 46", "#dceaf3", 1.5);
+    for (let y = 42; y < 89; y += 13) {
+      oval(c, 7, y, 4, 3, 0, "#ffcc37");
+    }
+  } else {
+    // Discos recortados e linhas de semeadura, em perspectiva.
+    for (let i = 0; i < size; i++) {
+      const x = 9 + i * 10,
+        y = 104 - i * 3;
+      line(c, `M${x + 1} ${y - 19}l4 15`, "#38394b", 4);
+      oval(c, x, y, 7, 12, 0.38, "#252636");
+      oval(c, x - 1, y - 1, 5, 10, 0.38, steel);
+      oval(c, x, y, 2, 3, 0.3, "#202a39");
+    }
+    line(c, "M5 89L56 75M12 95L52 83", shade, 6);
+    line(c, "M5 87L56 73M12 94L52 82", light, 2);
+    if (implement === "seed") {
+      shape(c, "M3 57L38 48L51 55L41 77L18 84L5 72Z", "#673624");
+      shape(
+        c,
+        "M6 60L24 64L21 80L9 71Z",
+        enamel(c, 60, 20, "#fff9d9", "#ffdc65", "#db7321"),
+      );
+      shape(c, "M27 64L48 57L39 75L25 80Z", "#f2952d");
+      shape(c, "M2 56L33 45L52 51L51 58L23 66L2 62Z", shade);
+      shape(c, "M3 56L34 46L51 51L24 60Z", light);
+      line(c, "M12 80L15 91M25 79L27 88M36 76L38 85", "#353545", 3);
+    }
+  }
+  if (compact) {
+    seat(c, 59, 32);
+    line(c, "M51 66V19H83V35", "#324457", 5);
+    line(c, "M47 17H86", paint, 7);
+  } else {
+    c.save();
+    c.translate(11, large ? 0 : 7);
+    c.scale(0.92, 0.98);
+    cab(c, light, shade);
+    c.restore();
+    line(c, "M98 56V26L104 21", "#242835", 5);
+    line(c, "M97 52V31", "#a7bcc9", 1.5);
+    line(c, "M94 43L102 38V32", "#30373b", 3);
+    if (large) for (const x of [48, 60, 75, 87]) lamp(c, x, 27, 2.8);
+  }
+  shape(
+    c,
+    "M36 80L47 63L88 51L134 48Q151 50 152 65L148 86L107 94L64 84Z",
+    shade,
+  );
+  shape(c, "M74 60L101 49L139 49L151 56L119 65Z", light);
+  shape(c, "M70 61L119 65L122 84L65 84Z", body);
+  shape(c, "M123 66L151 58L145 81L126 85Z", "#192936");
+  line(c, "M82 66L115 70", "#fff2ac", 3);
+  for (let x = 90; x < 114; x += 5) line(c, `M${x} 72l-2 6`, shade, 2);
+  for (let y = 71; y < 82; y += 4) line(c, `M127 ${y}l17 -5`, "#7f94a0", 1.6);
+  lamp(c, 126, 66, 3.6);
+  lamp(c, 146, 61, 3.6);
+  shape(c, "M124 84L153 77L156 85L132 94L120 92Z", "#344153");
+  line(c, "M130 88L151 82", "#94a6ad", 2);
+  if (large) tire(c, 69, 88, 29, hub);
+  tire(c, large ? 52 : 57, 88, large ? 31 : 28, hub);
+  tire(c, 116, 95, large ? 22 : 20, hub);
+  line(c, "M27 68Q49 41 78 63", shade, 7);
+  line(c, "M28 65Q50 41 79 61", light, 3);
+  line(c, "M82 88L94 90M80 96L91 98M78 104L90 106", "#38414b", 4);
+  c.restore();
+}
+
+function rotaryCombine(c: Brush) {
+  const yellow = enamel(c, 22, 65, "#fff2a5", "#ffc234", "#c36a0c");
+  const red = enamel(c, 78, 36, "#ff9655", "#eb4721", "#9b241c");
+  tire(c, 107, 81, 24, "#ffb632");
+  shape(c, "M6 33L56 20L99 35L89 79L9 84Z", "#593b26");
+  shape(c, "M8 36L73 45L70 79L14 79Z", yellow);
+  shape(c, "M8 33L17 17L61 11L87 23L74 43Z", "#a36114");
+  shape(c, "M12 31L19 20L60 14L80 24L65 37Z", "#ffdc65");
+  line(c, "M12 52L65 58", "#33383b", 9);
+  for (let i = 0; i < 6; i++)
+    line(c, `M${17 + i * 5} ${49 + i * 0.6}l-2 6`, "#94a1a1", 2);
+  line(c, "M24 42L8 17L15 8L50 5", "#443727", 10);
+  line(c, "M24 41L9 16L15 8L50 5", "#ffbe24", 6);
+  c.save();
+  c.translate(32, 4);
+  cab(c, "#ffdd61", "#ac5013");
+  c.restore();
+  tire(c, 25, 92, 19, "#ffc43a");
+  tire(c, 76, 88, 30, "#ffc43a");
+  line(c, "M49 49L45 99M57 52L53 101", "#32333b", 3);
+  for (let y = 57; y < 100; y += 9)
+    line(c, `M${47 - (y - 57) / 10} ${y}l10 1`, "#edecce", 2);
+  shape(c, "M71 92L139 66L157 77L154 97L94 121L70 112Z", "#6a231f");
+  shape(c, "M74 93L139 69L155 78L95 104L74 100Z", red);
+  line(c, "M79 92L141 68M89 105L151 81M87 84L148 60", "#252a35", 4);
+  for (let i = 0; i < 7; i++) {
+    const x = 86 + i * 10,
+      y = 94 - i * 4;
+    line(c, `M${x} ${y - 11}l7 11 -4 10`, "#313440", 2);
+    shape(c, `M${x + 2} ${y + 14}l12 8 -4 -11Z`, red);
+  }
+  line(c, "M85 87L146 63M90 97L152 73", "#ffc247", 2);
+  for (const [x, y] of [
+    [146, 70],
+    [85, 94],
+  ]) {
+    oval(c, x, y, 8, 14, -0.3, "#272738");
+    oval(c, x, y, 6, 11, -0.3, red);
+    line(c, `M${x - 4} ${y - 7}l8 14m-9 -5l10 -4`, "#fda742", 2);
+    oval(c, x, y, 3, 4, 0, "#2e303a");
+  }
+}
 const machines: Record<string, Painter> = {
+  "arador-16": (c) => fieldTractor(c, 4, "disc"),
+  "fertilizador-16": (c) => fieldTractor(c, 4, "spray"),
+  "colheitadeira-16": rotaryCombine,
+  "cultivador-4": (c) => fieldTractor(c, 2, "seed"),
+  cultivador: (c) => fieldTractor(c, 3, "seed"),
+  "cultivador-16": (c) => fieldTractor(c, 4, "seed"),
   arador: plough,
   colheitadeira: combine,
   fertilizador: sprayer,

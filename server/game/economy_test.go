@@ -12,7 +12,7 @@ import (
 
 func TestEconomiaConsistenciaCatalogo(t *testing.T) {
 	shop := ShopCatalog()
-	if len(shop.Items)+len(shop.YoungItems) != len(shopByID) || len(shop.Items) != 78 || len(shop.YoungItems) != 5 || len(shop.Rewards) != 100 || len(shop.RewardTiers) != 3 {
+	if len(shop.Items)+len(shop.YoungItems) != len(shopByID) || len(shop.Items) != 85 || len(shop.YoungItems) != 5 || len(shop.Rewards) != 100 || len(shop.RewardTiers) != 3 {
 		t.Fatal(len(shop.Items), len(shop.Rewards), len(shop.RewardTiers))
 	}
 	for i, reward := range shop.Rewards {
@@ -120,8 +120,46 @@ func TestProducerPayback(t *testing.T) {
 			t.Fatal(item)
 		}
 		days := float64(item.Price*item.GrowSeconds) / float64(item.Reward*86400)
-		if days < 7 || days > 10 {
+		limit := 10.0
+		if item.Category == "animais" {
+			limit = 16
+		}
+		if days < 7 || days > limit {
 			t.Errorf("%s: %.2f dias", item.ID, days)
+		}
+	}
+}
+
+func TestAnimalProfitMatchesFieldInThreeToFiveWeeks(t *testing.T) {
+	field := economy.DailyUnitProfit * economy.HarvestUnits(false)
+	for _, home := range []WorldObject{
+		{Kind: "curral", Wide: true}, {Kind: "galinheiro"},
+		{Kind: "celeiro", Wide: true}, {Kind: "estabulo", Wide: true},
+	} {
+		area := 1 + len(home.extraCells())
+		for _, item := range ShopCatalog().Items {
+			if item.Category != "animais" || item.ID == "boi" {
+				continue
+			}
+			if home.Kind == "galinheiro" && item.ID != "galinha" && item.ID != "galinha-branca" {
+				continue
+			}
+			// O curral inicial representa o cenário sem custo de construção.
+			investment := home.capacity() * item.Price
+			if home.Kind != "curral" {
+				investment += shopByID[home.Kind].Price
+			}
+			day := 1
+			for ; day <= 35; day++ {
+				cycles := day * 86400 / item.GrowSeconds
+				net := cycles*item.Reward*home.capacity() - investment
+				if net >= day*field*area {
+					break
+				}
+			}
+			if day < 21 || day > 35 {
+				t.Errorf("%s em %s alcança o cultivo no dia %d", item.ID, home.Kind, day)
+			}
 		}
 	}
 }
@@ -411,6 +449,12 @@ func TestFirstBlueberryAndProducerIncome(t *testing.T) {
 			capacity = 3
 		}
 		daily := item.Reward * capacity * 86400 / item.GrowSeconds
+		if item.Category == "animais" {
+			if daily < 900 || daily > 2700 {
+				t.Errorf("%s solto rende %d por quadrado", item.ID, daily)
+			}
+			continue
+		}
 		if daily < 160 || daily > 300 {
 			t.Errorf("%s rende %d por quadrado por dia", item.ID, daily)
 		}

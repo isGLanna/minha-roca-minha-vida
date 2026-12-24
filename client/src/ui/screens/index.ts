@@ -11,7 +11,7 @@ import type {
   FarmCommand,
   GameState,
 } from "../../entities/model.ts";
-import { fertilizerDoses } from "../../entities/model.ts";
+import { fertilizerDoses, machineSide } from "../../entities/model.ts";
 import type { FarmActions } from "../../network/contracts.ts";
 import { initialBounds, usesQuarter } from "../../rendering/camera/world.ts";
 import "./farm.css";
@@ -83,9 +83,11 @@ export function mountFarm(
         if (!visit) jandira.action(cmd.type);
         sounds.play(
           cmd.type === "machine"
-            ? cmd.item.startsWith("arador")
-              ? "arar"
-              : "colher"
+            ? cmd.item.startsWith("cultivador")
+              ? "plantar"
+              : cmd.item.startsWith("arador")
+                ? "arar"
+                : "colher"
             : soundFor[cmd.type],
         );
       }
@@ -271,7 +273,12 @@ export function mountFarm(
   function setTool(next: Tool) {
     tool = next;
     el("release-tool").hidden = tool === "walk";
-    render.setTool(tool, tool === "select" ? state.selected : undefined);
+    render.setTool(
+      tool,
+      tool === "select" || tool.startsWith("cultivador")
+        ? state.selected
+        : undefined,
+    );
     for (const [id, value] of [
       ["tool-till", "plow"],
       ["seed-picker", "select"],
@@ -320,11 +327,27 @@ export function mountFarm(
     const label =
       tool.charAt(0).toUpperCase() +
       tool.slice(1).split("-")[0] +
-      (tool.endsWith("-4") ? " ×4" : " ×9");
+      ` ${machineSide(tool)}×${machineSide(tool)}` +
+      (tool.startsWith("cultivador") ? ` · ${crops[state.selected].name}` : "");
     return `${label} · ${fuel} ${fuel === 1 ? "galão" : "galões"} · ${fuel ? "Mínimo 4 canteiros · Esc para soltar" : "Abasteça na loja"}`;
   }
   function pickMachine(id: string) {
     if (state.visiting || !isMachine(id) || !state.farm?.inventory[id]) return;
+    if (id.startsWith("cultivador")) {
+      void panels.load(import("../components/tools.ts"), ({ chooseSeed }) =>
+        chooseSeed(
+          panels.open,
+          state.farm,
+          (seed) => {
+            state.selected = seed;
+            panels.close();
+            setTool(id);
+          },
+          machineSide(id) ** 2,
+        ),
+      );
+      return;
+    }
     panels.close();
     setTool(id);
   }
@@ -432,7 +455,7 @@ export function mountFarm(
     onWalk: () => sounds.play("andar"),
     endMove: () => setTool("walk"),
     onBlocked: notify,
-    onMachine(item, { col, row }) {
+    onMachine(item, { col, row }, crop) {
       if (state.visiting || !canFarm()) return;
       if (!state.farm?.inventory.gasolina) {
         notify("Sem gasolina. Compre um galão na loja.");
@@ -440,12 +463,14 @@ export function mountFarm(
       }
       return command(
         "machine",
-        { type: "machine", item, col, row },
+        { type: "machine", item, col, row, crop },
         item.startsWith("arador")
           ? "Terra preparada · −1 galão"
-          : item.startsWith("fertilizador")
-            ? "Terra adubada · −1 galão"
-            : null,
+          : item.startsWith("cultivador")
+            ? "Terra preparada e semeada · −1 galão"
+            : item.startsWith("fertilizador")
+              ? "Terra adubada · −1 galão"
+              : null,
       );
     },
     prepareSeed,

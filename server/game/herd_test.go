@@ -14,7 +14,7 @@ func TestHerdBirth(t *testing.T) {
 			now := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
 			f := New(now)
 			clear(f.Inventory)
-			f.Coins, f.GreenCoins = 2000, 100
+			f.Coins, f.GreenCoins = shopByID[family.female].Price+shopByID[family.male].Price, 100
 			f.XP = levelRewards[maxLevel-1].XPRequired
 			run := func(c Command, at time.Time) {
 				t.Helper()
@@ -28,7 +28,7 @@ func TestHerdBirth(t *testing.T) {
 				t.Fatal("sem reprodutor no terreno")
 			}
 			run(Command{Type: "buy", Item: family.male}, now)
-			if family.female == "egua" && (f.GreenCoins != 100 || f.Coins != 2000-704-768) {
+			if f.GreenCoins != 100 || f.Coins != 0 {
 				t.Fatal("preço do casal", f.GreenCoins)
 			}
 			due := objectByID(t, f, id).BirthAt
@@ -96,7 +96,7 @@ func TestPairsAndGrowth(t *testing.T) {
 			now := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 			f := New(now)
 			clear(f.Inventory)
-			f.Coins, f.GreenCoins = 2000, 1000
+			f.Coins, f.GreenCoins = shopByID[pair.first].Price+shopByID[pair.second].Price, 1000
 			f.XP = levelRewards[maxLevel-1].XPRequired
 			run := func(c Command, at time.Time) {
 				t.Helper()

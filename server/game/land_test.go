@@ -10,11 +10,14 @@ func TestExpansionPayments(t *testing.T) {
 	now := time.Now().UTC()
 	for _, first := range []string{"south", "east"} {
 		f := New(now)
-		f.Coins, f.GreenCoins = 8000, 12
-		c := Command{Type: "expand", Direction: first, Currency: "coins", ExpectedPrice: 8000}
+		f.Coins, f.GreenCoins = 16000, 12
+		c := Command{Type: "expand", Direction: first, Currency: "coins", ExpectedPrice: 16000}
 		f.XP = levelRewards[3].XPRequired - 1
 		requireRejection(t, &f, c, now, "level_locked")
 		f.XP++
+		c.ExpectedPrice = 8000
+		requireRejection(t, &f, c, now, "price_changed")
+		c.ExpectedPrice = 16000
 		f.Coins--
 		requireRejection(t, &f, c, now, "insufficient_funds")
 		f.Coins++
@@ -24,7 +27,7 @@ func TestExpansionPayments(t *testing.T) {
 		if err := f.Apply(c, now); err != nil || f.Coins != 0 || f.GreenCoins != 12 || f.Bounds.Area() != 80 {
 			t.Fatal(first, f.Bounds, f.Coins, f.GreenCoins, err)
 		}
-		f.Coins = 10000
+		f.Coins = 20000
 		c.Direction = "south"
 		if first == "south" {
 			c.Direction = "east"
@@ -33,7 +36,7 @@ func TestExpansionPayments(t *testing.T) {
 		requireRejection(t, &f, c, now, "level_locked")
 		f.XP++
 		requireRejection(t, &f, c, now, "price_changed")
-		c.ExpectedPrice = 10000
+		c.ExpectedPrice = 20000
 		if err := f.Apply(c, now); err != nil || f.Coins != 0 || f.GreenCoins != 12 || f.Bounds.Area() != 100 {
 			t.Fatal(c.Direction, f.Bounds, f.Coins, f.GreenCoins, err)
 		}

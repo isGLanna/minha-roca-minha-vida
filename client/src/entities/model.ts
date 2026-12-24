@@ -211,12 +211,11 @@ export type PublicFarm = Pick<
 >;
 export type ExpansionDirection = "south" | "east";
 export type MachineTool =
-  | "arador"
-  | "colheitadeira"
-  | "fertilizador"
-  | "arador-4"
-  | "colheitadeira-4"
-  | "fertilizador-4";
+  `${"arador" | "fertilizador" | "colheitadeira" | "cultivador"}${"" | "-4" | "-16"}`;
+export const isMachine = (id: string): id is MachineTool =>
+  /^(arador|colheitadeira|fertilizador|cultivador)(-4|-16)?$/.test(id);
+export const machineSide = (id: string) =>
+  id.endsWith("-16") ? 4 : id.endsWith("-4") ? 2 : 3;
 export type FarmCommand =
   | { type: "move"; object: string; shelterId: string }
   | {
@@ -243,7 +242,7 @@ export type FarmCommand =
   | { type: "plant"; plot: number; crop: string; giftOnly?: boolean }
   | ({ type: "till" } & Cell)
   | { type: "collect" | "removeObject" | "rotate"; object: string }
-  | ({ type: "machine"; item: MachineTool } & Cell)
+  | ({ type: "machine"; item: MachineTool; crop?: string } & Cell)
   | { type: "customize"; avatar: Avatar }
   | {
       type: "expand";

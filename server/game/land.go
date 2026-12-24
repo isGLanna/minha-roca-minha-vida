@@ -296,8 +296,8 @@ func (f *Farm) placePurchased(item ShopItem, quantity int, at time.Time) error {
 
 func (f *Farm) placeGroup(item ShopItem, quantity int, at time.Time, col, row *int) error {
 	id := "item-" + item.ID
-	// Cada galinheiro ocupa uma célula e mantém seu próprio grupo de aves.
-	if item.ID == "galinheiro" {
+	// Cada instalação mantém uma lista independente de moradores.
+	if item.ID == "galinheiro" || item.ID == "curral" {
 		id += "-" + identifier.Hex(8)
 		quantity = 1
 	}
@@ -311,7 +311,7 @@ func (f *Farm) placeGroup(item ShopItem, quantity int, at time.Time, col, row *i
 			return nil
 		}
 	}
-	o := WorldObject{ID: id, Kind: item.ID, Wide: item.ID == "celeiro" || item.ID == "estabulo", Blocking: item.Category != "animais", Quantity: quantity}
+	o := WorldObject{ID: id, Kind: item.ID, Wide: item.ID == "curral" || item.ID == "celeiro" || item.ID == "estabulo", Blocking: item.Category != "animais", Quantity: quantity}
 	pos, err := f.site(o, preferredCell[item.ID], col, row)
 	if err != nil {
 		return err

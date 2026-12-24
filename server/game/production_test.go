@@ -5,6 +5,21 @@ import (
 	"time"
 )
 
+func TestStoredEggCycleKeepsItsRewardUntilCollection(t *testing.T) {
+	now := time.Now().UTC()
+	f := New(now)
+	previous := producers["galinha"]
+	previous.Coins = 18
+	hen := WorldObject{Kind: "galinha", Quantity: 1, Production: previous.Cycle(1, now)}
+	before := f.Coins
+	if err := f.collectProducer(&hen, now, true); err != nil {
+		t.Fatal(err)
+	}
+	if f.Coins != before+previous.Coins || hen.Production.Coins != shopByID["galinha"].Reward {
+		t.Fatal(f.Coins, hen.Production)
+	}
+}
+
 func TestProducaoFrutasEAnimais(t *testing.T) {
 	now := time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
 	for kind, rule := range producers {
@@ -14,7 +29,7 @@ func TestProducaoFrutasEAnimais(t *testing.T) {
 			id := "base-" + kind
 			ready := now
 			if ok {
-				f.Coins, f.GreenCoins = 2000, 100
+				f.Coins, f.GreenCoins = 2*item.Price, 100
 				f.XP = levelRewards[maxLevel-1].XPRequired
 				if err := f.Apply(Command{Type: "buy", Item: item.ID}, now); err != nil {
 					t.Fatal(err)

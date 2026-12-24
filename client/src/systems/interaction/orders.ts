@@ -294,7 +294,7 @@ export function createOrderQueue(
             order.price,
           );
       } else if (isMachine(intent)) {
-        success = await actions.onMachine(intent, cell);
+        success = await actions.onMachine(intent, cell, order.crop);
       } else if (intent === "move") {
         if (order.source?.type === "plot")
           success = await actions.onMove("plot", order.source.value.id, cell);

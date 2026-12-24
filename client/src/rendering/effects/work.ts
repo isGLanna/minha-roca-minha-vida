@@ -60,6 +60,8 @@ const labels: Partial<Record<WorkAction, string>> = {
   wool: "Recolhendo lã",
   freight: "Recebendo vale de frete",
   fruit: "Colhendo frutas",
+  cultivador: "Semeando em lote",
+  fertilizador: "Adubando em lote",
   arador: "Arando em lote",
   colheitadeira: "Colhendo em lote",
   fertilize: "Adubando",
@@ -92,7 +94,10 @@ export function workMeter(scene: HTMLElement) {
     bar.hidden = !intent;
     if (!intent) return;
     const elapsed = Math.round(Math.min(actionMs, performance.now() - start));
-    bar.setAttribute("aria-label", labels[intent] ?? "Trabalhando");
+    bar.setAttribute(
+      "aria-label",
+      labels[intent.split("-")[0] as WorkAction] ?? "Trabalhando",
+    );
     bar.setAttribute("aria-valuenow", String(elapsed));
     bar.style.left = `${camera.x + x * camera.scale}px`;
     bar.style.top = `${Math.max(17, camera.y + (y - 71) * camera.scale - 4)}px`;

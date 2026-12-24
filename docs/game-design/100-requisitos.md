@@ -38,7 +38,7 @@ O objetivo é fazer uma visita curta valer a pena, deixar o jogador preparar a p
 | R014 | Base | Reenquadrar | A visão geral inclui as bordas do terreno expandido. |
 | R015 | Base | Ambientar o cenário | Exibir uma ponte e uma cachoeira com água animada e respeitar movimento reduzido. |
 | R016 | Base | Prever uma expansão | Apontar para uma das duas bordas inferiores e ver a prévia no próprio terreno. |
-| R017 | Base | Escolher direção | Acrescentar duas linhas na borda inferior esquerda ou duas colunas na inferior direita, a cada quatro níveis. Pague 500 moedas por quadrado novo ou use notas. A primeira faixa custa cinco notas e o preço em notas aumenta duas por compra. As margens junto ao rio permanecem fixas. |
+| R017 | Base | Escolher direção | Acrescentar duas linhas na borda inferior esquerda ou duas colunas na inferior direita, a cada quatro níveis. Pague 1.000 moedas por quadrado novo ou use notas. A primeira faixa custa cinco notas e o preço em notas aumenta duas por compra. As margens junto ao rio permanecem fixas. |
 | R018 | Base | Reorganizar a produção | Arrastar canteiro plantado sem alterar prazo, adubo ou estado da cultura. |
 | R019 | Base | Mover bens | Conservar o ciclo ao mover um objeto. Até quatro árvores ocupam quadrantes independentes na mesma célula. |
 | R020 | Base | Evitar sobreposição | Indicar destino inválido e manter posição original ao soltar em célula ocupada. |

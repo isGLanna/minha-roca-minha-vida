@@ -8,7 +8,7 @@ import (
 func TestChickenCoop(t *testing.T) {
 	now := time.Now().UTC()
 	f := New(now)
-	f.XP, f.Coins = 1230, 2400
+	f.XP, f.Coins = 1230, 2*shopByID["galinheiro"].Price
 	run := func(c Command) string {
 		t.Helper()
 		if err := f.Apply(c, now); err != nil {

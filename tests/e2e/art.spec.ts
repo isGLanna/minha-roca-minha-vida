@@ -87,7 +87,7 @@ test("dicas da avó acompanham a colheita, o preparo e o plantio. O som é opcio
   await expect(card).toBeVisible();
 });
 
-test("a feira exibe arte nas 78 ofertas e filtra as 40 sementes sem repetição", async ({
+test("a feira exibe arte nas 85 ofertas e filtra as 40 sementes sem repetição", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -107,7 +107,7 @@ test("a feira exibe arte nas 78 ofertas e filtra as 40 sementes sem repetição"
   await snap("roca-zefa");
   await page.locator("#shop").click();
   const cards = page.locator(".ware");
-  await expect(cards).toHaveCount(78);
+  await expect(cards).toHaveCount(85);
   // A loja desenha cada item quando o cartão entra na área visível.
   await cards.evaluateAll(async (nodes) => {
     for (const node of nodes) {
@@ -123,8 +123,8 @@ test("a feira exibe arte nas 78 ofertas e filtra as 40 sementes sem repetição"
     .evaluateAll((nodes: HTMLCanvasElement[]) =>
       nodes.map((canvas) => canvas.toDataURL()),
     );
-  expect(machines).toHaveLength(6);
-  expect(new Set(machines).size).toBe(6);
+  expect(machines).toHaveLength(12);
+  expect(new Set(machines).size).toBe(12);
   const sheet = await cards.evaluateAll((nodes) => {
     const board = document.createElement("canvas");
     board.width = 8 * 144;

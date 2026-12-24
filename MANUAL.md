@@ -16,7 +16,7 @@ Arraste uma árvore ou um animal para um espaço livre na sua fazenda. O verde i
 
 Na ficha de uma peça, **Mover** permite escolher o destino com um clique, um toque ou as setas e Enter. Use Esc ou × para cancelar. **Girar** muda a direção da peça no lugar. Animais e construções têm quatro vistas. Ao girar um bovino ou equino adulto, os dois espaços ocupados também giram. Se o novo espaço estiver ocupado, mova o animal antes de girar. Os animais ficam no local escolhido. Com as animações ligadas, cada galinha cisca e bica o chão a intervalos aleatórios de 15 a 30 segundos. Arraste um animal adulto para o curral, o celeiro ou o estábulo. Cada quadrado comporta nove animais. O curral de 2 × 2 aceita 36 adultos. As instalações de dois quadrados aceitam 18. A produção acumula até três ciclos por animal, mesmo com o jogo fechado. Retirar o animal recolhe a produção pronta. As fichas mostram o rebanho, os filhotes em crescimento e as próximas coletas. A produção continua durante a mudança.
 
-No nível 3, compre o **Galinheiro** por 1.200 moedas em Loja → Construções. Ele ocupa um quadrado. Arraste até nove galinhas adultas para dentro e abra a ficha do galinheiro para recolher os ovos. Cada galinha acumula até três ciclos. Você pode ter vários galinheiros.
+No nível 3, compre o **Galinheiro** por 7.500 moedas em Loja → Construções. Ele ocupa um quadrado. Arraste até nove galinhas adultas para dentro e abra a ficha do galinheiro para recolher os ovos. Cada galinha acumula até três ciclos. Você pode ter vários galinheiros.
 
 Novos celeiros e estábulos usam dois quadrados vizinhos. Confira os dois espaços destacados ao mover a construção. Para girar, o espaço na nova direção precisa estar livre. Prédios antigos continuam com um quadrado até serem guardados e recolocados. O moinho gira enquanto a fazenda está aberta e respeita a preferência de movimento reduzido do dispositivo ao abrir o jogo.
 
@@ -26,7 +26,7 @@ Ao plantar uva, maracujá, kiwi ou feijão, as estacas e os fios já vêm com o 
 
 O ponteiro muda conforme a ação. A foice indica um canteiro pronto para colher. No pomar, procure a cesta de frutas. Para os animais, o ponteiro mostra o balde de leite, a cesta de ovos ou trufas, o novelo de lã ou o vale de frete. O personagem anda dois quadrados por segundo. Ao chegar, a barra acima da cabeça indica os 0,3 segundo para colher, plantar ou arar. Depois da colheita, a terra fica clara e rachada. Clique com o botão direito ou use a pá para arar antes de replantar. A safra madura dura pelo menos 12 horas ou um ciclo completo de cultivo, o que for maior. Cada canteiro produz 10 unidades. Aos 80% do tempo de cultivo surgem os primeiros frutos. Passe o ponteiro sobre a planta para ver o aviso de meia recompensa. Use a foice normalmente ou escolha **Colher agora (50%)** na ficha para encerrar o ciclo por metade das moedas, com o mesmo XP. Visitantes e máquinas só colhem safras maduras. A loja mostra o valor por unidade. Cada saco de **Adubo** rende 9 doses. Aplique uma dose no canteiro arado vazio antes de plantar para colher 13 unidades (+30%), com o mesmo XP.
 
-Gire a roda do mouse sobre o ponto que deseja aproximar ou afastar. Abra **Visão inteira do terreno** para ver a ponte de madeira e a cachoeira. Passe o ponteiro pela borda inferior esquerda para prever duas novas linhas ou pela inferior direita para prever duas novas colunas. Cada quatro níveis liberam uma expansão. As bordas aparecem na própria fazenda quando você tem nível e saldo para pagar a faixa inteira. Clique na faixa e escolha entre **500 moedas por quadrado novo** e notas. A primeira faixa de 16 quadrados custa 8.000 moedas ou 5 notas. O preço em notas sobe 2 a cada expansão. No celular, toque uma vez para visualizar e outra para escolher o pagamento. As bordas junto ao rio são fixas.
+Gire a roda do mouse sobre o ponto que deseja aproximar ou afastar. Abra **Visão inteira do terreno** para ver a ponte de madeira e a cachoeira. Passe o ponteiro pela borda inferior esquerda para prever duas novas linhas ou pela inferior direita para prever duas novas colunas. Cada quatro níveis liberam uma expansão. As bordas aparecem na própria fazenda quando você tem nível e saldo para pagar a faixa inteira. Clique na faixa e escolha entre **1.000 moedas por quadrado novo** e notas. A primeira faixa de 16 quadrados custa 16.000 moedas ou 5 notas. O preço em notas sobe 2 a cada expansão. No celular, toque uma vez para visualizar e outra para escolher o pagamento. As bordas junto ao rio são fixas.
 
 [Ver o mapa](docs/art/vista-terreno.png) · [Ver a prévia de expansão](docs/art/vista-expansao.png)
 
@@ -67,7 +67,18 @@ Em **Amigos**, use **Presente** para enviar uma semente comum sorteada pelo jogo
 
 Uva, lichia e carambola custam 150, 300 e 420 moedas de ouro por plantio. Na categoria **Raras**, um pacote de 15 pitayas custa 30 notas verdes a partir do nível 33. Depois da compra, abra **Caderno** e escolha **Plantar** para usar uma unidade por canteiro. O estoque esgotado interrompe a fila.
 
-Em **Loja → Máquinas**, compre o arador, o fertilizador e a colheitadeira nos níveis 11, 14 e 17 para quatro canteiros ou 21, 25 e 29 para nove. O fertilizador consome uma dose de adubo por canteiro vazio. Escolha **Usar** na loja ou no caderno. Passe o ponteiro sobre o terreno, confira os alvos destacados e clique com o botão esquerdo. Cada passada bem-sucedida gasta um galão para quatro a nove canteiros válidos. A gasolina custa uma nota verde ou 350 moedas por galão. Use **Esc** para soltar a máquina. A pá cria canteiros novos e o arador recupera os esgotados.
+Em **Loja → Máquinas**, compre um galão de gasolina pelo botão de **350 moedas** ou pelo de **1 nota verde**. Cada passada gasta um galão e exige pelo menos quatro canteiros válidos. Escolha **Usar** na loja ou no caderno, confira os alvos destacados e clique com o botão esquerdo. Use **Esc** para soltar a máquina.
+
+| Máquina | Nível 2×2 | Nível 3×3 | Nível 4×4 | Função |
+| --- | ---: | ---: | ---: | --- |
+| Arador | 11 | 21 | 34 | Recupera a terra esgotada. A pá cria novos canteiros. |
+| Fertilizador | 14 | 25 | 37 | Usa uma dose por canteiro arado vazio e sem adubo. |
+| Cultivador | 16 | 27 | 40 | Prepara e semeia os canteiros livres, preservando o adubo. |
+| Colheitadeira | 17 | 29 | 43 | Colhe as safras maduras. |
+
+Ao usar o cultivador, escolha a semente. Ele usa o estoque primeiro e compra as sementes avulsas que faltarem. Para sementes de pacote, tenha o lote inteiro em estoque. Se faltarem sementes ou saldo, a passada é cancelada sem custo.
+
+Em **Loja → Construções**, o curral adicional fica disponível no nível 19 por 38.000 moedas. Cada curral ocupa 2×2 quadrados e abriga até 36 animais.
 
 [Caderno pesquisável](docs/game-design/100-requisitos.html) · [100 requisitos e progressão completa](docs/game-design/100-requisitos.md) · [Economia](docs/game-design/economia.md)
 

@@ -3,7 +3,7 @@ package terrain
 import "terreno/apps/backend/src/problem"
 
 const MaxSize = 64
-const CoinsPerCell = 500
+const CoinsPerCell = 1000
 
 type Bounds struct {
 	MinCol int `json:"minCol"`

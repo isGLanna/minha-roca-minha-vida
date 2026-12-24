@@ -106,11 +106,11 @@ export function openGuide(open: OpenPanel) {
   </ul></details>
   <details class="guide-topic"><summary>Terreno, máquinas e inventário</summary>
   <ul class="guide">
-    <li><b>Expandir</b> · A cada quatro níveis, compre duas fileiras por 500 moedas por quadrado novo ou pague em notas. A primeira faixa custa 5 notas e as seguintes custam 2 notas a mais a cada compra. Passe o mouse sobre uma borda inferior para ver a prévia e clique para escolher o pagamento. No celular, toque uma vez para ver e outra para escolher.</li>
+    <li><b>Expandir</b> · A cada quatro níveis, compre duas fileiras por 1.000 moedas por quadrado novo ou pague em notas. A primeira faixa custa 5 notas e as seguintes custam 2 notas a mais a cada compra. Passe o mouse sobre uma borda inferior para ver a prévia e clique para escolher o pagamento. No celular, toque uma vez para ver e outra para escolher.</li>
     <li><b>Mover objetos</b> · Arraste animais e árvores até um espaço livre. Para mudar uma construção ou decoração de lugar, abra a ficha e escolha Mover. Canteiros ficam fixos.</li>
     <li><b>Guardar e remover</b> · Na ficha, escolha Guardar no inventário. Use Colocar no caderno para devolver a peça ao mapa. Árvores e animais recomeçam a produção ao voltar. Use Mover ou arraste a peça para manter o ciclo. Girar muda a direção no mesmo lugar. Na loja, selecione o animal e clique nos espaços livres. Cada colocação cobra uma unidade. Cada quadrado comporta nove aves ou filhotes. Bovinos e equinos adultos ocupam dois espaços vizinhos. Porcos, carneiros e árvores usam um quarto. O prisma rosa indica que a produção está pronta. Passe o ponteiro sobre o animal para ver o produto e clique com o botão direito para recolher. Remover canteiro devolve o adubo aplicado. Se houver plantação, confirme o descarte sem colheita.</li>
     <li><b>Inventário</b> · No caderno, plante sementes, coloque presentes no mapa ou venda uma unidade por ouro. A venda usa o estoque antes de retirar itens do mapa.</li>
-    <li><b>Máquinas</b> · Em Máquinas, escolha pagar 350 moedas ou uma nota por galão. Selecione Usar e clique no canto superior da área 2 × 2 ou no centro da área 3 × 3. Cada passada exige pelo menos quatro canteiros válidos e consome um galão. O fertilizador também usa uma dose de adubo por canteiro vazio. Nas visitas, colha à mão.</li>
+    <li><b>Máquinas</b> · Na loja, compre um galão por 350 moedas ou uma nota verde. Selecione Usar e clique no canto superior da área 2 × 2 ou 4 × 4, ou no centro da área 3 × 3. O cultivador prepara e semeia canteiros sem plantas, mantendo o adubo. Cada passada exige pelo menos quatro canteiros válidos e consome um galão. O fertilizador também usa uma dose de adubo por canteiro vazio. Nas visitas, colha à mão.</li>
     <li><b>Decorar</b> · Escolha Caminho de pedras em Decorações na loja e clique no chão livre. A cobrança ocorre ao posicionar a peça.</li>
   </ul></details>
   <details class="guide-topic"><summary>Amigos e presentes</summary>
@@ -138,15 +138,19 @@ export function chooseSeed(
   open: OpenPanel,
   farm: Farm | null,
   choose: (id: string) => void,
+  batchSize = 0,
 ) {
   const body = open(
     "seeds",
-    "Sementeira",
+    batchSize ? "Cultivador · escolha a semente" : "Sementeira",
     `<p class="seed-cost">Use primeiro o estoque. Sementes avulsas são cobradas ao plantar. Pacotes exigem estoque.</p>
     <div class="seed-stock-filters" role="group" aria-label="Filtrar sementes"></div>
     <p class="seed-empty" role="status"></p>
     <div class="seed-list"></div>`,
   );
+  if (batchSize)
+    requiredElement(body, ".seed-cost").textContent =
+      `Até ${batchSize} canteiros por passada. Usa o estoque e cobra cada semente avulsa que faltar. Pacotes exigem estoque para todo o lote.`;
   const list = requiredElement(body, ".seed-list");
   const entries: { button: HTMLButtonElement; qty: number }[] = [];
   for (const [id, crop] of Object.entries(crops).sort(
@@ -172,7 +176,9 @@ export function chooseSeed(
       reward: crop.payout,
     });
     const note = qty
-      ? `${qty} em estoque · sem cobrança`
+      ? batchSize
+        ? `${qty} em estoque`
+        : `${qty} em estoque · sem cobrança`
       : !locked && insufficient
         ? pack
           ? "Compre o pacote na loja"

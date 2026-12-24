@@ -5,7 +5,7 @@ import type {
 } from "../../entities/model.ts";
 
 export const expansionStep = 2;
-export const coinsPerCell = 500;
+export const coinsPerCell = 1000;
 
 export type ExpansionPrice = {
   cells: number;

@@ -72,9 +72,9 @@ Colher encerra o efeito do adubo e deixa o solo esgotado. É preciso arar o lote
 
 ## Loja, inventário e prêmios
 
-O [catálogo](../../shared/catalogs/items.json) tem 77 ofertas, 71 com preço principal em ouro e seis em notas. São 40 sementes, dez animais, oito árvores, seis construções, cinco decorações, dois insumos e seis máquinas.
+O [catálogo](../../shared/catalogs/items.json) tem 85 ofertas, 79 com preço principal em ouro e seis em notas. São 40 sementes, dez animais, oito árvores, oito construções, cinco decorações, dois insumos e doze máquinas.
 
-O adubo é liberado no nível 4 e a gasolina no nível 14. A gasolina é adquirida exclusivamente na loja por uma nota verde ou 350 moedas e rende uma moeda de ouro na revenda. O arador prepara canteiros esgotados e a colheitadeira recolhe safras maduras. O fertilizador aplica uma dose de adubo por canteiro vazio. Cada passada consome um galão. Os modelos ×4 trabalham em 2 × 2 e os modelos ×9 em 3 × 3. Com menos de quatro, o servidor preserva o combustível e todos os canteiros.
+O adubo é liberado no nível 4 e a gasolina no nível 14. A gasolina é adquirida exclusivamente na loja por uma nota verde ou 350 moedas e rende uma moeda de ouro na revenda. O arador prepara canteiros esgotados e a colheitadeira recolhe safras maduras. O fertilizador aplica uma dose de adubo por canteiro vazio. Cada passada consome um galão. O cultivador prepara e semeia em uma passada, consumindo uma semente por alvo. Cada família oferece áreas de 2×2, 3×3 e 4×4. A capacidade máxima é de 4, 9 e 16 canteiros, respectivamente. Com menos de quatro, o servidor preserva o combustível e todos os canteiros.
 
 O preço de revenda é sempre em ouro e fica abaixo do custo equivalente de aquisição. O catálogo mostra o preço de uma unidade mesmo para itens recebidos gratuitamente. Peças iniciais da fazenda ficam fora do estoque vendável.
 
@@ -84,7 +84,7 @@ O [calendário com XP acumulado e prêmios](100-requisitos.md#plano-de-100-níve
 
 ### Produção de animais e árvores
 
-O preço de cada produtor corresponde a cerca de 7 a 10 dias da produção média. O pagamento ocorre por ciclo completo e pode ultrapassar esse prazo. O boi custa 680 moedas e participa da reprodução. Os animais alojados acumulam no máximo três ciclos. Cada quadrado do abrigo comporta nove adultos.
+As árvores se pagam em cerca de 7 a 10 dias. O boi custa 3.600 moedas e participa da reprodução. Os animais alojados acumulam no máximo três ciclos. Cada quadrado do abrigo comporta nove adultos.
 
 | Árvore | Nível | Compra em ouro | Ciclo | Ouro por coleta | XP |
 |---|---:|---:|---:|---:|---:|
@@ -99,22 +99,29 @@ O preço de cada produtor corresponde a cerca de 7 a 10 dias da produção médi
 
 As três árvores iniciais já vêm com frutos. Após a primeira coleta, seguem os mesmos prazos das árvores compradas. Goiabas plantadas em canteiros antes da mudança permanecem até a colheita ou limpeza.
 
-Árvores e animais entregam produtos que aparecem no caderno. O servidor credita produtos, ouro e XP e inicia o próximo ciclo. Uma macieira rende uma maçã, 80 moedas de ouro e um XP a cada dois dias. A galinha caipira produz um ovo a cada 24 horas e a branca a cada 8 horas. A primeira coleta das contas antigas preserva o horário agendado e paga o novo valor. O lucro projetado para o primeiro dia de um produtor considera os ciclos completos e desconta uma única vez a compra do exemplar. [Regras por espécie](../../server/game/production/rules.go)
+Árvores e animais entregam produtos que aparecem no caderno. O servidor credita produtos, ouro e XP e inicia o próximo ciclo. Uma macieira rende uma maçã, 80 moedas de ouro e um XP a cada dois dias. A galinha caipira produz um ovo a cada 24 horas e a branca a cada 8 horas. Os ciclos já iniciados preservam a recompensa e a hora de coleta. A nova recompensa entra no ciclo seguinte. O lucro projetado para o primeiro dia de um produtor considera os ciclos completos e desconta uma única vez a compra do exemplar. [Regras por espécie](../../server/game/production/rules.go)
 
-| Animal | Compra | Ciclo | Ouro por coleta | Ouro por animal em 24 h |
-|---|---:|---:|---:|---:|
-| Galinha Caipira | 144 | 24 h | 18 | 18 |
-| Galinha Leghorn Branca | 240 | 8 h | 10 | 30 |
-| Porquinho da grota | 368 | 12 h | 23 | 46 |
-| Vaca Girolando | 512 | 24 h | 64 | 64 |
-| Carneiro de lã clara | 432 | 24 h | 54 | 54 |
-| Cavalo Mangalarga Marchador | 704 | 18 h | 66 | 88 |
-| Égua Mangalarga Marchador | 768 | 16 h | 64 | 96 |
-| Vaca Nelore | 576 | 16 h | 48 | 72 |
-| Vaca Holandesa | 640 | 12 h | 40 | 80 |
-| Boi Nelore | 680 | — | 0 | — |
+#### Comparação do lucro acumulado por quadrado
 
-A média diária de longo prazo pressupõe coletas pontuais e um quadrado com nove aves, quatro árvores, quatro porcos, quatro carneiros ou três animais grandes. O cálculo distribui o pagamento pelos dias de cada ciclo e exclui o investimento inicial. A macieira rende 160 por quadrado ao dia e a goiabeira, 266. Os preços de compra e os prazos continuam iguais. O boi participa da reprodução e não gera coleta.
+A referência sem adubo é de 150 moedas por unidade × 10 unidades = 1.500 moedas líquidas por dia por canteiro. As colunas de dias mostram o primeiro fechamento diário em que o rebanho alcança essa renda acumulada. Cada cenário considera nove adultos comprados por quadrado, coleta pontual e ciclos inteiros. O espaço livre no curral ou estábulo inicial dispensa a compra da construção. Um curral adicional custa 38.000 moedas, ou 9.500 por quadrado.
+
+| Animal | Compra | Ciclo | Ouro por coleta | Média diária individual | Dias com abrigo existente | Abrigo de referência | Dias com abrigo novo |
+|---|---:|---:|---:|---:|---:|---|---:|
+| Galinha Caipira | 2380 | 24 h | 280 | 280 | 21 | Galinheiro | 29 |
+| Galinha Leghorn Branca | 3100 | 8 h | 100 | 300 | 24 | Galinheiro | 30 |
+| Porquinho da grota | 3000 | 12 h | 153 | 306 | 22 | Celeiro | 30 |
+| Vaca Girolando | 3500 | 24 h | 312 | 312 | 25 | Celeiro | 33 |
+| Carneiro de lã clara | 3300 | 24 h | 318 | 318 | 22 | Celeiro | 30 |
+| Vaca Nelore | 4000 | 16 h | 220 | 330 | 26 | Celeiro | 32 |
+| Vaca Holandesa | 4800 | 12 h | 175 | 350 | 27 | Celeiro | 33 |
+| Cavalo Mangalarga Marchador | 4300 | 18 h | 270 | 360 | 24 | Estábulo | 30 |
+| Égua Mangalarga Marchador | 5500 | 16 h | 250 | 375 | 27 | Estábulo | 34 |
+
+Lucro por quadrado no dia D = 9 × (ciclos completos até D × recompensa − preço do animal) − preço do abrigo dividido por sua área. O galinheiro custa 7.500 por um quadrado, o celeiro 21.000 por dois e o estábulo 27.000 por dois. O poço passa a 1.800. O boi Nelore é reprodutor e não gera coleta direta.
+
+Exemplo com nove caipiras e galinheiro novo. O investimento é 28.920 e a receita é 2.520 por dia. No dia 28 sobram 41.640 contra 42.000 do canteiro. No dia 29 sobram 44.160 contra 43.500. A igualdade de lucro acumulado acontece depois da recuperação do investimento.
+
+Os prazos mudam com vagas vazias, pausas após três ciclos acumulados, presentes e filhotes. Fora das instalações cabem nove aves, quatro porcos ou carneiros e três bovinos ou equinos por quadrado. Com essa densidade menor, os mamíferos soltos não alcançam a meta por área. A referência usa um canteiro médio, sem simular uma cultura específica.
 
 ### Criação de animais
 

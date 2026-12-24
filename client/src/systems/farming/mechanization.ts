@@ -2,14 +2,13 @@ import type { Bounds, Cell, MachineTool, Plot } from "../../entities/model.ts";
 
 type MachineCell = Cell & { valid: boolean };
 
+import { machineSide } from "../../entities/model.ts";
 import { project } from "../../rendering/camera/world.ts";
 import { drawMachine } from "../../rendering/environment/machines.ts";
 import { isInside, keyOf } from "../navigation/navigation.ts";
 import { stage } from "./crops.ts";
 
-export const isMachine = (tool: string): tool is MachineTool =>
-  /^(arador|colheitadeira|fertilizador)(-4)?$/.test(tool);
-
+export { isMachine } from "../../entities/model.ts";
 export function machineArea(
   tool: MachineTool,
   center: Cell,
@@ -19,10 +18,15 @@ export function machineArea(
 ): MachineCell[] {
   const cells: MachineCell[] = [];
   if (!isInside(center, bounds)) return cells;
-  const small = tool.endsWith("-4");
+  const side = machineSide(tool);
+  const offset = side === 3 ? 1 : 0;
   const expected = tool.startsWith("arador") ? "depleted" : "ready";
-  for (let row = center.row - (small ? 0 : 1); row <= center.row + 1; row++) {
-    for (let col = center.col - (small ? 0 : 1); col <= center.col + 1; col++) {
+  for (let row = center.row - offset; row < center.row - offset + side; row++) {
+    for (
+      let col = center.col - offset;
+      col < center.col - offset + side;
+      col++
+    ) {
       const cell = { col, row };
       if (!isInside(cell, bounds)) continue;
       const plot = byPlot.get(keyOf(cell));
@@ -30,9 +34,11 @@ export function machineArea(
         ...cell,
         valid: Boolean(
           plot &&
-            (tool.startsWith("fertilizador")
-              ? !plot.fertilized && stage(plot, now) === "empty"
-              : stage(plot, now) === expected),
+            (tool.startsWith("cultivador")
+              ? !plot.crop
+              : tool.startsWith("fertilizador")
+                ? !plot.fertilized && stage(plot, now) === "empty"
+                : stage(plot, now) === expected),
         ),
       });
     }
@@ -79,7 +85,7 @@ export function drawPass(
   ctx.font = "bold 13px sans-serif";
   ctx.textAlign = "center";
   const label = ready
-    ? `${count} canteiros · 1 galão${tool.startsWith("fertilizador") ? ` · ${count} doses` : ""}`
+    ? `${count} canteiros · 1 galão${tool.startsWith("fertilizador") ? ` · ${count} doses` : tool.startsWith("cultivador") ? ` · ${count} sementes` : ""}`
     : `${count} de ${minimumTargets} necessários`;
   const width = ctx.measureText(label).width + 22;
   ctx.fillStyle = ready ? "#335619" : "#783921";

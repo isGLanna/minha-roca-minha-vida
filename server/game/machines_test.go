@@ -25,7 +25,7 @@ func requireRejection(t *testing.T, f *Farm, c Command, at time.Time, code strin
 func TestPassadaMista(t *testing.T) {
 	now := time.Now().UTC()
 	f := New(now)
-	f.Coins = 2020140
+	f.Coins = shopByID["arador"].Price + shopByID["colheitadeira"].Price + 140
 	combine := Command{Type: "machine", Item: "colheitadeira", Col: address(1), Row: address(1)}
 	plow := combine
 	plow.Item = "arador"
@@ -204,4 +204,89 @@ func TestMachineSkipsPlantedSoil(t *testing.T) {
 		t.Fatal(err, f.Inventory)
 	}
 	requireRejection(t, &f, Command{Type: "fertilize", Plot: address(7)}, now, "no_fertilizer")
+}
+
+func TestLargeMachineCycle(t *testing.T) {
+	now := time.Now().UTC()
+	f := New(now)
+	f.XP = levelRewards[59].XPRequired
+	f.Plots = make([]Plot, 16)
+	for i := range f.Plots {
+		f.Plots[i] = Plot{ID: i, Col: i % 4, Row: i / 4, NeedsTilling: true}
+	}
+	f.Inventory = map[string]int{"gasolina": 4, "cenoura": 3, "adubo": 1}
+	cmd := Command{Type: "machine", Col: address(0), Row: address(0)}
+	for _, id := range []string{"arador-16", "fertilizador-16", "cultivador-16", "colheitadeira-16"} {
+		cmd.Item = id
+		f.Inventory[id] = 1
+		switch id {
+		case "fertilizador-16":
+			requireRejection(t, &f, cmd, now, "no_fertilizer")
+			f.changeDoses(7)
+		case "cultivador-16":
+			requireRejection(t, &f, cmd, now, "invalid_crop")
+			cmd.Crop = "cenoura"
+			f.Coins = 13*shopByID["cenoura"].Price - 1
+			requireRejection(t, &f, cmd, now, "insufficient_funds")
+			f.Coins++
+		case "colheitadeira-16":
+			if f.Coins != 0 || f.Inventory["cenoura"] != 0 || f.fertilizerDoses() != 0 {
+				t.Fatal(f)
+			}
+			now = now.Add(crops["cenoura"].growsIn)
+		}
+		if err := f.Apply(cmd, now); err != nil {
+			t.Fatal(id, err)
+		}
+	}
+	if f.Inventory["gasolina"] != 0 || f.Coins != 16*13*crops["cenoura"].reward {
+		t.Fatal(f)
+	}
+	for _, p := range f.Plots {
+		if !p.NeedsTilling || p.Crop != nil {
+			t.Fatal(p)
+		}
+	}
+}
+
+func TestCultivatorTargets(t *testing.T) {
+	now := time.Now().UTC()
+	for id, count := range map[string]int{"cultivador-4": 4, "cultivador": 9, "cultivador-16": 12} {
+		f := New(now)
+		f.XP = levelRewards[59].XPRequired
+		for i := range f.Plots {
+			f.Plots[i].clear()
+			f.Plots[i].NeedsTilling = true
+		}
+		if count > 4 {
+			f.Plots[0].sow("milho", now)
+			f.Plots[0].NeedsTilling = false
+			count--
+		}
+		f.Inventory = map[string]int{id: 1, "gasolina": 1, "pitaya": count - 1}
+		cmd := Command{Type: "machine", Item: id, Crop: "pitaya", Col: address(0), Row: address(0)}
+		if id == "cultivador" {
+			cmd.Col, cmd.Row = address(1), address(1)
+		}
+		requireRejection(t, &f, cmd, now, "no_seed")
+		f.Inventory["pitaya"]++
+		if err := f.Apply(cmd, now); err != nil {
+			t.Fatal(id, err)
+		}
+		if f.Inventory["pitaya"] != 0 || f.Inventory["gasolina"] != 0 || (count > 4 && *f.Plots[0].Crop != "milho") {
+			t.Fatal(f)
+		}
+	}
+}
+func TestBuyCorral(t *testing.T) {
+	now := time.Now().UTC()
+	f := New(now)
+	f.XP = levelRewards[59].XPRequired
+	f.Coins = shopByID["curral"].Price
+	if err := f.Apply(Command{Type: "buy", Item: "curral"}, now); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Objects) != 6 || !f.Objects[5].Wide || f.Objects[5].Kind != "curral" || f.Coins != 0 {
+		t.Fatal(f.Objects)
+	}
 }

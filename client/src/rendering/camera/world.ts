@@ -2,6 +2,7 @@ import { season } from "../../engine/seasons.ts";
 import { extension } from "../../entities/buildings.ts";
 import { footprint, isLongAnimal, slotAt } from "../../entities/footprint.ts";
 import type { Bounds, Cell, WorldObject } from "../../entities/model.ts";
+import { isMachine } from "../../entities/model.ts";
 import { animalArt, rearAnimalArt } from "../characters/animals.ts";
 import {
   buildings,
@@ -636,7 +637,13 @@ function drawResidents(
       c.clip();
       c.translate(x, y);
       c.transform(1, -0.416, 0, 1, 0, 0);
-      c.drawImage(img, -8, coop ? -9 : -7, 17, 17);
+      const kind = residents[i].kind;
+      if (stable && (kind === "cavalo" || kind === "egua")) {
+        // Enquadra a cabeça do morador atrás da cancela, sem mostrar as patas.
+        c.drawImage(img, -8, -9, 22, 22);
+      } else {
+        c.drawImage(img, -8, coop ? -9 : -7, 17, 17);
+      }
       c.restore();
     }
   }
@@ -734,7 +741,7 @@ export function renderWorldItem(
   ready = true,
   rotation = 0,
 ): void {
-  if (/^(arador|colheitadeira|fertilizador)(-4)?$/.test(id)) {
+  if (isMachine(id)) {
     renderMachine(canvas, id);
     return;
   }

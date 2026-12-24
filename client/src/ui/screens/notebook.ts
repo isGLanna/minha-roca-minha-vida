@@ -97,31 +97,24 @@ export function fieldDesk(
           buy.dataset.buy = item.id;
           buy.dataset.currency = item.currency;
           let pending = false;
-          const payment = item.coinPrice
-            ? document.createElement("select")
+          const fuel = item.coinPrice
+            ? fuelButtons(card, buy, item.coinPrice, item.price)
             : null;
-          if (payment) {
-            payment.setAttribute("aria-label", "Pagamento da gasolina");
-            payment.add(new Option(greenNotes(item.price), "greenCoins"));
-            payment.add(
-              new Option(
-                `${item.coinPrice?.toLocaleString("pt-BR")} moedas`,
-                "coins",
-              ),
-            );
-            requiredElement(card, ".offer-price").replaceWith(payment);
-            payment.onchange = () => update();
-          }
           const update = () => {
-            const currency =
-              payment?.value === "coins" ? "coins" : item.currency;
-            const price =
-              currency === "coins" && item.coinPrice
-                ? item.coinPrice
-                : item.price;
-            buy.dataset.currency = currency;
-            if (payment) payment.disabled = pending;
-
+            const currency = item.currency,
+              price = item.price;
+            if (fuel) {
+              const locked = levelOf(state.farm?.xp ?? 0) < item.level;
+              display(
+                locked,
+                "",
+                locked
+                  ? "Bloqueado"
+                  : `Estoque: ${state.farm?.inventory.gasolina ?? 0}`,
+              );
+              fuel.update(locked, pending, state);
+              return;
+            }
             const owned = state.farm?.inventory[item.id] ?? 0;
             const locked = levelOf(state.farm?.xp ?? 0) < item.level;
             const usable = !locked && (looseSeed || machine) && owned > 0;
@@ -183,7 +176,15 @@ export function fieldDesk(
                 state.user && (state.status !== "Sincronizado" || insufficient),
               );
           };
-          buy.onclick = async () => {
+          if (fuel) {
+            for (const option of fuel.options)
+              option.button.onclick = () => purchase(option);
+          } else buy.onclick = () => purchase();
+          async function purchase(payment?: {
+            currency: Item["currency"];
+            price: number;
+          }) {
+            if (pending) return;
             if (!state.user) {
               actions.enter();
               return;
@@ -207,22 +208,20 @@ export function fieldDesk(
             pending = true;
             update();
             try {
-              const gold = payment?.value === "coins";
               await actions.send({
                 type: "buy",
                 item: item.id,
                 ...(payment
-                  ? {
-                      currency: gold ? "coins" : "greenCoins",
-                      expectedPrice: gold ? item.coinPrice : item.price,
-                    }
+                  ? { currency: payment.currency, expectedPrice: payment.price }
                   : {}),
               });
-              message.textContent = pack
-                ? `${item.name} · ${item.packSize} sementes no caderno. Use Plantar para escolher.`
-                : item.id === "adubo"
-                  ? "Adubo adicionado ao caderno."
-                  : `${item.name} adquirido.`;
+              message.textContent = payment
+                ? `1 galão comprado por ${payment.currency === "coins" ? payment.price + " moedas" : greenNotes(payment.price)}.`
+                : pack
+                  ? `${item.name} · ${item.packSize} sementes no caderno. Use Plantar para escolher.`
+                  : item.id === "adubo"
+                    ? "Adubo adicionado ao caderno."
+                    : `${item.name} adquirido.`;
             } catch (error) {
               message.textContent =
                 error instanceof Error ? error.message : "A compra falhou.";
@@ -230,7 +229,7 @@ export function fieldDesk(
               pending = false;
               update();
             }
-          };
+          }
           listing.append(card);
           update();
           return {
@@ -788,4 +787,64 @@ export function fieldDesk(
     parent.append(retry);
   }
   return { openShop, openNotebook, openPacks, update: () => refresh?.() };
+}
+
+function fuelButtons(
+  card: HTMLElement,
+  original: HTMLButtonElement,
+  coins: number,
+  notes: number,
+) {
+  card.classList.add("fuel-card");
+  const group = document.createElement("div");
+  group.className = "fuel-payment";
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", "Pagamento da gasolina");
+  requiredElement(card, ".offer-price").replaceWith(group);
+  requiredElement(card, ".offer-stats").textContent = "Comprar 1 galão";
+  original.remove();
+  const notesButton = document.createElement("button");
+  notesButton.dataset.buy = "gasolina";
+  const options = [
+    {
+      button: document.createElement("button"),
+      currency: "coins",
+      price: coins,
+      label: coins.toLocaleString("pt-BR") + " moedas",
+    },
+    {
+      button: notesButton,
+      currency: "greenCoins",
+      price: notes,
+      label: greenNotes(notes),
+    },
+  ] as const;
+  for (const { button, currency, label } of options) {
+    button.type = "button";
+    button.dataset.currency = currency;
+    button.dataset.fuel = currency;
+    button.className =
+      button === notesButton ? "fuel-option price" : "fuel-option";
+    button.innerHTML = currencyIcon(currency) + label;
+    group.append(button);
+  }
+  return {
+    options,
+    update(locked: boolean, pending: boolean, state: GameState) {
+      for (const { button, currency, label, price } of options) {
+        const short = Boolean(
+          state.user && (state.farm?.[currency] ?? 0) < price,
+        );
+        button.disabled =
+          locked ||
+          pending ||
+          short ||
+          Boolean(state.user && state.status !== "Sincronizado");
+        button.setAttribute(
+          "aria-label",
+          `Comprar 1 galão por ${label}${short ? " · saldo insuficiente" : ""}`,
+        );
+      }
+    },
+  };
 }

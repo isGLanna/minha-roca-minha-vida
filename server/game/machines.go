@@ -1,6 +1,7 @@
 package farm
 
 import (
+	"maps"
 	"strings"
 	"time"
 
@@ -24,11 +25,11 @@ func (f *Farm) harvestCrop(p *Plot, early bool) {
 	p.NeedsTilling = true
 }
 
-// O cliente informa somente o centro. A área, os alvos e o custo são
+// O cliente informa a posição e, no cultivador, a semente. A área, os alvos e o custo são
 // determinados aqui com o mesmo relógio e a mesma transação da fazenda.
 func (f *Farm) runMachine(c Command, now time.Time) error {
-	kind := strings.TrimSuffix(c.Item, "-4")
-	if shopByID[c.Item].Category != "maquinas" || (kind != "arador" && kind != "colheitadeira" && kind != "fertilizador") {
+	kind, _, _ := strings.Cut(c.Item, "-")
+	if shopByID[c.Item].Category != "maquinas" || (kind != "cultivador" && kind != "arador" && kind != "colheitadeira" && kind != "fertilizador") {
 		return problem.New(400, "invalid_machine", "Escolha uma máquina válida.")
 	}
 	if c.Col == nil || c.Row == nil || !f.Bounds.Contains(*c.Col, *c.Row) {
@@ -42,26 +43,43 @@ func (f *Farm) runMachine(c Command, now time.Time) error {
 	}
 	// Valide a passada inteira antes de tocar nos lotes, nos prêmios ou no saldo.
 	area := machines.Area(c.Item, *c.Col, *c.Row)
-	targets := make([]*Plot, 0, 9)
+	targets := make([]*Plot, 0, area.Area())
 	for i := range f.Plots {
 		p := &f.Plots[i]
 		if !area.Contains(p.Col, p.Row) {
 			continue
 		}
-		if (kind == "arador" && p.NeedsTilling && p.Crop == nil) ||
+		if (kind == "cultivador" && p.Crop == nil) || (kind == "arador" && p.NeedsTilling && p.Crop == nil) ||
 			(kind == "fertilizador" && !p.NeedsTilling && !p.Fertilized && p.Crop == nil) ||
 			(kind == "colheitadeira" && p.stageAt(now) == "ready") {
 			targets = append(targets, p)
 		}
 	}
-	if len(targets) < 4 || len(targets) > 9 {
-		return problem.New(409, "no_targets", "Escolha uma área com quatro a nove canteiros que precisem da máquina.")
+	if len(targets) < 4 || len(targets) > area.Area() {
+		return problem.New(409, "no_targets", "Escolha uma área com pelo menos quatro canteiros que precisem da máquina.")
 	}
 	if kind == "fertilizador" && f.fertilizerDoses() < len(targets) {
 		return problem.New(409, "no_fertilizer", "Você precisa de uma dose de adubo por canteiro.")
 	}
+	if kind == "cultivador" {
+		if _, ok := crops[c.Crop]; !ok {
+			return problem.New(400, "invalid_crop", "Escolha uma semente para o cultivador.")
+		}
+		// Simula a compra do lote inteiro antes de alterar o saldo, o estoque ou a terra.
+		draft := *f
+		draft.Inventory = maps.Clone(f.Inventory)
+		for range targets {
+			if err := draft.consumeSeed(c.Crop, c.GiftOnly); err != nil {
+				return err
+			}
+		}
+		f.Inventory, f.Coins, f.GreenCoins = draft.Inventory, draft.Coins, draft.GreenCoins
+	}
 	for _, p := range targets {
-		if kind == "arador" {
+		if kind == "cultivador" {
+			p.NeedsTilling = false
+			p.sow(c.Crop, now)
+		} else if kind == "arador" {
 			p.NeedsTilling = false
 		} else if kind == "fertilizador" {
 			p.Fertilized = true

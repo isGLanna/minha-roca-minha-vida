@@ -92,6 +92,7 @@ export function createScene(
     cursor: Cell = { ...player },
     facing = { horizontal: 0, depth: 1 },
     tool: Tool = "walk";
+  let machineSeed: string | undefined;
   let now = Date.now(),
     closed = false;
   let position: Cell = player;
@@ -249,7 +250,8 @@ export function createScene(
         byPlot,
         currentTime(),
       ).filter((c) => c.valid).length;
-      if (count >= minimumTargets) requestOrder(cell, actionAt(cell), tool);
+      if (count >= minimumTargets)
+        requestOrder(cell, actionAt(cell), tool, { crop: machineSeed });
       else
         actions.onBlocked(
           `Selecione pelo menos quatro canteiros válidos. Nenhum galão foi gasto.`,
@@ -720,6 +722,7 @@ export function createScene(
   };
   render.setTool = (value: Tool, seed?: string) => {
     input.setTool(value, seed);
+    machineSeed = value.startsWith("cultivador") ? seed : undefined;
     tool = value;
     if (!tool.startsWith("relocate:")) moveSource = null;
     cursor = integerCell(player);

@@ -4,6 +4,12 @@ As imagens ativas ficam em [assets](../../assets). O [acervo histórico](archive
 
 [Galeria de desenhos e sons](galeria.html) · [Oficina e pacote de arte](oficina.md) · [Vó Jandira e o saquinho azul](vo-zefa.md) · [Comparativo visual](../development/referencia-mini-fazenda/comparativo-visual.md)
 
+## Estábulo
+
+![Estábulo vazio, com um morador e com dois, em quatro orientações](estabulo-ocupacao.png)
+
+O desenho da loja e do terreno usa baias vazias. A camada de moradores enquadra os dois primeiros animais nas aberturas. A ficha da construção lista o restante do grupo.
+
 ## Galinheiro
 
 ![Galinheiro com rampa e caixa de ovos sob as janelas](galinheiro.png)
@@ -84,3 +90,5 @@ O contexto mantém a proporção do retrato dentro de um canvas retangular. A re
 A caminhada é construída em [Canvas](../../client/src/rendering/characters/farmer.ts). A posição dos pés segue a célula e os passos usam a fase do percurso. A aparência combina os três parâmetros do retrato. A folha de caminhada antiga está documentada no [histórico de procedência](procedencia.md).
 
 O terreno, as plantas maduras, a cerca, os fardos e o estábulo usam desenho local. As bases redondas dos controles ainda vêm do UI Pack de Kenney. Consulte o [inventário da referência](../development/referencia-mini-fazenda/materiais/inventario.md) para o acervo histórico.
+
+A [prancha de máquinas](maquinas-novas.png) mostra os três cultivadores e os modelos 4×4 de arador, fertilizador e colheitadeira.

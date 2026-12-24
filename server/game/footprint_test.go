@@ -36,7 +36,7 @@ func TestGrowingAnimalKeepsItsCell(t *testing.T) {
 func TestNineHensAndNoTenthCharge(t *testing.T) {
 	now := time.Now().UTC()
 	f := New(now)
-	f.Coins = 10000
+	f.Coins = 10 * shopByID["galinha"].Price
 	f.XP = levelRewards[4].XPRequired
 	cmd := Command{Type: "buy", Item: "galinha", Col: address(0), Row: address(-1)}
 	for slot := 4; slot <= 12; slot++ {

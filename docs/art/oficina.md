@@ -29,7 +29,7 @@ Somam-se **340 arquivos**. São exportações de uso, incluindo variações de c
 
 | Pasta | Quantidade | Conteúdo |
 | --- | ---: | --- |
-| [loja](oficina/loja) | 79 | 73 ofertas atuais, cinco filhotes exclusivos do inventário e a ilustração anterior da goiaba |
+| [loja](oficina/loja) | 86 | 80 ofertas, cinco filhotes exclusivos do inventário e a ilustração anterior da goiaba |
 | [plantas](oficina/plantas) | 185 | 36 culturas e a goiaba de arquivo, cada uma em cinco fases. [Ver as trepadeiras](trepadeiras.png) |
 | [campo](oficina/campo) | 13 | Seis pares de estados do pomar e o curral. Algumas frutíferas também aparecem na loja |
 | [retratos](oficina/retratos) | 27 | Variações do personagem preexistente em três tons de pele, roupas e acessórios |
@@ -38,7 +38,7 @@ Somam-se **340 arquivos**. São exportações de uso, incluindo variações de c
 | [sons](oficina/sons) | 10 | WAV mono PCM de 16 bits a 44,1 kHz. Ativar, abrir, andar, arar, plantar, adubar, colher, comprar, pronto e nível |
 | [vo-zefa.webp](oficina/vo-zefa.webp) | 1 | Retrato transparente que o jogo carrega |
 
-Os 311 PNGs têm 144 × 144 px. Os desenhos do pacote podem ser reutilizados sem o servidor. A [prancha de loja](catalogo.png) separada é uma malha 8 × 10 com as mesmas 73 ofertas. O arquivo [JSON](catalogo.json) usa coordenadas em pixels a partir do canto superior esquerdo.
+Os 318 PNGs têm 144 × 144 px. Os desenhos do pacote podem ser reutilizados sem o servidor. A [prancha de loja](catalogo.png) separada é uma malha 8 × 11 com as 85 ofertas atuais. O arquivo [JSON](catalogo.json) usa coordenadas em pixels a partir do canto superior esquerdo.
 
 A captura do usuário e seus [49 recortes](../development/referencia-mini-fazenda/materiais/recortes) ficam apenas no acervo de comparação. As bases coloridas dos botões do jogo são do pacote CC0 de Kenney. Os créditos históricos continuam em [procedência](procedencia.md) e [HUD](hud/README.md).
 

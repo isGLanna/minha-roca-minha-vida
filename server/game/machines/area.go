@@ -6,11 +6,15 @@ import (
 	"terreno/farm/server/game/terrain"
 )
 
-// Area distingue as passadas de quatro e nove células pelo sufixo da máquina.
+// Em grades pares o clique marca a primeira célula. Em 3 × 3 marca o centro.
 func Area(item string, col, row int) terrain.Bounds {
-	offset := 1
+	side, offset := 3, 1
 	if strings.HasSuffix(item, "-4") {
-		offset = 0
+		side, offset = 2, 0
 	}
-	return terrain.Bounds{MinCol: col - offset, MaxCol: col + 1, MinRow: row - offset, MaxRow: row + 1}
+	if strings.HasSuffix(item, "-16") {
+		side, offset = 4, 0
+	}
+	col, row = col-offset, row-offset
+	return terrain.Bounds{MinCol: col, MaxCol: col + side - 1, MinRow: row, MaxRow: row + side - 1}
 }

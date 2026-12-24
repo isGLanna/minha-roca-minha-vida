@@ -174,7 +174,7 @@
     "name": "Galinha Caipira",
     "category": "animais",
     "currency": "coins",
-    "price": 144,
+    "price": 2380,
     "description": "Põe um ovo no ninho.",
     "level": 5,
     "sellPrice": 2
@@ -184,7 +184,7 @@
     "name": "Galinha Leghorn Branca",
     "category": "animais",
     "currency": "coins",
-    "price": 240,
+    "price": 3100,
     "description": "Põe um ovo no ninho.",
     "level": 3,
     "sellPrice": 8
@@ -194,7 +194,7 @@
     "name": "Porquinho da grota",
     "category": "animais",
     "currency": "coins",
-    "price": 368,
+    "price": 3000,
     "description": "Fareja uma trufa.",
     "level": 3,
     "sellPrice": 6
@@ -204,7 +204,7 @@
     "name": "Vaca Girolando",
     "category": "animais",
     "currency": "coins",
-    "price": 512,
+    "price": 3500,
     "description": "Produz um balde de leite.",
     "level": 7,
     "sellPrice": 7
@@ -214,7 +214,7 @@
     "name": "Carneiro de lã clara",
     "category": "animais",
     "currency": "coins",
-    "price": 432,
+    "price": 3300,
     "description": "Produz um novelo de lã.",
     "level": 11,
     "sellPrice": 5
@@ -224,7 +224,7 @@
     "name": "Cavalo Mangalarga Marchador",
     "category": "animais",
     "currency": "coins",
-    "price": 704,
+    "price": 4300,
     "description": "Faz fretes. Com uma égua, gera potros.",
     "level": 25,
     "sellPrice": 5
@@ -234,7 +234,7 @@
     "name": "Égua Mangalarga Marchador",
     "category": "animais",
     "currency": "coins",
-    "price": 768,
+    "price": 5500,
     "description": "Com um cavalo, dá um potro em 7 a 14 dias.",
     "level": 25,
     "sellPrice": 6
@@ -244,7 +244,7 @@
     "name": "Vaca Nelore",
     "category": "animais",
     "currency": "coins",
-    "price": 576,
+    "price": 4000,
     "description": "Dá leite. Com um boi, gera bezerros.",
     "level": 9,
     "sellPrice": 12
@@ -254,7 +254,7 @@
     "name": "Vaca Holandesa",
     "category": "animais",
     "currency": "coins",
-    "price": 640,
+    "price": 4800,
     "description": "Dá leite. Com um boi, gera bezerros.",
     "level": 12,
     "sellPrice": 16
@@ -264,7 +264,7 @@
     "name": "Boi Nelore",
     "category": "animais",
     "currency": "coins",
-    "price": 680,
+    "price": 3600,
     "description": "Com uma vaca, dá um bezerro em 7 a 14 dias.",
     "level": 10,
     "sellPrice": 14
@@ -339,7 +339,7 @@
     "name": "Poço de cantaria",
     "category": "construcoes",
     "currency": "coins",
-    "price": 800,
+    "price": 1800,
     "description": "Um aro de pedra contorna a boca do poço.",
     "level": 3,
     "sellPrice": 4
@@ -349,7 +349,7 @@
     "name": "Galinheiro",
     "category": "construcoes",
     "currency": "coins",
-    "price": 1200,
+    "price": 7500,
     "description": "Arraste até 9 galinhas adultas para o galinheiro. Cada uma acumula até 3 ciclos de ovos, mesmo com o jogo fechado.",
     "level": 3,
     "sellPrice": 120
@@ -369,7 +369,7 @@
     "name": "Celeiro do terreiro",
     "category": "construcoes",
     "currency": "coins",
-    "price": 12000,
+    "price": 21000,
     "description": "Portas largas e telhado alto dão forma ao velho celeiro.",
     "level": 15,
     "sellPrice": 14
@@ -385,11 +385,21 @@
     "sellPrice": 9
   },
   {
+    "id": "curral",
+    "name": "Curral",
+    "category": "construcoes",
+    "currency": "coins",
+    "price": 38000,
+    "description": "Ocupa 2 × 2 quadrados. Abriga até 36 animais.",
+    "level": 19,
+    "sellPrice": 3800
+  },
+  {
     "id": "estabulo",
     "name": "Estábulo da baixada",
     "category": "construcoes",
     "currency": "coins",
-    "price": 24000,
+    "price": 27000,
     "description": "Acompanhe os equinos e recolha os fretes disponíveis.",
     "level": 20,
     "sellPrice": 12
@@ -471,7 +481,7 @@
     "currency": "greenCoins",
     "price": 1,
     "coinPrice": 350,
-    "description": "Abastece aradores, fertilizadores e colheitadeiras.",
+    "description": "1 galão por passada de máquina.",
     "level": 14,
     "sellPrice": 1
   },
@@ -686,60 +696,60 @@
     "name": "Arador ×9",
     "category": "maquinas",
     "currency": "coins",
-    "price": 970000,
+    "price": 485000,
     "description": "Prepara a terra após a colheita.",
     "level": 21,
-    "sellPrice": 485000
+    "sellPrice": 242500
   },
   {
     "id": "colheitadeira",
     "name": "Colheitadeira ×9",
     "category": "maquinas",
     "currency": "coins",
-    "price": 1050000,
+    "price": 525000,
     "description": "Recolhe as safras maduras.",
     "level": 29,
-    "sellPrice": 525000
+    "sellPrice": 262500
   },
   {
     "id": "arador-4",
     "name": "Arador ×4",
     "category": "maquinas",
     "currency": "coins",
-    "price": 300000,
+    "price": 150000,
     "level": 11,
     "description": "Prepara a terra após a colheita.",
-    "sellPrice": 150000
+    "sellPrice": 75000
   },
   {
     "id": "colheitadeira-4",
     "name": "Colheitadeira ×4",
     "category": "maquinas",
     "currency": "coins",
-    "price": 340000,
+    "price": 170000,
     "level": 17,
     "description": "Recolhe as safras maduras.",
-    "sellPrice": 170000
+    "sellPrice": 85000
   },
   {
     "id": "fertilizador",
     "name": "Fertilizador ×9",
     "category": "maquinas",
     "currency": "coins",
-    "price": 720000,
+    "price": 360000,
     "level": 25,
     "description": "Aduba canteiros vazios antes do plantio. Usa 1 dose por canteiro.",
-    "sellPrice": 360000
+    "sellPrice": 180000
   },
   {
     "id": "fertilizador-4",
     "name": "Fertilizador ×4",
     "category": "maquinas",
     "currency": "coins",
-    "price": 215000,
+    "price": 107500,
     "level": 14,
     "description": "Aduba canteiros vazios antes do plantio. Usa 1 dose por canteiro.",
-    "sellPrice": 107500
+    "sellPrice": 53750
   },
   {
     "id": "girassol",
@@ -935,5 +945,65 @@
     "tier": 1,
     "xp": 4,
     "growSeconds": 10800
+  },
+  {
+    "id": "cultivador-4",
+    "name": "Cultivador ×4",
+    "category": "maquinas",
+    "currency": "coins",
+    "price": 165000,
+    "level": 16,
+    "description": "Prepara e semeia a terra.",
+    "sellPrice": 82500
+  },
+  {
+    "id": "cultivador",
+    "name": "Cultivador ×9",
+    "category": "maquinas",
+    "currency": "coins",
+    "price": 510000,
+    "level": 27,
+    "description": "Prepara e semeia a terra.",
+    "sellPrice": 255000
+  },
+  {
+    "id": "arador-16",
+    "name": "Arador ×16",
+    "category": "maquinas",
+    "currency": "coins",
+    "price": 860000,
+    "level": 34,
+    "description": "Prepara a terra após a colheita.",
+    "sellPrice": 430000
+  },
+  {
+    "id": "fertilizador-16",
+    "name": "Fertilizador ×16",
+    "category": "maquinas",
+    "currency": "coins",
+    "price": 640000,
+    "level": 37,
+    "description": "Usa 1 dose por canteiro vazio.",
+    "sellPrice": 320000
+  },
+  {
+    "id": "cultivador-16",
+    "name": "Cultivador ×16",
+    "category": "maquinas",
+    "currency": "coins",
+    "price": 930000,
+    "level": 40,
+    "description": "Prepara e semeia a terra.",
+    "sellPrice": 465000
+  },
+  {
+    "id": "colheitadeira-16",
+    "name": "Colheitadeira ×16",
+    "category": "maquinas",
+    "currency": "coins",
+    "price": 990000,
+    "level": 43,
+    "description": "Recolhe as safras maduras.",
+    "sellPrice": 495000
   }
 ]

@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { shopCatalog } from "./catalog.ts";
-import { expect, test, testUrl } from "./platform.ts";
+import { expect, prepareFarm, test, testUrl } from "./platform.ts";
 
 test("nível 60, compra de pacote, colheita e preparo em lote", async ({
   page,
@@ -74,7 +74,7 @@ test("nível 60, compra de pacote, colheita e preparo em lote", async ({
   );
   await page.keyboard.press("Escape");
   await page.locator("#shop").click();
-  await expect(page.locator(".machine-stats")).toHaveCount(6);
+  await expect(page.locator(".machine-stats")).toHaveCount(12);
   const largeMachine = page
     .locator(".ware")
     .filter({ has: page.locator("[data-buy=colheitadeira]") });
@@ -105,8 +105,9 @@ test("nível 60, compra de pacote, colheita e preparo em lote", async ({
   await expect(page.locator("#green-coins")).toHaveText(
     String(100 - pitayaPrice - item("gasolina").price),
   );
-  await page.getByLabel("Pagamento da gasolina").selectOption("coins");
-  await page.locator("[data-buy=gasolina]").click();
+  await page
+    .getByRole("button", { name: "Comprar 1 galão por 350 moedas" })
+    .click();
   await expect(page.locator("#green-coins")).toHaveText(String(remainingNotes));
   await expect(page.locator("#coins")).toHaveText(String(machineBudget));
   await page.locator("[data-buy=arador]").click();
@@ -188,4 +189,63 @@ test("nível 60, compra de pacote, colheita e preparo em lote", async ({
     72 * 3600 * 1000,
   );
   expect(errors).toEqual([]);
+});
+
+test("cultivador 4×4 semeia dezesseis campos com um galão", async ({
+  page,
+}) => {
+  if (!process.env.ROCA_TEST_COMPOSE)
+    return test.skip(true, "Requer banco descartável");
+  const base = testUrl();
+  const { user } = await (
+    await page.request.post(`${base}/api/register`, {
+      data: {
+        name: "Rita",
+        email: `${crypto.randomUUID()}@example.test`,
+        password: "0456",
+      },
+    })
+  ).json();
+  const { item } = await shopCatalog(page);
+  prepareFarm(
+    user.id,
+    "xp=350000, coins=2000000, plots=(SELECT jsonb_agg(jsonb_build_object('id',i,'col',i%4,'row',i/4,'crop',null,'rotAt',null,'readyAt',null,'plantedAt',null) ORDER BY i) FROM generate_series(0,15) i)",
+  );
+  await page.goto(`${base}/#fazenda`);
+  await page.locator("#shop").click();
+  await expect(page.locator("[data-buy=curral]")).toBeEnabled();
+  await page
+    .getByRole("button", { name: "Comprar 1 galão por 350 moedas" })
+    .click();
+  await expect(page.locator("#coins")).toHaveText("1999650");
+  await page.locator("[data-buy=cultivador-16]").click();
+  await page.locator("[data-machine=cultivador-16]").click();
+  await page.locator("[data-seed=cenoura]").click();
+  const first = page.locator('[data-plot="0"]');
+  await first.hover();
+  await expect(page.locator(".scene")).toHaveAttribute("data-targets", "16");
+  await first.click();
+  await expect(page.locator('[data-plot="15"]')).toHaveAccessibleName(
+    /Cenoura/,
+  );
+  await expect(page.locator("#coins")).toHaveText(
+    String(1999650 - item("cultivador-16").price - 16 * item("cenoura").price),
+  );
+  await expect(page.locator("#tool-hint")).toContainText("0 galões");
+  await page.keyboard.press("Escape");
+  await page.locator("#shop").click();
+  await page.locator("[data-category=construcoes]").click();
+  await page.locator("[data-buy=curral]").click();
+  await expect(page.locator("#coins")).toHaveText(
+    String(
+      1999650 -
+        item("cultivador-16").price -
+        16 * item("cenoura").price -
+        item("curral").price,
+    ),
+  );
+  const { farm } = await (await page.request.get(`${base}/api/farm`)).json();
+  expect(
+    farm.objects.filter((o: { kind: string }) => o.kind === "curral"),
+  ).toHaveLength(2);
 });

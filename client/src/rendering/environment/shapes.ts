@@ -16,7 +16,7 @@ export function oval(
   rx: number,
   ry: number,
   angle: number,
-  color: string,
+  color: string | CanvasGradient,
 ) {
   ctx.fillStyle = color;
   ctx.beginPath();

@@ -78,14 +78,55 @@
 .game-panel .ware.insufficient .offer-note {
   color: #913918;
 }
-.game-panel .ware select {
-  max-width: 100%;
-  min-height: 34px;
-  color: #492910;
-  font: 800 0.85rem / 1.2 var(--hud-font);
-  border-radius: 9px;
-  border: 1px solid #a06432;
-  background: #fff9df;
+.game-panel .fuel-card {
+  padding-bottom: 8px;
+}
+.game-panel .fuel-card canvas {
+  width: 48px;
+  height: 48px;
+}
+.fuel-payment {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin-top: 4px;
+}
+.fuel-payment .fuel-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 1px;
+  min-height: 36px;
+  cursor: pointer;
+  color: #502b0a;
+  background: linear-gradient(#fff6ae, #ffc046);
+  border-radius: 11px;
+  border: 2px solid #935214;
+  box-shadow:
+    inset 0 2px #fff8ca,
+    0 2px #763f11;
+  font: 850 0.85rem / 1.1 var(--hud-font);
+}
+.fuel-payment [data-fuel="greenCoins"] {
+  background: linear-gradient(#dcf794, #94cd5c);
+  color: #203e14;
+  border-color: #416224;
+  box-shadow:
+    inset 0 2px #eefeb7,
+    0 2px #31491e;
+}
+.fuel-option:enabled:hover {
+  filter: brightness(1.08);
+}
+.fuel-payment .fuel-option:disabled {
+  filter: grayscale(0.75);
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+.fuel-payment .fuel-option:focus-visible {
+  outline: 3px solid #215c90;
+  outline-offset: 1px;
 }
 .game-panel .ware .offer-price,
 .game-panel .shop-wallet {

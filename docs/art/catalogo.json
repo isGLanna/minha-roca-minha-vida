@@ -48,9 +48,17 @@
     "h": 144
   },
   {
+    "id": "trigo",
+    "name": "Trigo",
+    "x": 864,
+    "y": 0,
+    "w": 144,
+    "h": 144
+  },
+  {
     "id": "arroz",
     "name": "Arroz",
-    "x": 864,
+    "x": 1008,
     "y": 0,
     "w": 144,
     "h": 144
@@ -58,15 +66,15 @@
   {
     "id": "morango",
     "name": "Morango",
-    "x": 1008,
-    "y": 0,
+    "x": 0,
+    "y": 144,
     "w": 144,
     "h": 144
   },
   {
     "id": "abobora",
     "name": "Abóbora",
-    "x": 0,
+    "x": 144,
     "y": 144,
     "w": 144,
     "h": 144
@@ -74,7 +82,7 @@
   {
     "id": "melancia",
     "name": "Melancia",
-    "x": 144,
+    "x": 288,
     "y": 144,
     "w": 144,
     "h": 144
@@ -82,7 +90,7 @@
   {
     "id": "uva",
     "name": "Uva",
-    "x": 288,
+    "x": 432,
     "y": 144,
     "w": 144,
     "h": 144
@@ -90,7 +98,7 @@
   {
     "id": "pitaya",
     "name": "Pitaya",
-    "x": 432,
+    "x": 576,
     "y": 144,
     "w": 144,
     "h": 144
@@ -98,7 +106,7 @@
   {
     "id": "galinha",
     "name": "Galinha Caipira",
-    "x": 576,
+    "x": 720,
     "y": 144,
     "w": 144,
     "h": 144
@@ -106,7 +114,7 @@
   {
     "id": "galinha-branca",
     "name": "Galinha Leghorn Branca",
-    "x": 720,
+    "x": 864,
     "y": 144,
     "w": 144,
     "h": 144
@@ -114,7 +122,7 @@
   {
     "id": "porco",
     "name": "Porquinho da grota",
-    "x": 864,
+    "x": 1008,
     "y": 144,
     "w": 144,
     "h": 144
@@ -122,15 +130,15 @@
   {
     "id": "vaca",
     "name": "Vaca Girolando",
-    "x": 1008,
-    "y": 144,
+    "x": 0,
+    "y": 288,
     "w": 144,
     "h": 144
   },
   {
     "id": "carneiro",
     "name": "Carneiro de lã clara",
-    "x": 0,
+    "x": 144,
     "y": 288,
     "w": 144,
     "h": 144
@@ -138,7 +146,7 @@
   {
     "id": "cavalo",
     "name": "Cavalo Mangalarga Marchador",
-    "x": 144,
+    "x": 288,
     "y": 288,
     "w": 144,
     "h": 144
@@ -146,7 +154,7 @@
   {
     "id": "egua",
     "name": "Égua Mangalarga Marchador",
-    "x": 288,
+    "x": 432,
     "y": 288,
     "w": 144,
     "h": 144
@@ -154,7 +162,7 @@
   {
     "id": "nelore",
     "name": "Vaca Nelore",
-    "x": 432,
+    "x": 576,
     "y": 288,
     "w": 144,
     "h": 144
@@ -162,7 +170,7 @@
   {
     "id": "holandesa",
     "name": "Vaca Holandesa",
-    "x": 576,
+    "x": 720,
     "y": 288,
     "w": 144,
     "h": 144
@@ -170,7 +178,7 @@
   {
     "id": "boi",
     "name": "Boi Nelore",
-    "x": 720,
+    "x": 864,
     "y": 288,
     "w": 144,
     "h": 144
@@ -178,7 +186,7 @@
   {
     "id": "macieira",
     "name": "Macieira da serra",
-    "x": 864,
+    "x": 1008,
     "y": 288,
     "w": 144,
     "h": 144
@@ -186,15 +194,15 @@
   {
     "id": "bananeira",
     "name": "Bananeira do quintal",
-    "x": 1008,
-    "y": 288,
+    "x": 0,
+    "y": 432,
     "w": 144,
     "h": 144
   },
   {
     "id": "cerejeira",
     "name": "Cerejeira do terreiro",
-    "x": 0,
+    "x": 144,
     "y": 432,
     "w": 144,
     "h": 144
@@ -202,7 +210,15 @@
   {
     "id": "poco",
     "name": "Poço de cantaria",
-    "x": 144,
+    "x": 288,
+    "y": 432,
+    "w": 144,
+    "h": 144
+  },
+  {
+    "id": "galinheiro",
+    "name": "Galinheiro",
+    "x": 432,
     "y": 432,
     "w": 144,
     "h": 144
@@ -210,7 +226,7 @@
   {
     "id": "moinho",
     "name": "Moinho da colina",
-    "x": 288,
+    "x": 576,
     "y": 432,
     "w": 144,
     "h": 144
@@ -218,7 +234,7 @@
   {
     "id": "celeiro",
     "name": "Celeiro do terreiro",
-    "x": 432,
+    "x": 720,
     "y": 432,
     "w": 144,
     "h": 144
@@ -226,7 +242,15 @@
   {
     "id": "cabana",
     "name": "Cabana de taipa",
-    "x": 576,
+    "x": 864,
+    "y": 432,
+    "w": 144,
+    "h": 144
+  },
+  {
+    "id": "curral",
+    "name": "Curral",
+    "x": 1008,
     "y": 432,
     "w": 144,
     "h": 144
@@ -234,31 +258,31 @@
   {
     "id": "estabulo",
     "name": "Estábulo da baixada",
-    "x": 720,
-    "y": 432,
+    "x": 0,
+    "y": 576,
     "w": 144,
     "h": 144
   },
   {
     "id": "oficina",
     "name": "Oficina do remendo",
-    "x": 864,
-    "y": 432,
+    "x": 144,
+    "y": 576,
     "w": 144,
     "h": 144
   },
   {
     "id": "cerca",
     "name": "Cerca de lascas",
-    "x": 1008,
-    "y": 432,
+    "x": 288,
+    "y": 576,
     "w": 144,
     "h": 144
   },
   {
     "id": "caminho",
     "name": "Caminho de pedras",
-    "x": 0,
+    "x": 432,
     "y": 576,
     "w": 144,
     "h": 144
@@ -266,7 +290,7 @@
   {
     "id": "feno",
     "name": "Fardo de feno",
-    "x": 144,
+    "x": 576,
     "y": 576,
     "w": 144,
     "h": 144
@@ -274,7 +298,7 @@
   {
     "id": "fogueira",
     "name": "Fogueira do arraial",
-    "x": 288,
+    "x": 720,
     "y": 576,
     "w": 144,
     "h": 144
@@ -282,7 +306,7 @@
   {
     "id": "lagoa",
     "name": "Lagoa do brejo",
-    "x": 432,
+    "x": 864,
     "y": 576,
     "w": 144,
     "h": 144
@@ -290,7 +314,7 @@
   {
     "id": "adubo",
     "name": "Adubo",
-    "x": 576,
+    "x": 1008,
     "y": 576,
     "w": 144,
     "h": 144
@@ -298,31 +322,31 @@
   {
     "id": "gasolina",
     "name": "Gasolina",
-    "x": 720,
-    "y": 576,
+    "x": 0,
+    "y": 720,
     "w": 144,
     "h": 144
   },
   {
     "id": "abacaxi",
     "name": "Abacaxi",
-    "x": 864,
-    "y": 576,
+    "x": 144,
+    "y": 720,
     "w": 144,
     "h": 144
   },
   {
     "id": "framboesa",
     "name": "Framboesa",
-    "x": 1008,
-    "y": 576,
+    "x": 288,
+    "y": 720,
     "w": 144,
     "h": 144
   },
   {
     "id": "mutante",
     "name": "Semente Mutante",
-    "x": 0,
+    "x": 432,
     "y": 720,
     "w": 144,
     "h": 144
@@ -330,7 +354,7 @@
   {
     "id": "amora",
     "name": "Amora",
-    "x": 144,
+    "x": 576,
     "y": 720,
     "w": 144,
     "h": 144
@@ -338,7 +362,7 @@
   {
     "id": "melao",
     "name": "Melão",
-    "x": 288,
+    "x": 720,
     "y": 720,
     "w": 144,
     "h": 144
@@ -346,7 +370,7 @@
   {
     "id": "maracuja",
     "name": "Maracujá",
-    "x": 432,
+    "x": 864,
     "y": 720,
     "w": 144,
     "h": 144
@@ -354,7 +378,7 @@
   {
     "id": "acerola",
     "name": "Acerola",
-    "x": 576,
+    "x": 1008,
     "y": 720,
     "w": 144,
     "h": 144
@@ -362,31 +386,31 @@
   {
     "id": "tulipa",
     "name": "Tulipa",
-    "x": 720,
-    "y": 720,
+    "x": 0,
+    "y": 864,
     "w": 144,
     "h": 144
   },
   {
     "id": "mangueira",
     "name": "Mangueira",
-    "x": 864,
-    "y": 720,
+    "x": 144,
+    "y": 864,
     "w": 144,
     "h": 144
   },
   {
     "id": "coqueiro",
     "name": "Coqueiro",
-    "x": 1008,
-    "y": 720,
+    "x": 288,
+    "y": 864,
     "w": 144,
     "h": 144
   },
   {
     "id": "cajueiro",
     "name": "Cajueiro",
-    "x": 0,
+    "x": 432,
     "y": 864,
     "w": 144,
     "h": 144
@@ -394,7 +418,7 @@
   {
     "id": "cajazeira",
     "name": "Cajazeira",
-    "x": 144,
+    "x": 576,
     "y": 864,
     "w": 144,
     "h": 144
@@ -402,7 +426,7 @@
   {
     "id": "goiabeira",
     "name": "Goiabeira",
-    "x": 288,
+    "x": 720,
     "y": 864,
     "w": 144,
     "h": 144
@@ -410,7 +434,7 @@
   {
     "id": "kiwi",
     "name": "Kiwi",
-    "x": 432,
+    "x": 864,
     "y": 864,
     "w": 144,
     "h": 144
@@ -418,7 +442,7 @@
   {
     "id": "abobora-gigante",
     "name": "Abóbora Gigante",
-    "x": 576,
+    "x": 1008,
     "y": 864,
     "w": 144,
     "h": 144
@@ -426,31 +450,31 @@
   {
     "id": "lichia",
     "name": "Lichia",
-    "x": 720,
-    "y": 864,
+    "x": 0,
+    "y": 1008,
     "w": 144,
     "h": 144
   },
   {
     "id": "carambola",
     "name": "Carambola",
-    "x": 864,
-    "y": 864,
+    "x": 144,
+    "y": 1008,
     "w": 144,
     "h": 144
   },
   {
     "id": "arador",
     "name": "Arador ×9",
-    "x": 1008,
-    "y": 864,
+    "x": 288,
+    "y": 1008,
     "w": 144,
     "h": 144
   },
   {
     "id": "colheitadeira",
     "name": "Colheitadeira ×9",
-    "x": 0,
+    "x": 432,
     "y": 1008,
     "w": 144,
     "h": 144
@@ -458,7 +482,7 @@
   {
     "id": "arador-4",
     "name": "Arador ×4",
-    "x": 144,
+    "x": 576,
     "y": 1008,
     "w": 144,
     "h": 144
@@ -466,7 +490,7 @@
   {
     "id": "colheitadeira-4",
     "name": "Colheitadeira ×4",
-    "x": 288,
+    "x": 720,
     "y": 1008,
     "w": 144,
     "h": 144
@@ -474,7 +498,7 @@
   {
     "id": "fertilizador",
     "name": "Fertilizador ×9",
-    "x": 432,
+    "x": 864,
     "y": 1008,
     "w": 144,
     "h": 144
@@ -482,7 +506,7 @@
   {
     "id": "fertilizador-4",
     "name": "Fertilizador ×4",
-    "x": 576,
+    "x": 1008,
     "y": 1008,
     "w": 144,
     "h": 144
@@ -490,31 +514,31 @@
   {
     "id": "girassol",
     "name": "Girassol",
-    "x": 720,
-    "y": 1008,
+    "x": 0,
+    "y": 1152,
     "w": 144,
     "h": 144
   },
   {
     "id": "copo-de-leite",
     "name": "Copo de Leite",
-    "x": 864,
-    "y": 1008,
+    "x": 144,
+    "y": 1152,
     "w": 144,
     "h": 144
   },
   {
     "id": "couve",
     "name": "Couve",
-    "x": 1008,
-    "y": 1008,
+    "x": 288,
+    "y": 1152,
     "w": 144,
     "h": 144
   },
   {
     "id": "quiabo",
     "name": "Quiabo",
-    "x": 0,
+    "x": 432,
     "y": 1152,
     "w": 144,
     "h": 144
@@ -522,7 +546,7 @@
   {
     "id": "batata-doce",
     "name": "Batata-doce",
-    "x": 144,
+    "x": 576,
     "y": 1152,
     "w": 144,
     "h": 144
@@ -530,7 +554,7 @@
   {
     "id": "mandioca",
     "name": "Mandioca",
-    "x": 288,
+    "x": 720,
     "y": 1152,
     "w": 144,
     "h": 144
@@ -538,7 +562,7 @@
   {
     "id": "maxixe",
     "name": "Maxixe",
-    "x": 432,
+    "x": 864,
     "y": 1152,
     "w": 144,
     "h": 144
@@ -546,7 +570,7 @@
   {
     "id": "chuchu",
     "name": "Chuchu",
-    "x": 576,
+    "x": 1008,
     "y": 1152,
     "w": 144,
     "h": 144
@@ -554,32 +578,104 @@
   {
     "id": "jilo",
     "name": "Jiló",
-    "x": 720,
-    "y": 1152,
+    "x": 0,
+    "y": 1296,
     "w": 144,
     "h": 144
   },
   {
     "id": "pimenta-malagueta",
     "name": "Pimenta-malagueta",
-    "x": 864,
-    "y": 1152,
+    "x": 144,
+    "y": 1296,
     "w": 144,
     "h": 144
   },
   {
     "id": "inhame",
     "name": "Inhame",
-    "x": 1008,
-    "y": 1152,
+    "x": 288,
+    "y": 1296,
     "w": 144,
     "h": 144
   },
   {
     "id": "taioba",
     "name": "Taioba",
-    "x": 0,
+    "x": 432,
     "y": 1296,
+    "w": 144,
+    "h": 144
+  },
+  {
+    "id": "rabanete",
+    "name": "Rabanete",
+    "x": 576,
+    "y": 1296,
+    "w": 144,
+    "h": 144
+  },
+  {
+    "id": "alface",
+    "name": "Alface",
+    "x": 720,
+    "y": 1296,
+    "w": 144,
+    "h": 144
+  },
+  {
+    "id": "beterraba",
+    "name": "Beterraba",
+    "x": 864,
+    "y": 1296,
+    "w": 144,
+    "h": 144
+  },
+  {
+    "id": "cultivador-4",
+    "name": "Cultivador ×4",
+    "x": 1008,
+    "y": 1296,
+    "w": 144,
+    "h": 144
+  },
+  {
+    "id": "cultivador",
+    "name": "Cultivador ×9",
+    "x": 0,
+    "y": 1440,
+    "w": 144,
+    "h": 144
+  },
+  {
+    "id": "arador-16",
+    "name": "Arador ×16",
+    "x": 144,
+    "y": 1440,
+    "w": 144,
+    "h": 144
+  },
+  {
+    "id": "fertilizador-16",
+    "name": "Fertilizador ×16",
+    "x": 288,
+    "y": 1440,
+    "w": 144,
+    "h": 144
+  },
+  {
+    "id": "cultivador-16",
+    "name": "Cultivador ×16",
+    "x": 432,
+    "y": 1440,
+    "w": 144,
+    "h": 144
+  },
+  {
+    "id": "colheitadeira-16",
+    "name": "Colheitadeira ×16",
+    "x": 576,
+    "y": 1440,
     "w": 144,
     "h": 144
   }

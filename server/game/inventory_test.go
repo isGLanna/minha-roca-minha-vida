@@ -71,11 +71,11 @@ func TestInventarioEVenda(t *testing.T) {
 	due := objectByID(t, f, "item-galinha").Production.ReadyAt
 	run("buy", "galinha", "")
 	run("sell", "galinha", "")
-	if p := objectByID(t, f, "item-galinha").Production; p.Quantity != 1 || p.Coins != 18 || p.XP != 1 || p.ReadyAt != due {
+	if p := objectByID(t, f, "item-galinha").Production; p.Quantity != 1 || p.Coins != shopByID["galinha"].Reward || p.XP != 1 || p.ReadyAt != due {
 		t.Fatal(p)
 	}
 	run("sell", "galinha", "")
-	if p := objectByID(t, f, "item-galinha").Production; p.Quantity != 1 || p.Coins != 18 || p.XP != 1 || p.ReadyAt != due {
+	if p := objectByID(t, f, "item-galinha").Production; p.Quantity != 1 || p.Coins != shopByID["galinha"].Reward || p.XP != 1 || p.ReadyAt != due {
 		t.Fatal(p)
 	}
 	run("sell", "galinha", "")

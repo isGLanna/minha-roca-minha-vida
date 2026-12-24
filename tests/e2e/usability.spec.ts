@@ -29,7 +29,7 @@ test("a busca da loja combina filtros e permite recuperar a lista vazia", async 
   await page.locator(".market-empty button").click();
   await expect(search).toHaveValue("");
   await expect(search).toBeFocused();
-  await expect(page.locator(".ware:visible")).toHaveCount(78);
+  await expect(page.locator(".ware:visible")).toHaveCount(85);
   await page.keyboard.press("Escape");
   await page.locator("#seed-picker").click();
   const filters = page.getByRole("group", { name: "Filtrar sementes" });

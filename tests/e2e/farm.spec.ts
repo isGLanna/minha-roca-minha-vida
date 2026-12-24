@@ -1682,32 +1682,32 @@ test("bordas de expansão respeitam nível, área nova e moeda escolhida", async
     await expect(page.locator("#connection")).toHaveText("Sincronizado");
     await page.locator("#whole-view").click();
   };
-  await load(181, 50, 8000);
+  await load(181, 50, 16000);
   await expect(layer).toBeHidden();
-  await load(182, 4, 7999);
+  await load(182, 4, 15999);
   await expect(layer).toBeHidden();
-  await load(182, 0, 8000);
+  await load(182, 0, 16000);
   await expect(options).toHaveCount(2);
   await options.first().click();
   await expect(payment.locator('[data-currency="greenCoins"]')).toBeDisabled();
-  await payment.getByRole("button", { name: "Pagar 8.000 moedas" }).click();
+  await payment.getByRole("button", { name: "Pagar 16.000 moedas" }).click();
   await expect(page.locator("#coins")).toHaveText("0");
   await expect(layer).toBeHidden();
   await expect(options).toHaveCount(0);
-  await load(795, 7, 10000);
+  await load(795, 7, 20000);
   await expect(layer).toBeHidden();
-  await load(796, 0, 9999);
+  await load(796, 0, 19999);
   await expect(options).toHaveCount(1);
-  await load(796, 7, 10000);
+  await load(796, 7, 20000);
   await expect(options).toHaveCount(2);
   await page.setViewportSize({ width: 390, height: 844 });
   await options.last().click();
   await expect(
-    payment.getByRole("button", { name: "Pagar 10.000 moedas" }),
+    payment.getByRole("button", { name: "Pagar 20.000 moedas" }),
   ).toBeEnabled();
   await payment.getByRole("button", { name: "Pagar 7 notas" }).click();
   await expect(page.locator("#green-coins")).toHaveText("0");
-  await expect(page.locator("#coins")).toHaveText("10000");
+  await expect(page.locator("#coins")).toHaveText("20000");
   await expect(layer).toBeHidden();
 });
 

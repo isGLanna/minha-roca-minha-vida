@@ -1,5 +1,5 @@
 import { requiredElement } from "@platform/components/index";
-import { type Item, walletName } from "../../entities/model.ts";
+import { type Item, machineSide, walletName } from "../../entities/model.ts";
 import { duration } from "../../systems/farming/crops.ts";
 import { currencyIcon } from "../hud/currency.ts";
 import { markLocked } from "../hud/hud.ts";
@@ -10,7 +10,7 @@ const star = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffba18" s
 const clock = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.8" fill="#fffef6" stroke="#2287aa" stroke-width="3.2"/><path d="M7 8.5 12 13l4.5-5" fill="none" stroke="#253740" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/></svg>`;
 
 export function machineStats(id: string) {
-  const area = id.endsWith("-4") ? 4 : 9;
+  const area = machineSide(id) ** 2;
   const stats = document.createElement("span");
   stats.className = "machine-stats";
   stats.innerHTML = `
@@ -54,7 +54,13 @@ export function displayOffer(
     <span class="offer-price">${currencyIcon(item.currency)}<b></b><span class="sr-only">${walletName(item.currency)}</span></span>
     ${action}`;
   requiredElement(card, ".offer-name").textContent =
-    item.category === "maquinas" ? item.name.split(" ×")[0] : item.name;
+    item.category === "maquinas"
+      ? item.name.split(" ×")[0] +
+        " " +
+        machineSide(item.id) +
+        "×" +
+        machineSide(item.id)
+      : item.name;
   render(requiredElement(card, "canvas"), item);
   const stats = requiredElement(card, ".offer-stats");
   if (item.category === "maquinas") {

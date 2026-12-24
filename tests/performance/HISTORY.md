@@ -88,10 +88,10 @@ A dispersão impede atribuir ao desenho a diferença observada no jogo completo.
 
 Chrome 159.0.8154.113 em Windows, Node 26.13.1 no executor e compilação de produção local. Cinco pares alternados no mesmo equipamento, com as mesmas 78 ofertas. A comparação usa a imagem local anterior às [20 mudanças de interface](../../docs/development/revisao-interface.md).
 
-| Versão | Entrada | Pontos | Trabalho total (ms) | Abertura percebida (ms) | Bytes |
-| --- | --- | ---: | ---: | ---: | ---: |
-| [Antes](v1-20261224-interface-base.json) | index-CdwP_gS0.js | 1.815 | 1.102 | 1.667 | 627.378 |
-| [Depois](v1-20261224-interface.json) | index-DX6tMiwv.js | 1.847 | 1.083 | 1.677 | 635.565 |
+| Versão                                   | Entrada           | Pontos | Trabalho total (ms) | Abertura percebida (ms) |   Bytes |
+| ---------------------------------------- | ----------------- | -----: | ------------------: | ----------------------: | ------: |
+| [Antes](v1-20261224-interface-base.json) | index-CdwP_gS0.js |  1.815 |               1.102 |                   1.667 | 627.378 |
+| [Depois](v1-20261224-interface.json)     | index-DX6tMiwv.js |  1.847 |               1.083 |                   1.677 | 635.565 |
 
 A pontuação subiu 1,8% e o trabalho ativo caiu 1,7%. O zoom passou de 176 para 168 ms. As medianas de fichas (93 ms), loja (285 ms) e trabalho na lavoura (179 ms) permaneceram iguais. A abertura mediana demorou 10 ms a mais e o conteúdo inicial descomprimido aumentou 8.187 bytes (1,3%).
 

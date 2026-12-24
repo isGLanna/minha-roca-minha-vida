@@ -354,40 +354,6 @@ const estabulo = modelo((c) => {
   peca(c, "M78 57L84 54V63L78 66Z", "#663b26", 1);
   shape(c, "M79 58L83 56V61L79 63Z", "#ffdb75");
   line(c, "M78 59L84 56M81 57V63", "#a75f2a", 0.75);
-  // A cabeça passa por cima da cancela, fora da projeção plana da fachada.
-  c.save();
-  c.translate(19, 59);
-  oval(c, -2, 4, 8, 2.4, 0.38, "#391b1e80");
-  peca(
-    c,
-    "M5 4Q9 -6 3 -9L-4 -6L-2 1Z",
-    light(c, -2, -5, 7, 5, "#ee9655", "#ac512b", "#58242a"),
-    1,
-  );
-  shape(c, "M4 -8Q11 -6 9 2L6 -1L7 4L4 1Z", "#372334");
-  peca(c, "M-4 -6Q-6 -9 -4 -12L0 -8L4 -11L3 -5Z", "#b36235", 1);
-  line(c, "M-4 -10L-3 -8M2 -9L1 -7", "#ffbd86", 0.9);
-  peca(
-    c,
-    "M4 -4Q4 -10 -3 -8Q-7 -7 -7 -2L-11 3Q-13 8 -8 9Q-5 9 -3 6L2 2Q5 0 4 -4Z",
-    light(c, -6, -6, 8, 9, "#ffc37e", "#c46734", "#7b3026"),
-    1.1,
-  );
-  shape(c, "M-4 -7Q-3 -3 -7 3L-9 2L-6 -3L-6 -6Z", "#fff3ce");
-  shape(c, "M5 -5Q5 -10 -2 -9L-8 -6L-4 -6L-5 -4L1 -6L3 -3Z", "#34202b");
-  line(c, "M-4 -7Q0 -9 3 -7", "#946254", 0.8);
-  oval(c, -2, -2.4, 1.65, 2, 0.2, "#381d21");
-  oval(c, -2.5, -3, 0.62, 0.7, 0, "#fff");
-  peca(
-    c,
-    "M-11 2Q-7 0 -4 5Q-4 9 -9 9Q-14 7 -11 2Z",
-    light(c, -9, 2, 0, 7, "#ffe1b1", "#eba77b", "#bd6952"),
-    0.95,
-  );
-  oval(c, -8, 4.6, 1, 0.72, -0.5, "#58292a");
-  oval(c, -10.8, 3.9, 0.52, 0.8, 0.3, "#58292a");
-  line(c, "M-11 6Q-9 8 -7 6.5", "#72332a", 0.7);
-  c.restore();
   const ferradura = "M68.5 38 Q66.5 45 71 44 Q75.5 43 74 36.5";
   line(c, ferradura, tinta, 3.2);
   line(c, ferradura, "#bac2a9", 1.5);
