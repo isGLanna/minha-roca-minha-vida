@@ -134,6 +134,17 @@ export function walkingPath(
   if (approach && blocked.has(targetKey) && !objects.get(targetKey)?.blocking)
     candidates.push(...adjacent(target, 0.5));
   const goals = candidates.filter((p) => walkable(p, bounds, blocked, objects));
+  // Na última quina livre, só restam os corredores entre os canteiros.
+  if (
+    approach &&
+    !tree &&
+    !goals.length &&
+    !blocked.has(targetKey) &&
+    !objects.has(targetKey)
+  ) {
+    for (const point of adjacent(target, 0.5))
+      if (walkable(point, bounds, blocked, objects)) goals.push(point);
+  }
   if (!goals.length) return null;
   const goalKeys = new Set(goals.map(keyOf));
   const frontier = new Frontier();

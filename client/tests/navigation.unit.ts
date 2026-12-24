@@ -106,6 +106,24 @@ test("todos os doze plantios iniciais têm um ponto de trabalho alcançável", (
   }
 });
 
+test("a pá alcança a última célula livre em cada quina pelos corredores", () => {
+  for (const col of [bounds.minCol, bounds.maxCol]) {
+    for (const row of [bounds.minRow, bounds.maxRow]) {
+      const goal = { col, row };
+      const plots = new Set<string>();
+      for (let x = bounds.minCol; x <= bounds.maxCol; x++)
+        for (let y = bounds.minRow; y <= bounds.maxRow; y++)
+          if (x !== col || y !== row) plots.add(keyOf({ col: x, row: y }));
+      for (const origin of [goal, { col: 0.5, row: 0.5 }]) {
+        const path = walkingPath(origin, goal, bounds, plots, new Map(), true);
+        assert.ok(path, keyOf(goal));
+        assert.equal(distance(path.at(-1) ?? origin, goal), 0.5);
+        assert.ok(path.every((p) => !plots.has(keyOf(p))));
+      }
+    }
+  }
+});
+
 test("as paredes de um curral bloqueiam a passagem pelas bordas", () => {
   const goal = { col: 1, row: 2 };
   const objects = new Map(
@@ -209,4 +227,65 @@ test("no meio do passo, continua ou inverte sem saltar para o centro", () => {
   assert.deepEqual(path(-1), [otherEnd, { col: -1, row: -1 }]);
   assert.deepEqual(path(0), [start]);
   assert.deepEqual(path(1)?.[0], start);
+});
+
+test("o giro mantém ponteiro, teclado e colisões alinhados", () => {
+  for (const kind of ["vaca", "boi", "nelore", "holandesa", "egua", "cavalo"])
+    for (const rotation of [0, 1, 2, 3]) {
+      const vertical = rotation % 2 === 1;
+      for (let slot = 4; slot <= 12; slot++) {
+        const valid = vertical ? slot <= 9 : (slot - 4) % 3 !== 2;
+        assert.equal(
+          fits(
+            kind,
+            { ...start, slot },
+            new Map(),
+            new Map(),
+            undefined,
+            rotation,
+          ),
+          valid,
+        );
+        if (!valid) continue;
+        const a = footprint(slot, kind, rotation);
+        assert.deepEqual([a.width, a.height], vertical ? [2, 4] : [4, 2]);
+        assert.equal(
+          slotAt(
+            kind,
+            (a.x + a.width / 2) / 6,
+            (a.y + a.height / 2) / 6,
+            rotation,
+          ),
+          slot,
+        );
+        const obj = {
+          ...start,
+          kind,
+          slot,
+          id: "a",
+          quantity: 1,
+          blocking: false,
+          rotation,
+        };
+        const objects = new Map([
+          ["0,-1", obj],
+          ["0,-1," + slot, obj],
+        ]);
+        for (let i = 4; i <= 12; i++)
+          assert.equal(
+            fits("galinha", { ...start, slot: i }, new Map(), objects),
+            i !== slot && i !== slot + (vertical ? 3 : 1),
+          );
+      }
+    }
+  assert.deepEqual(stepSlot({ ...start, slot: 9 }, "cavalo", 0, 1, 1), {
+    col: 0,
+    row: 0,
+    slot: 6,
+  });
+  assert.deepEqual(stepSlot({ ...start, slot: 6 }, "cavalo", 1, 0, 1), {
+    col: 1,
+    row: -1,
+    slot: 4,
+  });
 });

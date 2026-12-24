@@ -1,68 +1,19 @@
 import type { Painter } from "../canvas.ts";
 import { context2D } from "../canvas.ts";
+import {
+  drawYoungGarden,
+  gardenPlants,
+  gardenProducts,
+} from "./brazilianGarden.ts";
+import { drawYoungRoots, rootPlants, rootProducts } from "./brazilianRoots.ts";
 import { fruitPlants } from "./fruitPlants.ts";
 import { fruitArt } from "./fruits.ts";
 import { line, oval, shape } from "./shapes.ts";
+import { cropHeights, tallPlant, wheatBundle } from "./tallCrops.ts";
+import { drawTrellis, earlyFruitScale, usesTrellis } from "./trellis.ts";
 import { vegetables } from "./vegetables.ts";
 
 // Ilustrações em coordenadas locais, usadas na sementeira e nos canteiros.
-function corn(ctx: CanvasRenderingContext2D) {
-  shape(ctx, "M48 83Q45 46 51 10Q57 48 53 85Z", "#4a6830");
-  shape(ctx, "M51 67Q32 38 7 42Q29 45 44 74Z", "#61823a");
-  shape(ctx, "M50 55Q24 32 26 17Q38 24 53 49Z", "#8d9b43");
-  shape(ctx, "M53 49Q65 19 84 14Q74 30 55 56Z", "#456d35");
-  shape(ctx, "M50 75Q70 38 91 37Q75 52 55 78Z", "#71923c");
-  ctx.save();
-  ctx.translate(52, 49);
-  ctx.rotate(0.22);
-  oval(ctx, 0, 0, 11, 25, 0, "#d49932");
-  oval(ctx, -2, -2, 8, 22, 0, "#f1c64a");
-  for (let j = -3; j <= 3; j++)
-    for (let i = -1; i <= 1; i++) {
-      oval(
-        ctx,
-        i * 4.5,
-        j * 5.4,
-        1.7,
-        2,
-        0,
-        (i + j) % 2 ? "#ffe280" : "#dba73b",
-      );
-    }
-  ctx.restore();
-  shape(
-    ctx,
-    "M49 76Q34 61 35 43Q46 49 50 64Q59 53 64 39Q69 63 49 76Z",
-    "#57833e",
-  );
-  shape(ctx, "M48 76Q39 57 36 48Q47 61 50 72Z", "#a4b45c");
-}
-function bean(ctx: CanvasRenderingContext2D) {
-  shape(
-    ctx,
-    "M43 87Q54 51 48 24Q45 12 58 12Q64 14 59 18Q62 13 56 15Q51 19 53 25Q60 51 48 87Z",
-    "#4d6437",
-  );
-  const leaves = [
-    [38, 62, -0.75],
-    [59, 58, 0.75],
-    [35, 38, -0.8],
-    [62, 32, 0.65],
-    [48, 24, -0.45],
-  ];
-  for (const [x, y, a] of leaves) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(a);
-    shape(ctx, "M0 6Q-18-1-13-15Q3-12 2 5Z", "#587d46");
-    shape(ctx, "M0 6Q7-13 20-12Q21 1 0 6Z", "#819449");
-    ctx.restore();
-  }
-  shape(ctx, "M50 37Q33 58 35 76Q48 71 50 37Z", "#99a455");
-  shape(ctx, "M56 45Q72 54 68 76Q59 71 56 45Z", "#647d3a");
-  oval(ctx, 48, 22, 4, 2, -0.65, "#d5a2b2");
-  oval(ctx, 53, 22, 4, 2, 0.7, "#e8c9d3");
-}
 function pumpkin(ctx: CanvasRenderingContext2D) {
   shape(
     ctx,
@@ -175,32 +126,37 @@ function peanut(ctx: CanvasRenderingContext2D) {
     ctx.restore();
   }
 }
+function carrotLeaves(ctx: CanvasRenderingContext2D) {
+  for (const [angle, scale, color] of [
+    [-0.83, 0.77, "#467630"],
+    [0.76, 0.82, "#52812c"],
+    [0.27, 1, "#709e32"],
+    [-0.26, 0.92, "#89b340"],
+  ] as const) {
+    ctx.save();
+    ctx.translate(50, 68);
+    ctx.rotate(angle);
+    ctx.scale(scale, scale);
+    shape(
+      ctx,
+      "M-2 1L-3-20Q-13-25-12-34L-4-30Q-13-41-10-47L-4-42Q-6-57 0-63Q6-56 4-44L11-50Q14-39 4-32L13-37Q14-28 2-21L2 1Z",
+      color,
+    );
+    line(ctx, "M0 0L0-49M0-25L-7-31M0-33L7-41", "#c7da69", 1.8);
+    ctx.restore();
+  }
+}
 function carrot(ctx: CanvasRenderingContext2D) {
-  shape(
-    ctx,
-    "M46 45Q34 31 31 14L36 18L36 7Q45 19 48 39Q46 23 52 11L55 15L62 3Q64 20 53 40Q66 27 77 26L73 32L82 30Q76 41 54 48Z",
-    "#5c8745",
-  );
-  shape(
-    ctx,
-    "M49 45Q47 20 55 12Q53 26 52 43Q66 30 74 30Q64 40 52 47Z",
-    "#8daa57",
-  );
-  shape(
-    ctx,
-    "M31 88Q29 72 40 45Q43 35 52 38Q65 40 64 49Q58 69 31 88Z",
-    "#c67232",
-  );
-  shape(
-    ctx,
-    "M31 87Q35 68 42 47Q43 38 50 39Q59 39 58 47Q52 67 31 87Z",
-    "#ec9341",
-  );
-  shape(
-    ctx,
-    "M40 55l10 4-2 2-9-4Zm12 7 7 1-3 3-5-2Zm-16 8 8 2-2 2-7-2Z",
-    "#bd702f",
-  );
+  // Só os ombros da raiz aparecem acima da terra.
+  carrotLeaves(ctx);
+  oval(ctx, 50, 84, 20, 5, 0, "#754227");
+  shape(ctx, "M40 84Q36 63 48 64Q64 61 60 84Z", "#dc5419");
+  shape(ctx, "M40 83Q37 64 48 65Q56 64 54 83Z", "#ff922a");
+  line(ctx, "M42 75Q42 69 47 69", "#ffdc72", 3);
+  line(ctx, "M59 73L53 74M40 79L47 80", "#c44916", 2);
+  shape(ctx, "M30 85L38 81L47 84L54 81L62 83L70 85Q50 94 30 85Z", "#93502b");
+  oval(ctx, 40, 84, 5, 2.7, 0.2, "#bf7840");
+  oval(ctx, 57, 83, 4, 2, -0.3, "#ce8646");
 }
 function spinach(ctx: CanvasRenderingContext2D) {
   for (const [x, y, a, s] of [
@@ -267,39 +223,7 @@ function strawberry(ctx: CanvasRenderingContext2D) {
     ctx.restore();
   }
 }
-function rice(ctx: CanvasRenderingContext2D) {
-  shape(
-    ctx,
-    "M45 84Q36 59 19 48Q43 56 48 77Q47 48 39 29Q53 44 52 75Q66 48 80 46Q63 62 55 86Z",
-    "#728d48",
-  );
-  for (const [dx, dy] of [
-    [-14, 5],
-    [1, 0],
-    [12, 8],
-  ]) {
-    ctx.save();
-    ctx.translate(dx, dy);
-    shape(
-      ctx,
-      "M49 80Q54 46 50 28Q46 14 36 12Q50 9 55 26Q59 47 53 80Z",
-      "#a99a53",
-    );
-    for (const [x, y] of [
-      [39, 14],
-      [44, 17],
-      [47, 22],
-      [50, 27],
-      [51, 32],
-      [53, 37],
-    ]) {
-      oval(ctx, x - 2, y - 1, 2.5, 5, -0.58, "#d1a74d");
-      oval(ctx, x + 1, y - 4, 2.4, 5, 0.37, "#ead187");
-    }
-    ctx.restore();
-  }
-}
-function berries(ctx: CanvasRenderingContext2D, grape: boolean) {
+function blueberries(ctx: CanvasRenderingContext2D) {
   shape(ctx, "M50 51Q43 38 50 8L56 10Q48 25 55 51Z", "#6a4225");
   shape(
     ctx,
@@ -307,44 +231,20 @@ function berries(ctx: CanvasRenderingContext2D, grape: boolean) {
     "#376f42",
   );
   shape(ctx, "M48 34L16 15Q42 12 48 34M53 36L84 15Q66 12 53 36", "#8cc641");
-  const bunch = grape
-    ? [
-        [50, 79],
-        [41, 65],
-        [60, 65],
-        [32, 51],
-        [50, 51],
-        [68, 51],
-        [23, 36],
-        [41, 36],
-        [59, 36],
-        [77, 36],
-      ]
-    : [
-        [26, 49],
-        [53, 42],
-        [76, 56],
-        [44, 69],
-        [63, 72],
-      ];
-  for (const [x, y] of bunch) {
-    const r = grape ? 11 : 16;
-    oval(ctx, x, y, r, r, 0, grape ? "#512354" : "#1c2c5d");
-    oval(
-      ctx,
-      x - 1,
-      y - 2,
-      r * 0.88,
-      r * 0.8,
-      0,
-      grape ? "#9e4fbe" : "#4e70c5",
-    );
-    if (!grape) {
-      ctx.save();
-      ctx.translate(x + 3, y + 3);
-      shape(ctx, "M-6-4L-1-3 2-7 3-2 7 1 2 2 0 6-2 2-7 1-3-1Z", "#203669");
-      ctx.restore();
-    }
+  for (const [x, y] of [
+    [26, 49],
+    [53, 42],
+    [76, 56],
+    [44, 69],
+    [63, 72],
+  ]) {
+    const r = 16;
+    oval(ctx, x, y, r, r, 0, "#1c2c5d");
+    oval(ctx, x - 1, y - 2, r * 0.88, r * 0.8, 0, "#4e70c5");
+    ctx.save();
+    ctx.translate(x + 3, y + 3);
+    shape(ctx, "M-6-4L-1-3 2-7 3-2 7 1 2 2 0 6-2 2-7 1-3-1Z", "#203669");
+    ctx.restore();
     oval(ctx, x - r * 0.36, y - r * 0.5, r * 0.32, r * 0.18, -0.5, "#fff8");
   }
 }
@@ -374,15 +274,15 @@ function dragonFruit(ctx: CanvasRenderingContext2D) {
 }
 
 const illustrations: Record<string, Painter> = {
+  ...rootPlants,
+  ...gardenPlants,
   mutante: fruitPlants.mutante,
-  girassol: vegetables.girassol,
+
   "copo-de-leite": vegetables["copo-de-leite"],
   ...fruitArt,
-  mirtilo: (ctx) => berries(ctx, false),
-  uva: (ctx) => berries(ctx, true),
+  mirtilo: blueberries,
   pitaya: dragonFruit,
-  milho: corn,
-  feijao: bean,
+
   abobora: pumpkin,
   "abobora-gigante": giantPumpkin,
   tulipa: vegetables.tulipa,
@@ -391,8 +291,62 @@ const illustrations: Record<string, Painter> = {
   cenoura: carrot,
   espinafre: spinach,
   morango: strawberry,
-  arroz: rice,
 };
+function drawSeeds(ctx: CanvasRenderingContext2D, key: string) {
+  oval(ctx, 50, 82, 19, 5.2, 0, "#825934");
+  if (key === "milho") {
+    shape(
+      ctx,
+      "M34 73Q38 65 48 69L51 78 41 83ZM52 76Q58 69 66 74L62 85 53 83Z",
+      "#674122",
+    );
+    shape(
+      ctx,
+      "M37 73Q40 68 46 71L48 77 42 80ZM54 77Q58 72 63 75L60 82 55 81Z",
+      "#ffb312",
+    );
+    line(ctx, "M40 73L44 72M57 77L60 76", "#fff992", 2.4);
+  } else if (key === "arroz" || key === "trigo") {
+    for (const [x, y, a] of [
+      [39, 76, -0.8],
+      [51, 74, 0.3],
+      [60, 79, 1.1],
+    ]) {
+      oval(ctx, x, y, 4.2, 8.5, a, "#774926");
+      oval(ctx, x, y - 1, 2.8, 6.7, a, "#fff1b6");
+    }
+  } else if (
+    key === "melancia" ||
+    key === "girassol" ||
+    key === "abobora" ||
+    key === "abobora-gigante"
+  ) {
+    const pale = key.startsWith("abobora");
+    for (const [x, y, a] of [
+      [42, 76, -0.65],
+      [58, 78, 0.55],
+    ]) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(a);
+      shape(ctx, "M0-11Q13 6 0 9Q-13 6 0-11Z", "#532c1e");
+      shape(ctx, "M0-8Q9 5 0 7Q-9 5 0-8Z", pale ? "#ffe9a2" : "#2b2024");
+      line(
+        ctx,
+        key === "girassol" ? "M0-6V6" : "M-1-4L-2 2",
+        pale ? "#fffcda" : "#d4b9a5",
+        1.8,
+      );
+      ctx.restore();
+    }
+  } else {
+    oval(ctx, 46, 77, 7.2, 4.4, -0.48, "#68482d");
+    oval(ctx, 46, 75.7, 5.7, 3.3, -0.48, "#f4d58b");
+    oval(ctx, 58, 81, 5.9, 3.5, -0.25, "#624230");
+    oval(ctx, 58, 79.7, 4.4, 2.5, -0.25, "#edbf72");
+  }
+}
+
 export function drawCrop(
   ctx: CanvasRenderingContext2D,
   key: string,
@@ -402,14 +356,14 @@ export function drawCrop(
   phase = "ready",
 ) {
   ctx.save();
+  if (phase === "early" && !cropHeights.has(key) && !usesTrellis(key))
+    size *= earlyFruitScale;
   ctx.translate(x - size / 2, y - size);
   ctx.scale(size / 100, size / 100);
-  if (phase === "seed") {
-    oval(ctx, 50, 82, 19, 5.2, 0, "#825934");
-    oval(ctx, 46, 77, 7.2, 4.4, -0.48, "#68482d");
-    oval(ctx, 46, 75.7, 5.7, 3.3, -0.48, "#f4d58b");
-    oval(ctx, 58, 81, 5.9, 3.5, -0.25, "#624230");
-    oval(ctx, 58, 79.7, 4.4, 2.5, -0.25, "#edbf72");
+  if (usesTrellis(key)) {
+    drawTrellis(ctx, key, phase);
+  } else if (phase === "seed") {
+    drawSeeds(ctx, key);
   } else if (phase === "rotten") {
     shape(
       ctx,
@@ -423,7 +377,9 @@ export function drawCrop(
     );
     oval(ctx, 57, 87, 6.8, 4, 0.3, "#75603f");
   } else {
-    if (phase === "growing1" || phase === "growing2")
+    if (cropHeights.has(key))
+      ctx.drawImage(ripePlant(key, phase), 0, 0, 100, 100);
+    else if (phase === "growing1" || phase === "growing2")
       growingPlant(ctx, key, phase);
     else if (Object.hasOwn(illustrations, key)) {
       const sprite = ripePlant(key);
@@ -434,10 +390,17 @@ export function drawCrop(
 }
 
 // O produto da banca e o pé no canteiro têm silhuetas diferentes.
-const products: Record<string, Painter> = { ...vegetables, ...fruitPlants };
+const products: Record<string, Painter> = {
+  trigo: wheatBundle,
+  ...vegetables,
+  ...fruitPlants,
+  ...rootProducts,
+  ...gardenProducts,
+};
 const mature = new Map<string, HTMLCanvasElement>();
-function ripePlant(key: string) {
-  const cached = mature.get(key);
+function ripePlant(key: string, phase = "ready") {
+  const id = cropHeights.has(key) ? key + "/" + phase : key;
+  const cached = mature.get(id);
   if (cached) return cached;
   const sprite = document.createElement("canvas");
   sprite.width = sprite.height = 180;
@@ -446,12 +409,14 @@ function ripePlant(key: string) {
   // Ao amadurecer, a planta conserva folhas e caule. A tinta delimita
   // cada silhueta contra os sulcos, uma única vez por espécie.
   c.filter = "saturate(132%)";
-  illustrations[key](c);
+  if (cropHeights.has(key)) tallPlant(c, key, phase);
+  else illustrations[key](c);
   const ink = document.createElement("canvas");
   ink.width = ink.height = 180;
   const g = context2D(ink);
+  const outline = cropHeights.has(key) ? 2.4 : 4;
   for (let a = 0; a < 2 * Math.PI; a += Math.PI / 4)
-    g.drawImage(sprite, 4 * Math.cos(a), 4 * Math.sin(a));
+    g.drawImage(sprite, outline * Math.cos(a), outline * Math.sin(a));
   g.globalCompositeOperation = "source-in";
   g.fillStyle = "#48341f";
   g.fillRect(0, 0, 180, 180);
@@ -459,7 +424,7 @@ function ripePlant(key: string) {
   c.filter = "none";
   c.globalCompositeOperation = "destination-over";
   c.drawImage(ink, 0, 0);
-  mature.set(key, sprite);
+  mature.set(id, sprite);
   return sprite;
 }
 
@@ -475,6 +440,13 @@ function growingPlant(
     line(ctx, sprout, "#345129", 3.2);
     shape(ctx, "M53 78Q46 62 33 55Q47 60 53 73Z", "#cdf064");
     return;
+  }
+  if (Object.hasOwn(rootPlants, key)) return drawYoungRoots(ctx, key);
+  if (Object.hasOwn(gardenPlants, key)) return drawYoungGarden(ctx, key);
+  if (key === "cenoura") {
+    ctx.translate(14, 36);
+    ctx.scale(0.72, 0.72);
+    return carrotLeaves(ctx);
   }
   if (key === "abacaxi") {
     shape(
@@ -521,8 +493,7 @@ function growingPlant(
   ])
     oval(ctx, lx, ly, 6, 12, a, "#799c58");
   if (Object.hasOwn(fruitArt, key)) {
-    const bud =
-      key === "maracuja" ? "#fff19e" : key === "melao" ? "#ffcc38" : "#fff6d7";
+    const bud = key === "melao" ? "#ffcc38" : "#fff6d7";
     for (let i = 0; i < 5; i++) {
       const a = (i * Math.PI * 2) / 5;
       oval(ctx, 47 + 7 * Math.cos(a), 27 + 7 * Math.sin(a), 6, 4.8, a, bud);

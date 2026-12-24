@@ -1,4 +1,4 @@
-import type { Intent, Order } from "../../engine/scene/types.ts";
+import type { Order, WorkAction } from "../../engine/scene/types.ts";
 import { actionMs } from "../../systems/interaction/interaction.ts";
 import type { Camera } from "../camera/world.ts";
 import { cellPoint } from "../camera/world.ts";
@@ -53,7 +53,13 @@ export function drawQueue(
   ctx.restore();
 }
 
-const labels: Partial<Record<Intent, string>> = {
+const labels: Partial<Record<WorkAction, string>> = {
+  eggs: "Recolhendo ovos",
+  milk: "Tirando leite",
+  truffle: "Recolhendo trufas",
+  wool: "Recolhendo lã",
+  freight: "Recebendo vale de frete",
+  fruit: "Colhendo frutas",
   arador: "Arando em lote",
   colheitadeira: "Colhendo em lote",
   fertilize: "Adubando",
@@ -77,7 +83,7 @@ export function workMeter(scene: HTMLElement) {
   bar.append(fill);
   scene.append(bar);
   return (
-    intent: Intent | null,
+    intent: WorkAction | null,
     start: number,
     camera: Camera,
     x: number,

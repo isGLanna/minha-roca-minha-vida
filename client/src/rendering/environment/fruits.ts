@@ -91,33 +91,6 @@ function melon(c: CanvasRenderingContext2D) {
   oval(c, 33, 42, 10, 4, -0.6, "#fff6aa");
 }
 
-function passionFruit(c: CanvasRenderingContext2D) {
-  shape(c, "M46 47L19 16 39 21 48 7 58 23 85 16 68 39Z", "#4a8a38");
-  line(c, "M41 32Q57 15 83 19", "#356335", 3);
-  oval(c, 39, 55, 29, 33, 0.1, "#b76b0e");
-  oval(c, 37, 52, 26, 29, 0.1, "#ffcb22");
-  oval(c, 27, 41, 6, 11, 0.65, "#fff488");
-  oval(c, 36, 36, 3, 5, 0.48, "#fffbc7");
-  oval(c, 23, 59, 1.4, 1.5, 0, "#e99414");
-  oval(c, 31, 55, 1.3, 1.5, 0, "#e99414");
-  oval(c, 64, 66, 29, 26, -0.5, "#b76b0e");
-  oval(c, 64, 64, 26, 23, -0.5, "#fff4ca");
-  oval(c, 65, 64, 21, 18, -0.5, "#ffb719");
-  for (const [x, y] of [
-    [54, 56],
-    [62, 59],
-    [72, 53],
-    [60, 72],
-    [68, 68],
-    [78, 65],
-    [74, 74],
-    [52, 65],
-  ]) {
-    oval(c, x, y, 4, 5, 0.7, "#ffe062");
-    oval(c, x, y, 2.1, 3.3, 0.7, "#5c381d");
-  }
-}
-
 function acerola(c: CanvasRenderingContext2D) {
   leaves(c);
   line(c, "M52 26Q63 27 74 42M49 29L27 47M50 32L53 60", "#60391a", 4);
@@ -155,23 +128,6 @@ function guava(c: CanvasRenderingContext2D) {
   ]) {
     oval(c, x, y, 1.6, 2.3, 0.4, "#ffe593");
   }
-}
-
-function kiwi(c: CanvasRenderingContext2D) {
-  leaves(c);
-  oval(c, 38, 51, 27, 34, 0.46, "#714023");
-  oval(c, 36, 50, 23, 31, 0.46, "#ad682e");
-  oval(c, 30, 40, 8, 15, 0.54, "#d99949");
-  oval(c, 64, 64, 31, 30, 0, "#753f1c");
-  oval(c, 64, 63, 28, 27, 0, "#a7d43a");
-  for (let i = 0; i < 14; i++) {
-    const a = (i * Math.PI) / 7,
-      x = Math.cos(a),
-      y = Math.sin(a);
-    oval(c, 64 + x * 14, 63 + y * 14, 10, 2.4, a, "#d5ea66");
-    oval(c, 64 + x * 16, 63 + y * 16, 3.2, 1.7, a, "#352726");
-  }
-  oval(c, 64, 63, 9, 10, 0, "#fff2af");
 }
 
 function lychee(c: CanvasRenderingContext2D) {
@@ -230,10 +186,8 @@ export const fruitArt: Record<string, Painter> = {
   framboesa: (c) => bramble(c, false),
   amora: (c) => bramble(c, true),
   melao: melon,
-  maracuja: passionFruit,
   acerola,
   goiaba: guava,
-  kiwi,
   lichia: lychee,
   carambola: starFruit,
 };

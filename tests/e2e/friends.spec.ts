@@ -35,7 +35,7 @@ test("tábua de amigos mantém uma única fileira com acesso ao último avatar",
   await page.route("**/api/friends", (route) =>
     route.fulfill({ json: { friends, incoming: [], outgoing: [] } }),
   );
-  await page.goto(base);
+  await page.goto(`${base}/#fazenda`);
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
   for (const [width, height] of [
     [1366, 768],

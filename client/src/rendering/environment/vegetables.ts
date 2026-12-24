@@ -1,4 +1,5 @@
 import { icon } from "../canvas.ts";
+import { cornProduct } from "./corn.ts";
 import { line, oval, shape } from "./shapes.ts";
 
 const outline = "#55341f";
@@ -16,46 +17,6 @@ function drawShape(
   line(c, d, border, width);
 }
 
-const milho = icon((c) => {
-  c.translate(50, 48);
-  c.rotate(0.64);
-  drawShape(c, "M-4 29L-5 46Q0 49 6 46L5 29Z", "#d1a45a");
-  const cob =
-    "M-20 16C-23-14-16-44 0-44C15-44 23-14 20 16Q18 33 0 34Q-17 33-20 16Z";
-  shape(c, cob, "#eb8b16");
-  shape(c, "M-20 9Q-21-41-1-44Q12-42 12-4L10 20L-16 24Z", "#ffcb29");
-  shape(c, "M-17-11Q-14-37-2-40Q-9-25-8-12L-10 7L-18 5Z", "#ffe868");
-  line(
-    c,
-    "M-10-39Q-16-20-12 16M-2-44Q-6-19-3 17M6-42Q9-21 7 19M14-33Q18-9 15 14M-14-34Q0-38 14-34M-18-25Q-5-29 17-25M-19-15Q-3-19 19-15M-20-5Q0-9 20-4M-20 6Q2 2 20 7",
-    "#c67413",
-    2,
-  );
-  line(
-    c,
-    "M-9-31L-7-32M-10-22L-7-23M-10-12L-7-13M-10-2L-7-3M0-22L3-23M0-12L3-13",
-    "#fff5a0",
-    3,
-  );
-  line(c, cob, outline, 3.3);
-  drawShape(
-    c,
-    "M0 39C-26 39-26 15-36-7Q-8 4 2 23L12 35Z",
-    "#75ae30",
-    leafColor,
-  );
-  shape(c, "M-31-2Q-13 6-3 24Q-15 10-25 9Z", "#ccea5b");
-  line(c, "M-23 10Q-18 24-5 32", "#47732d", 2.5);
-  drawShape(
-    c,
-    "M-9 37Q-7 17 19 3Q29-3 31-14C38 14 24 42-9 37Z",
-    "#91c83a",
-    leafColor,
-  );
-  shape(c, "M-4 35Q23 27 30 1Q29 32-4 35Z", "#478133");
-  line(c, "M-2 27Q3 19 16 11", "#dafa72", 3);
-});
-
 const cenoura = icon((c) => {
   drawShape(
     c,
@@ -69,6 +30,10 @@ const cenoura = icon((c) => {
     "#c5ee5b",
   );
   line(c, "M60 43L76 24M59 38L56 26M65 43L77 42", "#387236", 3.2);
+  // Afina a raiz no eixo transversal, sem encurtar a ponta.
+  c.translate(60, 40);
+  c.transform(0.84, -0.16, -0.16, 0.84, 0, 0);
+  c.translate(-60, -40);
   const root =
     "M10 86Q17 76 25 55C33 33 42 24 55 29C68 32 80 48 70 60Q61 71 34 80L14 90Q7 93 10 86Z";
   shape(c, root, "#fc8520");
@@ -391,6 +356,9 @@ function flowerStem(c: CanvasRenderingContext2D) {
 const girassol = icon((c) => {
   flowerStem(c);
   c.translate(50, 37);
+  sunflowerHead(c);
+});
+export function sunflowerHead(c: CanvasRenderingContext2D) {
   for (let i = 0; i < 16; i++) {
     c.rotate(Math.PI / 8);
     shape(c, "M-6-16Q-10-28 0-36Q10-29 6-15Z", "#a75013");
@@ -411,7 +379,7 @@ const girassol = icon((c) => {
       i % 3 ? "#ba6127" : "#f49f36",
     );
   }
-});
+}
 const calla = icon((c) => {
   flowerStem(c);
   const petal =
@@ -471,7 +439,7 @@ const tulipa = icon((c) => {
 });
 
 export const vegetables = {
-  milho,
+  milho: cornProduct,
   cenoura,
   feijao,
   espinafre,

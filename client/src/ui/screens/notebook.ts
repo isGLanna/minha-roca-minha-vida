@@ -2,6 +2,7 @@ import { api } from "@platform/api/index";
 import { requiredElement } from "@platform/components/index";
 import {
   type Catalog,
+  fertilizerDoses,
   type GameState,
   greenNotes,
   type Item,
@@ -269,7 +270,7 @@ export function fieldDesk(
       retryButton(packs, openPacks);
     }
   }
-  async function openNotebook() {
+  async function openNotebook(start: "book" | "inventory" | "gifts" = "book") {
     const ticket = ++serial;
     const body = openPanel(
       "book",
@@ -488,7 +489,10 @@ export function fieldDesk(
       row.innerHTML =
         '<span class="item-art"><canvas width="96" height="96" aria-hidden="true"></canvas></span><div><b></b><small></small></div><div class="inventory-actions"></div>';
       drawItem(requiredElement(row, "canvas"), item);
-      requiredElement(row, "b").textContent = `${item.name} × ${qty}`;
+      requiredElement(row, "b").textContent =
+        item.id === "adubo"
+          ? `Adubo · ${fertilizerDoses(state.farm?.inventory)} doses (${qty} sacos fechados)`
+          : `${item.name} × ${qty}`;
       const note = requiredElement(row, "small");
       const controls = requiredElement(row, ".inventory-actions");
       const add = (kind: string, text: string, click: () => void) => {
@@ -514,8 +518,9 @@ export function fieldDesk(
         note.textContent = "Plantio pelo estoque";
         add("useSeed", "Plantar", () => pickSeed(item.id));
       } else if (item.id === "adubo") {
-        note.textContent = "1 saco por canteiro";
+        note.textContent = "1 dose por canteiro antes do plantio";
         add("useFertilizer", "Adubar", pickFertilizer);
+        if (!stored) return row;
       } else if (item.id !== "gasolina" && stored > 0) {
         add("place", "Colocar", () =>
           item.category === "animais"
@@ -662,6 +667,13 @@ export function fieldDesk(
         list.append(row);
       }
       for (const [id, qty] of owned) {
+        if (id === "adubo-dose") {
+          if (!farm?.inventory.adubo) {
+            const bag = items.get("adubo");
+            if (bag) list.append(itemRow(bag, 0, 0));
+          }
+          continue;
+        }
         const item = items.get(id);
         if (item) list.append(itemRow(item, qty, placed.get(id) ?? 0));
         else {
@@ -672,6 +684,17 @@ export function fieldDesk(
       }
     }
     refresh = update;
+    if (start === "inventory") {
+      const inventory = requiredElement<HTMLElement>(book, ".book-items");
+      book.prepend(inventory);
+      const heading = requiredElement<HTMLElement>(inventory, "h3");
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    } else if (start === "gifts") {
+      const gifts = requiredElement<HTMLButtonElement>(body, "#tab-history");
+      gifts.click();
+      gifts.focus({ preventScroll: true });
+    }
     update();
     try {
       const catalog = await shopCatalog();
@@ -685,8 +708,12 @@ export function fieldDesk(
       if (!plan.hidden) scrollToLevel();
     } catch {
       if (!book.isConnected) return;
-      status.textContent = "Não foi possível carregar os preços.";
-      retryButton(status, openNotebook);
+      const error = historyPanel.hidden ? status : historyPanel;
+      const warning = document.createElement("p");
+      warning.setAttribute("role", "alert");
+      warning.textContent = "Não foi possível carregar o caderno.";
+      error.append(warning);
+      retryButton(error, () => openNotebook(start));
     }
   }
   function retryButton(parent: HTMLElement, run: () => unknown) {

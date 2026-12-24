@@ -72,7 +72,7 @@ for (const signedIn of [false, true]) {
     ).toBeAttached();
     expect(
       await page.locator(".ware canvas[data-sprite]").count(),
-    ).toBeLessThan(63);
+    ).toBeLessThan(73);
   });
 }
 

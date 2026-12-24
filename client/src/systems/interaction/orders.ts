@@ -13,6 +13,7 @@ import type {
   Tool,
 } from "../../engine/scene/types.ts";
 import type { Bounds, Cell } from "../../entities/model.ts";
+import type { ExpansionOffer } from "../construction/expansion.ts";
 
 interface QueueControls {
   read(): {
@@ -22,7 +23,7 @@ interface QueueControls {
     blocked: ReadonlySet<string>;
     tool: Tool;
     player: Cell;
-    availableExpansion: { cost: number } | null;
+    availableExpansion: ExpansionOffer;
   };
   currentTime(): number;
   dropAvailable(target: Target, cell: Cell): boolean;
@@ -138,8 +139,16 @@ export function createOrderQueue(
     const { intent, cell, key } = order;
     if (!inside(cell, bounds)) return false;
     if (intent === "walk") return true;
-    if (intent === "expand")
-      return order.price === availableExpansion?.cost && actions.canMove();
+    if (intent === "expand") {
+      if (!order.direction || !order.currency) return false;
+      const offer = availableExpansion?.[order.direction];
+      return (
+        !!offer &&
+        offer.affordable[order.currency] &&
+        order.price === offer[order.currency] &&
+        actions.canMove()
+      );
+    }
     if (intent === "move")
       return order.source !== undefined && dropAvailable(order.source, cell);
     if (
@@ -265,8 +274,13 @@ export function createOrderQueue(
         actions.onWalk?.();
         success = true;
       } else if (intent === "expand") {
-        if (order.direction && order.name)
-          success = await actions.expand(order.direction, order.name);
+        if (order.direction && order.name && order.currency && order.price)
+          success = await actions.expand(
+            order.direction,
+            order.name,
+            order.currency,
+            order.price,
+          );
       } else if (isMachine(intent)) {
         success = await actions.onMachine(intent, cell);
       } else if (intent === "move") {

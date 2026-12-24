@@ -61,7 +61,7 @@ export function displayOffer(
     stats.textContent = item.description ?? "";
     stats.append(machineStats(item.id));
   } else if (item.growSeconds) {
-    stats.innerHTML = `<span class="offer-production"><span>${star}XP: <b></b></span><span>${clock}<time></time></span></span><span>Colher por: <b class="offer-reward"></b><span class="sr-only"> moedas de ouro</span></span>`;
+    stats.innerHTML = `<span class="offer-production"><span>${star}XP: <b></b></span><span>${clock}<time></time></span></span><span>${item.category === "sementes" ? "10 un. ×" : "Colher por:"} <b class="offer-reward"></b><span class="sr-only"> moedas de ouro</span></span>`;
     if (item.category === "animais") {
       const product = document.createElement("span");
       product.textContent = item.description ?? "";
@@ -81,7 +81,8 @@ export function displayOffer(
       );
     }
     requiredElement(stats, ".offer-reward").textContent =
-      item.reward.toLocaleString("pt-BR");
+      item.reward.toLocaleString("pt-BR") +
+      (item.category === "sementes" ? " moedas/un." : "");
   } else {
     stats.textContent = item.description ?? "";
     const resale = document.createElement("b");

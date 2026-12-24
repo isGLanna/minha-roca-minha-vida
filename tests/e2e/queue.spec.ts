@@ -1,9 +1,14 @@
+import { shopCatalog } from "./catalog.ts";
 import { expect, prepareFarm, test, testUrl } from "./platform.ts";
 
 test("a fila conserva a ordem, a espécie e a ferramenta até a confirmação de cada trabalho", async ({
   page,
 }) => {
   const base = testUrl();
+  const { item } = await shopCatalog(page);
+  const berry = item("mirtilo"),
+    carrot = item("cenoura"),
+    corn = item("milho");
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const commands: [string, string | number][] = [];
@@ -25,7 +30,9 @@ test("a fila conserva a ordem, a espécie e a ferramenta até a confirmação de
     },
   });
   expect(reg.status()).toBe(201);
-  prepareFarm((await reg.json()).user.id, "xp=182");
+  // A seleção reserva as duas sementes antes de receber a colheita.
+  const budget = carrot.price + corn.price;
+  prepareFarm((await reg.json()).user.id, `xp=182,coins=${budget}`);
   await page.goto(`${base}/#fazenda`);
   await expect(page.locator("#connection")).toHaveText("Sincronizado");
   const lot = (id: number) => page.locator(`[data-plot="${id}"]`);
@@ -46,10 +53,10 @@ test("a fila conserva a ordem, a espécie e a ferramenta até a confirmação de
   await lot(1).click({ button: "right" });
   await page.locator("#tool-till").click();
   await lot(0).click();
-  await seed("milho");
-  await lot(0).click();
   await page.locator("#book").click();
   await page.locator("[data-use-fertilizer=adubo]").click();
+  await lot(0).click();
+  await seed("milho");
   await lot(0).click();
   if (process.env.ROCA_CAPTURES)
     await page.screenshot({
@@ -64,12 +71,14 @@ test("a fila conserva a ordem, a espécie e a ferramenta até a confirmação de
     ["harvest", 0],
     ["harvest", 1],
     ["till", 0],
-    ["plant", "milho"],
     ["fertilize", 0],
+    ["plant", "milho"],
   ]);
   await expect(lot(0)).toHaveAccessibleName(/Adubado.*Milho/);
   await expect(lot(1)).toHaveAccessibleName(/esgotada/);
-  await expect(page.locator("#coins")).toHaveText("323");
+  await expect(page.locator("#coins")).toHaveText(
+    String(10 * (berry.reward + carrot.reward)),
+  );
   expect(errors).toEqual([]);
 });
 
@@ -116,6 +125,6 @@ test("novo destino substitui a caminhada sem cancelar o trabalho", async ({
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
   await expect(scene).toHaveAttribute("data-queue", "2");
-  await expect(page.locator("#coins")).toHaveText("45", { timeout: 8500 });
+  await expect(page.locator("#coins")).toHaveText("248", { timeout: 8500 });
   await expect(scene).toHaveAttribute("data-queue", "0");
 });

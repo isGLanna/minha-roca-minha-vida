@@ -65,6 +65,8 @@ export interface Farm {
     row: number;
     slot?: number;
     blocking: boolean;
+    rotation?: number;
+    wide?: boolean;
     birthAt?: string;
     growAt?: string;
     production?: {
@@ -94,6 +96,7 @@ export interface Farm {
     roupa: string;
     chapeu: string;
     rosto?: string;
+    formato?: string;
     cabelo?: string;
     sexo?: "masculino" | "feminino";
   };
@@ -150,7 +153,10 @@ export function progressOf(xp: number) {
   };
 }
 export const harvestCoins = (base: number, fertilized = false) =>
-  fertilized ? Math.ceil(base * 1.25) : base;
+  base * harvestUnits(fertilized);
+export const harvestUnits = (fertilized = false) => (fertilized ? 13 : 10);
+export const fertilizerDoses = (inventory?: Record<string, number>) =>
+  (inventory?.adubo ?? 0) * 9 + (inventory?.["adubo-dose"] ?? 0);
 export const walletName = (wallet: Wallet) =>
   wallet === "coins" ? "moedas de ouro" : "notas verdes";
 export const objectNames: Record<string, string> = {
@@ -219,13 +225,20 @@ export type FarmCommand =
     }
   | ({ type: "move" } & Cell &
       ({ plot: number; object?: never } | { object: string; plot?: never }))
-  | { type: "harvest" | "clear" | "fertilize" | "removePlot"; plot: number }
+  | { type: "earlyHarvest"; plot: number; crop: string }
+  | { type: "harvest" | "clear" | "fertilize"; plot: number }
+  | { type: "removePlot"; plot: number; crop?: string }
   | { type: "plant"; plot: number; crop: string; giftOnly?: boolean }
   | ({ type: "till" } & Cell)
-  | { type: "collect" | "removeObject"; object: string }
+  | { type: "collect" | "removeObject" | "rotate"; object: string }
   | ({ type: "machine"; item: MachineTool } & Cell)
   | { type: "customize"; avatar: Avatar }
-  | { type: "expand"; direction: ExpansionDirection };
+  | {
+      type: "expand";
+      direction: ExpansionDirection;
+      currency: Wallet;
+      expectedPrice: number;
+    };
 
 export const initialBounds: Bounds = {
   minCol: -2,

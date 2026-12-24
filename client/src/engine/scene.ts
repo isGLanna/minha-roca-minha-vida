@@ -1,4 +1,5 @@
 import { requiredElement } from "@platform/components/index";
+import { extraCells } from "../entities/buildings.ts";
 import { fits, slotAt } from "../entities/footprint.ts";
 import type { Avatar, Cell, Plot, WorldObject } from "../entities/model.ts";
 import { levelOf, objectNames } from "../entities/model.ts";
@@ -9,6 +10,7 @@ import {
   usesQuarter,
 } from "../rendering/camera/world.ts";
 import { animalArt } from "../rendering/characters/animals.ts";
+import { gestureDuration, idlePeriod } from "../rendering/characters/farmer.ts";
 import type { Gain } from "../rendering/effects/gains.ts";
 import { createRenderer } from "../rendering/scene/renderer.ts";
 import { expansionOffer } from "../systems/construction/expansion.ts";
@@ -28,7 +30,9 @@ import {
 } from "../systems/navigation/navigation.ts";
 import { expansionControls } from "../ui/components/expansion.ts";
 import { describeCell, farmTargets } from "../ui/components/farm-targets.ts";
+import { animalMotion } from "./scene/animal-motion.ts";
 import { cellKey, integerCell } from "./scene/cells.ts";
+import { greetings } from "./scene/greetings.ts";
 import { bindSceneInput } from "./scene/input.ts";
 import type {
   EntitySelection,
@@ -48,6 +52,7 @@ export function createScene(
   const overlay = requiredElement(scene, ".plot-buttons");
   const targets = farmTargets(overlay);
   const events = new AbortController();
+  const hello = greetings(performance.now());
   const cameraController = new FarmCamera(scene, () => paint(true));
   const observer = new ResizeObserver(() => paint(true));
   let availableExpansion: ReturnType<typeof expansionOffer> = null;
@@ -55,13 +60,17 @@ export function createScene(
     scene,
     () => paint(true),
     (direction, name) => {
-      const point = integerCell(player);
-      if (availableExpansion && !orders.some((o) => o.intent === "expand"))
+      const offer = availableExpansion?.[direction];
+      if (!offer || orders.some((o) => o.intent === "expand")) return;
+      actions.chooseExpansion(name, offer, (currency) => {
+        const point = integerCell(player);
         requestOrder(point, actionAt(point), "expand", {
           direction,
           name,
-          price: availableExpansion.cost,
+          currency,
+          price: offer[currency],
         });
+      });
     },
     events.signal,
   );
@@ -117,6 +126,7 @@ export function createScene(
     segmentStart = 0;
   }
   function go(cell: Cell, order: Order, approach: boolean) {
+    hello.reset(performance.now());
     if (!inside(cell, bounds) || !playerVisible) {
       skipOrder("Destino indisponível.");
       return;
@@ -196,12 +206,41 @@ export function createScene(
       }
     }
     renderTime = time;
+    if (!route.length) hello.reset(time);
     paint(true);
     if (route.length && !animation) animation = requestAnimationFrame(tick);
   }
+  let moveSource: Target | null = null;
   function activate(cell: Cell, allowWalk = true) {
     if (!inside(cell, bounds)) return;
     cursor = { ...cell };
+    if (tool.startsWith("relocate:")) {
+      const source = moveSource;
+      if (
+        !source ||
+        !actions.canMove() ||
+        targetAt(source.value)?.value.id !== source.value.id
+      ) {
+        actions.endMove();
+        return;
+      }
+      if (
+        source.type === "object" &&
+        usesQuarter(source.value) &&
+        cell.slot === undefined
+      )
+        cell = {
+          ...cell,
+          slot: slotAt(source.value.kind, 0.5, 0.5, source.value.rotation),
+        };
+      if (!dropAvailable(source, cell)) {
+        actions.onBlocked("Escolha um espaço livre que comporte a peça.");
+        return;
+      }
+      actions.endMove();
+      requestOrder(cell, actionAt(cell), "move", { source });
+      return;
+    }
     if (isMachine(tool)) {
       const count = machineArea(
         tool,
@@ -265,9 +304,32 @@ export function createScene(
     return null;
   }
   function dropAvailable(source: Target, cell: Cell | null) {
+    if (cell && source.type === "object" && source.value.wide) {
+      const piece = source.value;
+      return (
+        targetAt(piece)?.value.id === piece.id &&
+        [cell, ...extraCells(cell, piece)].every((point) => {
+          const occupant = byObject.get(tileKey(point));
+          return (
+            inside(point, bounds) &&
+            !byPlot.has(tileKey(point)) &&
+            (!occupant || occupant.id === piece.id)
+          );
+        })
+      );
+    }
     if (!cell || !inside(cell, bounds) || targetAt(cell)) return false;
     if (source.type === "object" && usesQuarter(source.value)) {
-      if (!fits(source.value.kind, cell, byPlot, byObject, source.value.id))
+      if (
+        !fits(
+          source.value.kind,
+          cell,
+          byPlot,
+          byObject,
+          source.value.id,
+          source.value.rotation,
+        )
+      )
         return false;
     }
     return targetAt(source.value)?.value.id === source.value.id;
@@ -313,7 +375,15 @@ export function createScene(
     cameraController,
     events.signal,
     {
-      read: () => ({ bounds, tool, cursor, player, orders }),
+      read: () => ({
+        bounds,
+        tool,
+        cursor,
+        player,
+        orders,
+        moveRotation:
+          moveSource?.type === "object" ? (moveSource.value.rotation ?? 0) : 0,
+      }),
       setCursor(cell) {
         cursor = cell;
       },
@@ -374,6 +444,11 @@ export function createScene(
     renderer.paint(
       {
         gesture: input.gesture,
+        greeting:
+          motion && !route.length && !queue.pendingAction
+            ? hello.pose(performance.now())
+            : null,
+        moveSource,
         hover: input.hover,
         orders,
         availableExpansion,
@@ -384,6 +459,7 @@ export function createScene(
         cursor,
         now,
         motion,
+        animalTime: herd.elapsed,
         plots,
         objects,
         tool,
@@ -414,7 +490,54 @@ export function createScene(
       force,
     );
   }
+  const herd = animalMotion();
+  let hasMill = false;
   let animalTimer = 0;
+  function scheduleMotion() {
+    window.clearTimeout(animalTimer);
+    if (closed || !motion || document.hidden) return;
+    const clock = performance.now();
+    const phase = clock % idlePeriod;
+    const delay = Math.min(
+      hello.advance(
+        clock,
+        !!(
+          route.length ||
+          queue.pendingAction ||
+          orders.length ||
+          input.gesture ||
+          !playerVisible
+        ),
+        avatar.sexo,
+      ),
+      hasMill ? 60 : Infinity,
+      herd.advance(clock),
+      phase < gestureDuration ? 70 : idlePeriod - phase + 1,
+    );
+    if (Number.isFinite(delay))
+      animalTimer = window.setTimeout(() => {
+        scheduleMotion();
+        if (!document.hidden && !animation && scene.isConnected) paint(true);
+      }, Math.ceil(delay));
+  }
+  function visibilityChanged() {
+    hello.reset(performance.now());
+    if (!document.hidden) herd.reset(performance.now());
+    scheduleMotion();
+    if (!document.hidden) paint(true);
+  }
+  document.addEventListener("visibilitychange", visibilityChanged);
+  const board = scene.closest(".game-board") ?? scene;
+  function activity() {
+    if (hello.reset(performance.now())) paint(true);
+  }
+  for (const event of ["pointerdown", "keydown", "wheel", "input"]) {
+    board.addEventListener(event, activity, {
+      capture: true,
+      passive: true,
+      signal: events.signal,
+    });
+  }
   observer.observe(scene);
   function render(
     list: readonly Plot[],
@@ -427,7 +550,12 @@ export function createScene(
     avatar = farm.avatar ?? {};
     bounds = farm.bounds ?? initialBounds;
     availableExpansion = actions.canMove()
-      ? expansionOffer(bounds, levelOf(farm.xp ?? 0), farm.greenCoins ?? 0)
+      ? expansionOffer(
+          bounds,
+          levelOf(farm.xp ?? 0),
+          farm.greenCoins ?? 0,
+          farm.coins ?? 0,
+        )
       : null;
     plots = list.map((p) => ({
       ...p,
@@ -450,21 +578,33 @@ export function createScene(
     byPlot = new Map(plots.map((p) => [cellKey(p), p]));
     if (state !== structure) {
       structure = state;
-      window.clearInterval(animalTimer);
-      if (objects.some((o) => Object.hasOwn(animalArt, o.kind))) {
-        animalTimer = window.setInterval(() => {
-          if (motion && !document.hidden && !animation && scene.isConnected)
-            paint(true);
-        }, 110);
-      }
+      hasMill = objects.some((o) => o.kind === "moinho");
+      herd.sync(
+        objects
+          .filter((o) => Object.hasOwn(animalArt, o.kind))
+          .map((o) => o.id),
+        performance.now(),
+        new Set(
+          objects
+            .filter((o) => o.kind === "galinha" || o.kind === "galinha-branca")
+            .map((o) => o.id),
+        ),
+      );
+      scheduleMotion();
       byObject = new Map();
       for (const object of objects) {
         byObject.set(tileKey(object), object);
+        if (object.wide)
+          for (const point of extraCells(object, object))
+            byObject.set(tileKey(point), object);
         if (usesQuarter(object)) byObject.set(cellKey(object), object);
       }
       blocked = new Set([
         ...byPlot.keys(),
         ...objects.filter((o) => o.blocking && !usesQuarter(o)).map(tileKey),
+        ...objects
+          .filter((o) => o.wide)
+          .flatMap((o) => extraCells(o, o).map(tileKey)),
       ]);
       if (
         input.gesture?.source &&
@@ -542,16 +682,26 @@ export function createScene(
     stop();
     paint(true);
   };
+  render.beginMove = (object: WorldObject) => {
+    moveSource = targetAt(object);
+    if (usesQuarter(object))
+      cursor.slot = slotAt(object.kind, 0.5, 0.5, object.rotation);
+    paint(true);
+  };
   render.setTool = (value: Tool, seed?: string) => {
     input.setTool(value, seed);
     tool = value;
+    if (!tool.startsWith("relocate:")) moveSource = null;
     cursor = integerCell(player);
     if (tool.startsWith("animal:"))
       cursor.slot = slotAt(tool.split(":")[2], 0.5, 0.5);
     paint(true);
   };
   render.setMotion = (value: boolean) => {
+    if (motion !== Boolean(value)) hello.reset(performance.now());
+    if (!motion && value) herd.reset(performance.now());
     motion = Boolean(value);
+    scheduleMotion();
     renderer.invalidateBackground();
     paint(true);
     if (!motion && route.length) {
@@ -574,7 +724,8 @@ export function createScene(
   render.close = () => {
     closed = true;
     cancelAnimationFrame(ownerAnimation);
-    window.clearInterval(animalTimer);
+    window.clearTimeout(animalTimer);
+    document.removeEventListener("visibilitychange", visibilityChanged);
     renderer.close();
     queue.close();
     input.releaseGesture();

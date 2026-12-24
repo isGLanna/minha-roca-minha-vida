@@ -143,3 +143,8 @@
     width: 208px;
   }
 }
+@media (max-width: 950px) {
+  .game-board:has(#release-tool:not([hidden])) .zefa {
+    bottom: calc(var(--hud-gap) + var(--hud-size) + 106px);
+  }
+}

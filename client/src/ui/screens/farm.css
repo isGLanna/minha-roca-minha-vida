@@ -20,6 +20,15 @@
     0 3px 0 #4b574228,
     0 8px 22px #243f2b26;
 }
+body:has(:where(.game-board.is-expanded)) {
+  overflow: hidden;
+}
+.game-board.is-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+.game-board.is-expanded,
 .game-board:fullscreen {
   width: 100vw;
   height: 100dvh;
@@ -147,6 +156,22 @@
 .soil-canvas {
   pointer-events: none;
 }
+.early-harvest-warning {
+  position: absolute;
+  z-index: 9000;
+  pointer-events: none;
+  width: max-content;
+  box-sizing: border-box;
+  max-width: min(90%, 18rem);
+  left: clamp(min(45%, 9rem), var(--pointer-x), 100% - min(45%, 9rem));
+  color: #fffbed;
+  -webkit-text-stroke: 3px #402414;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 2px #26160e99;
+  font: 700 0.85rem / 1.3 var(--hud-font);
+  text-align: center;
+  transform: translate(-50%, -100%) translateY(-14px);
+}
 .plot-target {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -181,7 +206,6 @@
 .hud-social,
 .hud-visit,
 .hud-market,
-.hud-tools,
 .hud-hint {
   position: absolute;
 }
@@ -325,8 +349,7 @@
 
 .hud-balances,
 .hud-library,
-.hud-market,
-.hud-tools {
+.hud-market {
   display: flex;
   align-items: center;
   gap: clamp(7px, 0.85vw, 15px);
@@ -466,7 +489,7 @@
 .hud-market {
   right: var(--hud-gap);
   align-items: end;
-  gap: clamp(14px, 1.2vw, 20px);
+  gap: clamp(18px, 1.45vw, 24px);
 }
 .hud-visit {
   right: var(--hud-gap);
@@ -502,17 +525,12 @@
 .game-board.visiting .hud-visit {
   display: block;
 }
-.game-board.visiting :is(.hud-market, #tool-till, #seed-picker) {
+.game-board.visiting .hud-market {
   display: none;
 }
 .hud-person:disabled {
   opacity: 1;
   pointer-events: none;
-}
-.hud-tools {
-  bottom: calc(var(--hud-gap) + 7px);
-  left: 50%;
-  transform: translateX(-50%);
 }
 .hud-control {
   --face: url("../../../../assets/ui/hud/blue.png");
@@ -544,6 +562,9 @@
   --face: url("../../../../assets/ui/hud/red.png");
 }
 #release-tool {
+  position: absolute;
+  right: calc(100% + 13px);
+  bottom: 4px;
   width: 36px;
   height: 36px;
   cursor: pointer;
@@ -1407,54 +1428,92 @@ body:has(.game-board.hide-hints [data-tooltip]:is(:hover, :focus)) .tooltip {
 .game-board dialog.game-panel[data-panel="character"] {
   inset: 0;
   margin: auto;
-  width: min(605px, 96%);
+  width: min(1020px, 96%);
+  height: 640px;
+  container-type: size;
   max-height: calc(100% - 26px);
-  background:
-    url("../../../../assets/ui/cedar.svg"), linear-gradient(#c77e38, #9b5223);
-  border-color: #552c14;
+  background: #e6f4ed;
+  border-color: #315e4b;
 }
 .game-panel[data-panel="character"] #game-panel-title {
   text-align: center;
   padding-inline: 44px;
+  color: #234e3a;
+  text-shadow: none;
+  background: #e6f4ed;
 }
 .character-sheet {
   display: grid;
-  grid-template-columns: 36% minmax(0, 1fr);
+  grid-template-columns: 30% minmax(0, 1fr);
   gap: 12px;
-  align-items: center;
 }
-.portrait-frame {
-  background: radial-gradient(
-    ellipse at 50% 55%,
-    #fffec1,
-    #ffd86c 62%,
-    #f09539
-  );
-  border: 4px solid #ffecad;
-  box-shadow:
-    0 0 0 3px #754319,
-    0 5px #613312;
-  border-radius: 50%;
-  overflow: hidden;
-  margin: 5px;
+.character-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-height: max(185px, calc(100cqh - 148px));
+  overflow: auto;
 }
 .game-panel .avatar-preview {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.character-preview {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  background: radial-gradient(ellipse at 50% 40%, white, #cae7e4);
+  border-radius: 18px;
+  padding: 10px;
+  min-width: 0;
+  min-height: 0;
+  max-height: max(185px, calc(100cqh - 148px));
 }
 .character-options {
   padding: 12px;
-  color: #553213;
-  background: linear-gradient(#fff7d4, #ffe2a0);
-  border: 2px solid #6d3d1e;
+  color: #274634;
+  background: #fff;
+  border: 2px solid #b0d4c3;
   border-radius: 16px;
-  box-shadow:
-    inset 0 0 0 3px #fff7cc,
-    0 2px #643314;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
-.character-options fieldset,
-.outfit {
+.character-colors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  font-weight: 800;
+}
+.character-colors label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 34px 1fr;
+  column-gap: 5px;
+  cursor: pointer;
+}
+.character-colors [data-rgb] {
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.game-panel .character-colors input[type="color"] {
+  grid-row: span 2;
+  width: 34px;
+  height: 38px;
+  padding: 3px;
+  cursor: pointer;
+}
+.character-colors input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.character-colors input::-webkit-color-swatch {
+  border: 0;
+  border-radius: 5px;
+}
+.character-options fieldset {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
@@ -1463,10 +1522,9 @@ body:has(.game-board.hide-hints [data-tooltip]:is(:hover, :focus)) .tooltip {
   min-width: 0;
   border: 0;
 }
-.character-options legend,
-.character-options .form-field {
+.character-options legend {
   font: 800 0.92rem / 1.4 var(--hud-font);
-  color: #64391f;
+  color: #295341;
   padding: 0 0 5px;
 }
 .character-options .pick-sex {
@@ -1476,8 +1534,8 @@ body:has(.game-board.hide-hints [data-tooltip]:is(:hover, :focus)) .tooltip {
   display: block;
   text-align: center;
   padding: 5px;
-  background: #fff7ce;
-  border: 2px solid #be8440;
+  background: #eef7f3;
+  border: 2px solid #9cbfb1;
   border-radius: 10px;
 }
 .pick-sex :where(input:checked) + b {
@@ -1492,7 +1550,7 @@ body:has(.game-board.hide-hints [data-tooltip]:is(:hover, :focus)) .tooltip {
   position: relative;
   cursor: pointer;
 }
-.character-options input {
+.character-options :where(fieldset) input {
   position: absolute;
   opacity: 0;
   width: 100%;
@@ -1505,11 +1563,11 @@ body:has(.game-board.hide-hints [data-tooltip]:is(:hover, :focus)) .tooltip {
   width: 100%;
   aspect-ratio: 1;
   border-radius: 50%;
-  border: 2px solid #744118;
+  border: 2px solid #739e8b;
   box-shadow:
     inset 0 3px #ffffff65,
     inset 0 -4px #4c260e35;
-  background: #fff5cf;
+  background: #eef7f3;
 }
 .character-options input:checked + * {
   outline: 3px solid #45832c;
@@ -1532,20 +1590,78 @@ body:has(.game-board.hide-hints [data-tooltip]:is(:hover, :focus)) .tooltip {
   outline: 3px dashed #195b8e;
   outline-offset: 2px;
 }
-.character-options .outfit {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin: 0;
+.character-options .wardrobe label:has(:checked)::after {
+  top: -3px;
+  bottom: auto;
 }
-.character-options .form-field {
+.character-options .pick-rosto canvas {
+  max-width: 58px;
+  margin-inline: auto;
+}
+.character-options .wardrobe {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.character-options .hair-list {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.wardrobe:last-child {
+  margin-bottom: 0;
+}
+.style-card {
+  pointer-events: none;
   display: grid;
-  min-width: 0;
-  margin: 0;
-  gap: 4px;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  height: 100%;
+  text-align: center;
+  padding: 4px 1px;
+  background: #eef7f3;
+  border: 2px solid #9cbfb1;
+  border-radius: 12px;
+  font: 700 0.74rem / 1.1 var(--hud-font);
+  overflow-wrap: anywhere;
 }
-.character-options select {
-  width: 100%;
-  min-width: 0;
-  font-size: 0.8rem;
+.wardrobe label:hover .style-card {
+  background: #dcf1e7;
+}
+.wardrobe input:checked + .style-card {
+  background: #e1f698;
+  color: #27491b;
+  border-color: #497926;
+}
+.character-options .wardrobe canvas {
+  width: 52px;
+  height: auto;
+  max-width: 100%;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.character-options .shape-list canvas {
+  width: 74px;
+}
+.shirt-swatch {
+  width: 26px;
+  height: 21px;
+  clip-path: polygon(
+    26% 0,
+    40% 0,
+    45% 13%,
+    55% 13%,
+    60% 0,
+    74% 0,
+    100% 25%,
+    85% 54%,
+    76% 46%,
+    76% 100%,
+    24% 100%,
+    24% 46%,
+    15% 54%,
+    0 25%
+  );
+  box-shadow: inset 0 -5px #0002;
 }
 .character-sheet .form-error,
 .character-sheet button.primary {
@@ -1553,7 +1669,7 @@ body:has(.game-board.hide-hints [data-tooltip]:is(:hover, :focus)) .tooltip {
   justify-self: center;
 }
 .character-sheet .form-error {
-  color: white;
+  color: #a22a26;
 }
 .character-sheet .form-error:empty {
   display: none;
@@ -1568,17 +1684,29 @@ body:has(.game-board.hide-hints [data-tooltip]:is(:hover, :focus)) .tooltip {
     0 3px #5a301a;
   padding: 8px 24px;
 }
-@media (max-width: 540px) {
+@media (max-width: 855px) {
+  .game-board dialog.game-panel[data-panel="character"] {
+    height: 760px;
+  }
   .character-sheet {
+    grid-template-columns: 36% minmax(0, 1fr);
+  }
+  .character-controls {
     grid-template-columns: minmax(0, 1fr);
   }
-  .portrait-frame {
-    width: 100px;
-    justify-self: center;
+}
+@media (max-width: 580px) {
+  .character-sheet {
+    --preview-height: clamp(125px, 26cqh, 198px);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
   }
-  .character-options fieldset {
-    max-width: 285px;
-    margin-inline: auto;
+  .character-preview {
+    height: var(--preview-height);
+    padding: 5px;
+  }
+  .character-controls {
+    max-height: max(115px, calc(100cqh - var(--preview-height) - 146px));
   }
 }
 .game-panel .guide {
@@ -1601,6 +1729,19 @@ body:has(.game-board.hide-hints [data-tooltip]:is(:hover, :focus)) .tooltip {
 .crop-yields :is(th, td):nth-child(4) {
   color: #35632c;
   font-weight: 800;
+}
+.game-panel .game-pref:has(input[type="range"]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 12px;
+  font-weight: 700;
+}
+#music-volume {
+  flex: 1 1 120px;
+  min-width: 80px;
+  accent-color: #4c823d;
 }
 .game-panel label:has(input[type="checkbox"]) {
   display: flex;
@@ -1978,8 +2119,8 @@ body:has(.game-board.hide-hints [data-tooltip]:is(:hover, :focus)) .tooltip {
   .hud-library {
     top: 52px;
   }
-  .hud-tools {
-    gap: 10px;
+  .hud-market {
+    gap: 15px;
   }
   .hud-library .hud-control {
     width: 38px;
@@ -2014,9 +2155,15 @@ body:has(.game-board.hide-hints [data-tooltip]:is(:hover, :focus)) .tooltip {
 }
 @media (max-width: 500px) {
   .hud-market {
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
+    gap: 12px;
+  }
+  .hud-market .hud-caption:not(.sr-only) {
+    font-size: 0.6rem;
+    padding-inline: 4px;
+  }
+  #release-tool {
+    right: 5px;
+    bottom: calc(100% + 8px);
   }
 }
 @media (max-width: 410px) {
@@ -2036,9 +2183,6 @@ body:has(.game-board.hide-hints [data-tooltip]:is(:hover, :focus)) .tooltip {
   #friends .hud-caption {
     font-size: 0.73rem;
     padding-inline: 6px;
-  }
-  .game-board.visiting .hud-tools {
-    left: 45%;
   }
 }
 @media (max-height: 530px) and (orientation: landscape) {
@@ -2069,9 +2213,6 @@ body:has(.game-board.hide-hints [data-tooltip]:is(:hover, :focus)) .tooltip {
   .hud-wallet {
     min-height: 28px;
   }
-  .hud-tools {
-    gap: 14px;
-  }
   .game-board dialog.game-panel,
   .game-board dialog.game-panel:is([data-panel="book"], [data-panel="seeds"]) {
     --panel-top: 8px;
@@ -2085,13 +2226,13 @@ body:has(.game-board.hide-hints [data-tooltip]:is(:hover, :focus)) .tooltip {
   }
 }
 @media (max-width: 365px) {
-  .hud-tools {
+  .hud-market {
     --hud-size: 36px;
-    gap: 9px;
+    gap: 10px;
   }
-  .hud-tools .hud-caption:not(.sr-only) {
+  .hud-market .hud-caption:not(.sr-only) {
     font-size: 0.57rem;
-    padding-inline: 4px;
+    padding-inline: 2px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2112,7 +2253,7 @@ body:has(main.game-page) {
 body main.game-page {
   min-height: 0;
 }
-main.game-page .game-board:not(:fullscreen) {
+main.game-page .game-board:not(:fullscreen, .is-expanded) {
   height: 100%;
   max-height: 1150px;
 }

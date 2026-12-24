@@ -11,8 +11,9 @@ import type {
   FarmCommand,
   GameState,
 } from "../../entities/model.ts";
+import { fertilizerDoses } from "../../entities/model.ts";
 import type { FarmActions } from "../../network/contracts.ts";
-import { initialBounds } from "../../rendering/camera/world.ts";
+import { initialBounds, usesQuarter } from "../../rendering/camera/world.ts";
 import "./farm.css";
 
 import { createSounds } from "../../audio/sound.ts";
@@ -28,8 +29,10 @@ import {
   crops,
   defaultAvatar,
   initialWorld,
+  stage,
 } from "../../systems/farming/crops.ts";
 import { isMachine } from "../../systems/farming/mechanization.ts";
+import { chooseExpansion } from "../components/expansion.ts";
 import { gamePanels } from "../components/panels.ts";
 import { milestones } from "../components/rewards.ts";
 import { settings } from "../components/settings.ts";
@@ -121,8 +124,65 @@ export function mountFarm(
       (...selection) => {
         const [type, value] = selection;
         if (state.visiting || !canFarm()) return;
+        if (type === "plot" && value.crop) {
+          panels.close();
+          void command(
+            `plot-${value.id}`,
+            { type: "removePlot", plot: value.id, crop: value.crop },
+            "Canteiro removido.",
+          );
+          return;
+        }
         if (type === "object" && isBuilding(value)) setTool("storeBuildings");
         render.removeEntity(...selection);
+      },
+      () => landscape()?.objects ?? [],
+      async (animals) => {
+        if (state.visiting || !canFarm()) return;
+        panels.close();
+        let total = 0;
+        for (const animal of animals) {
+          if (
+            state.visiting ||
+            !(await command(
+              "object-" + animal.id,
+              { type: "collect", object: animal.id },
+              null,
+              animal,
+            ))
+          )
+            break;
+          total++;
+        }
+        if (total === animals.length)
+          notify(
+            total === 1
+              ? "Produção recolhida."
+              : String(total) + " coletas concluídas.",
+          );
+      },
+      (id, crop) => {
+        if (state.visiting || !canFarm()) return;
+        panels.close();
+        void command(
+          `plot-${id}`,
+          { type: "earlyHarvest", plot: id, crop },
+          null,
+        );
+      },
+      (object, mode) => {
+        if (state.visiting || !canFarm()) return;
+        if (mode === "rotate") {
+          void command(
+            `object-${object.id}`,
+            { type: "rotate", object: object.id },
+            "Peça girada.",
+          );
+          return;
+        }
+        panels.close();
+        setTool(`relocate:${usesQuarter(object) ? object.kind : ""}`);
+        render.beginMove(object);
       },
     );
     return details;
@@ -217,6 +277,11 @@ export function mountFarm(
       ["seed-picker", "select"],
     ])
       el(id).setAttribute("aria-pressed", String(tool === value));
+    if (tool.startsWith("relocate:")) {
+      el("tool-hint").textContent =
+        "Mover · escolha o destino ou × para cancelar";
+      return;
+    }
     if (tool === "storeBuildings") {
       el("tool-hint").textContent =
         "Clique nas construções para guardar · × para sair";
@@ -233,12 +298,12 @@ export function mountFarm(
             : "";
   }
   function fertilizerHint() {
-    const qty = state.farm?.inventory.adubo ?? 0;
-    return `Adubo · ${qty} ${qty === 1 ? "saco" : "sacos"} · +25% de ouro nesta safra`;
+    const qty = fertilizerDoses(state.farm?.inventory);
+    return `Adubo · ${qty} ${qty === 1 ? "dose" : "doses"} · 13 unidades por canteiro`;
   }
   function reserveFertilizer(count: number) {
     if (state.visiting || !canFarm()) return false;
-    const stock = state.farm?.inventory.adubo ?? 0;
+    const stock = fertilizerDoses(state.farm?.inventory);
     if (stock > count) return true;
     if (!stock) {
       setTool("walk");
@@ -315,8 +380,16 @@ export function mountFarm(
   const onPlot: PlotAction = (plot, intent, order) => {
     const { id, col, row } = plot;
     const key = `plot-${id}`;
-    if (intent === "harvest")
+    if (intent === "harvest") {
+      if (!state.visiting && plot.crop && stage(plot, serverNow()) === "early")
+        return command(
+          key,
+          { type: "earlyHarvest", plot: id, crop: plot.crop },
+          null,
+          plot,
+        );
       return command(key, { type: "harvest", plot: id }, null, plot);
+    }
     if (state.visiting) return;
     switch (intent) {
       case "till":
@@ -335,7 +408,7 @@ export function mountFarm(
         return command(
           key,
           { type: "fertilize", plot: id },
-          "Solo adubado · +25% de ouro nesta safra.",
+          "Solo adubado · 13 unidades por canteiro.",
         );
       case "plant":
         if (!order?.crop) return;
@@ -357,6 +430,7 @@ export function mountFarm(
   };
   const sceneActions: SceneActions = {
     onWalk: () => sounds.play("andar"),
+    endMove: () => setTool("walk"),
     onBlocked: notify,
     onMachine(item, { col, row }) {
       if (state.visiting || !canFarm()) return;
@@ -403,11 +477,12 @@ export function mountFarm(
         type === "plot" ? "Canteiro movido." : "Objeto movido.",
       );
     },
-    async expand(direction, name) {
+    chooseExpansion: chooseExpansion(panels.open),
+    async expand(direction, name, currency, expectedPrice) {
       if (
         await command(
           "expand",
-          { type: "expand", direction },
+          { type: "expand", direction, currency, expectedPrice },
           `Terreno expandido para ${name.toLowerCase()}.`,
         )
       ) {
@@ -485,10 +560,12 @@ export function mountFarm(
     sounds.play("abrir");
     openDesk((d) => d.openShop());
   };
-  el("book").onclick = () => {
-    sounds.play("abrir");
-    openDesk((d) => d.openNotebook());
-  };
+  for (const id of ["book", "inventory", "gifts"] as const) {
+    el(id).onclick = () => {
+      sounds.play("abrir");
+      openDesk((d) => d.openNotebook(id));
+    };
+  }
   el("wallet-green").onclick = () => openDesk((d) => d.openPacks());
   el("character").onclick = () =>
     void panels.load(import("./character.ts"), ({ customize }) =>
@@ -509,12 +586,51 @@ export function mountFarm(
     setTool("plow");
   };
   el("seed-picker").onclick = () => seeds();
+  const viewport = el("viewport");
+  function setExpanded(expanded: boolean) {
+    board.classList.toggle("is-expanded", expanded);
+    const label = expanded ? "Restaurar tamanho" : "Expandir no navegador";
+    viewport.setAttribute("aria-pressed", String(expanded));
+    viewport.setAttribute("aria-label", label);
+    requiredElement(viewport, ".hud-caption").textContent = label;
+  }
+  viewport.onclick = () =>
+    setExpanded(!board.classList.contains("is-expanded"));
+  setExpanded(false);
   function releaseHand(event: KeyboardEvent) {
     if (event.key !== "Escape" || board.querySelector("dialog[open]")) return;
+    if (
+      !document.fullscreenElement &&
+      board.classList.contains("is-expanded") &&
+      tool === "walk"
+    ) {
+      setExpanded(false);
+      return;
+    }
     render.cancelAction();
     if (tool !== "walk") setTool("walk");
   }
   document.addEventListener("keydown", releaseHand, true);
+  const fullscreen = el("fullscreen");
+  function syncFullscreen() {
+    const active = document.fullscreenElement === board;
+    const label = active ? "Sair da tela cheia" : "Tela cheia";
+    viewport.hidden = active;
+    fullscreen.setAttribute("aria-pressed", String(active));
+    fullscreen.setAttribute("aria-label", label);
+    requiredElement(fullscreen, ".hud-caption").textContent = label;
+  }
+  fullscreen.hidden = !document.fullscreenEnabled;
+  fullscreen.onclick = async () => {
+    try {
+      if (document.fullscreenElement === board) await document.exitFullscreen();
+      else await board.requestFullscreen();
+    } catch {
+      notify("O navegador não permitiu a tela cheia.");
+    }
+  };
+  document.addEventListener("fullscreenchange", syncFullscreen);
+  syncFullscreen();
   const map = requiredElement(main, ".map-toggle");
   function markView(wide: boolean) {
     whole = wide;
@@ -571,7 +687,7 @@ export function mountFarm(
       if (!farm?.inventory[tool]) setTool("walk");
       else el("tool-hint").textContent = machineHint();
     }
-    const stock = farm?.inventory.adubo ?? 0;
+    const stock = fertilizerDoses(farm?.inventory);
     if (tool === "fertilize") {
       if (!stock) setTool("walk");
       else el("tool-hint").textContent = fertilizerHint();
@@ -642,6 +758,7 @@ export function mountFarm(
       board.removeEventListener("pointerdown", wakeAudio, true);
       board.removeEventListener("keydown", wakeAudio, true);
       sounds.dispose();
+      document.removeEventListener("fullscreenchange", syncFullscreen);
       document.removeEventListener("keydown", releaseHand, true);
       panels.dispose();
       render.close();

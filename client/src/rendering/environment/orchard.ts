@@ -202,13 +202,13 @@ function brotos(
 function maca(ctx: Context, x: number, y: number) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(0.53, 0.53);
+  ctx.scale(0.7, 0.7);
   line(ctx, "M0-3.7Q0-6 1.8-7.3", casca, 1.4);
   shape(ctx, "M0-5Q-0.5-8.8-5.7-8.5Q-5.2-5.1 0-5Z", "#b1d65b");
   recorte(
     ctx,
     "M0-3.7C7.2-7.8 9.5 2.8 3.6 6.5Q1.7 7.3 0 6.3Q-2 7.2-4.1 5.8C-9.3 0.6-6.9-7.4 0-3.7Z",
-    "#ec573b",
+    "#ff4835",
     "#712e26",
     1.6,
   );
@@ -221,75 +221,47 @@ function maca(ctx: Context, x: number, y: number) {
   ctx.restore();
 }
 
-const macieira = desenho((ctx, pronto) => {
+const macieira = desenho((ctx, ready) => {
+  // A bifurcação fica à vista mesmo quando os galhos estão carregados.
   tronco(
     ctx,
-    "M38 89Q45 84 44 68L39 58L32 52L36 48L47 57L48 43L54 43L55 57L68 48L72 53L58 68Q55 85 62 89Q51 93 38 89Z",
-    "M50 90Q54 82 52 68L59 57L70 51L71 53L57 68Q55 85 61 89Z",
-    "M42 85Q48 76 45 65L47 65Q51 77 47 87Z",
-    "M48 72Q51 80 48 85M55 69L54 76M44 86L42 88",
+    "M36 90Q48 82 43 69L26 54L31 50L47 61L45 36L52 36L54 58L69 43L74 48Q58 66 56 71Q54 83 63 89L53 88L49 92L44 89Z",
+    "M49 91Q54 79 50 68L71 46L73 48Q58 66 56 71Q54 83 62 89L53 87Z",
+    "M41 88Q50 79 44 67L32 56L47 65Q52 78 45 86Z",
+    "M47 69Q51 74 49 80M54 71L53 77M48 84L45 88",
   );
-  const copa =
-    "M14 43Q8 38 12 31Q13 23 24 22Q24 15 34 14Q40 8 50 12Q57 8 65 16Q75 15 79 23Q88 23 91 32Q96 39 89 46Q90 55 79 58Q76 65 65 64Q58 70 50 65Q39 71 33 64Q22 67 17 58Q8 54 14 43Z";
-  shape(ctx, copa, "#659e3b");
-  shape(
-    ctx,
-    "M14 43Q22 52 33 49Q38 57 49 53Q55 58 66 53Q76 56 83 47Q87 44 89 37Q94 41 89 46Q90 55 79 58Q76 65 65 64Q58 70 50 65Q39 71 33 64Q22 67 17 58Q8 54 14 43Z",
-    "#467c39",
-  );
-  shape(
-    ctx,
-    "M15 34Q16 26 27 25Q28 17 37 17Q43 11 51 16Q57 12 63 18Q70 20 73 26Q80 26 82 33Q72 30 66 35Q57 31 50 38Q43 32 36 38Q27 33 22 40Q17 39 15 34Z",
-    "#98c74a",
-  );
-  shape(
-    ctx,
-    "M23 28Q28 26 31 26Q31 19 39 20Q44 14 51 17Q43 19 40 25Q31 23 29 32Z",
-    "#c5e56d",
-  );
-  line(
-    ctx,
-    "M14 43Q20 42 23 45M31 51Q38 46 46 50M56 56Q62 50 71 52M73 36Q77 32 83 35",
-    "#518332",
-    1.4,
-  );
-  line(ctx, copa, foliage, 2.2);
-  brotos(
-    ctx,
-    [
-      [28, 37],
-      [49, 27],
-      [68, 31],
-      [78, 49],
-      [42, 57],
-      [23, 54],
-    ],
-    "#b3d75b",
-    "#79ab3f",
-  );
+  oval(ctx, 48, 75, 1.7, 2.7, -0.24, "#72402a");
+  const lime = ["#427731", "#75ab38", "#acda46", "#e1f57a"] as const;
+  const green = ["#295c39", "#4d923a", "#92c747", "#cae963"] as const;
+  ramo(ctx, 42, 38, 60, 40, green);
+  ramo(ctx, 71, 42, 39, 40, green);
+  ramo(ctx, 28, 49, 43, 35, lime);
+  ramo(ctx, 51, 26, 49, 41, lime);
+  ramo(ctx, 52, 47, 32, 25, green);
   estacao(ctx, [
-    [51, 15, 47],
-    [26, 28, 30],
-    [75, 29, 32],
-    [46, 46, 26],
-    [68, 53, 17],
+    [50, 12, 36],
+    [25, 25, 25],
+    [72, 30, 28],
+    [26, 39, 29],
+    [52, 42, 21],
   ]);
-  const frutos: readonly Ponto[] = [
-    [25, 42],
-    [45, 33],
-    [64, 47],
-    [78, 39],
-    [47, 58],
-  ];
-  if (pronto) {
-    for (const [x, y] of frutos) maca(ctx, x, y);
+  if (!ready) return;
+  for (const [x, y] of [
+    [38, 28],
+    [58, 21],
+    [73, 40],
+    [19, 51],
+    [36, 57],
+    [54, 49],
+  ]) {
+    maca(ctx, x, y);
   }
 });
 
 function manga(ctx: Context, x: number, y: number) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(0.57, 0.57);
+  ctx.scale(0.71, 0.71);
   line(ctx, "M-1-5Q-3-8-1.4-9.5", "#4c5a27", 1.45);
   recorte(
     ctx,
@@ -312,68 +284,68 @@ function manga(ctx: Context, x: number, y: number) {
   ctx.restore();
 }
 
-const mangueira = desenho((ctx, pronto) => {
+function mangoLeaves(ctx: Context, x: number, y: number, size: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  const fan =
+    "M-19 8Q-16-3-9-4Q-5-11 3-9Q13-10 19 6L13 3L15 10Q8 8 5 4L2 12Q-3 10-5 4L-12 11L-11 4Z";
+  recorte(ctx, fan, "#266349", foliage, 1.45);
+  shape(
+    ctx,
+    "M-17 5Q-10-7-2-6Q9-13 17 3L8-1L12 7L2 0L1 9L-4 0L-10 8L-8 0Z",
+    "#479754",
+  );
+  shape(
+    ctx,
+    "M-13 1Q-9-5-4-5Q1-12 12-3Q7-5 3-4L8 0Q1-3-2-2L-1 4L-5-3Z",
+    "#86c449",
+  );
+  shape(ctx, "M-7-3Q-3-8 4-7Q-2-6-3-4Z", "#c7ea69");
+  ctx.restore();
+}
+
+const mangueira = desenho((ctx, ready) => {
   tronco(
     ctx,
-    "M36 88Q44 83 44 71L43 60L29 55L32 50L46 54L45 40L52 39L54 53L71 42L75 47L58 62Q56 72 58 83L64 88Q55 91 50 91Q42 91 36 88Z",
-    "M50 91Q54 84 52 72L53 62L73 44L74 47L58 62Q56 72 58 83L64 88Q55 91 50 91Z",
-    "M41 86L46 80Q48 74 46 63L49 65Q52 81 46 87Z",
-    "M47 68Q50 71 48 75M54 74Q54 81 57 86M49 84L48 88",
+    "M33 89Q51 82 40 64Q25 59 20 45L26 42Q33 54 45 54L49 34L57 36L54 56Q71 51 77 38L82 42Q78 59 56 65Q53 80 68 89L55 87L51 92L43 89Z",
+    "M49 91Q54 81 49 64Q71 54 80 42Q77 58 56 65Q53 80 67 89L55 86Z",
+    "M39 88Q50 78 42 63L31 55Q50 60 49 76L45 85Z",
+    "M46 67Q50 77 45 82M54 81L59 86M58 60L66 56",
   );
-  const copa =
-    "M6 44Q7 35 19 33Q19 26 30 24Q36 15 50 19Q56 13 68 18Q77 18 81 24Q91 26 90 35Q96 40 94 49Q92 56 83 56Q79 64 69 63Q60 69 50 64Q42 68 33 63Q22 66 17 59Q6 58 8 51Q4 48 6 44Z";
-  shape(ctx, copa, "#3d8347");
-  shape(
-    ctx,
-    "M7 45Q16 51 28 47Q35 55 48 50Q56 56 68 50Q82 53 92 43L94 48Q92 56 83 56Q79 64 69 63Q60 69 50 64Q42 68 33 63Q22 66 17 59Q6 58 8 51Q4 48 7 45Z",
-    "#2f683f",
-  );
-  shape(
-    ctx,
-    "M10 43Q16 36 23 36Q23 30 34 28Q38 20 51 23Q59 17 67 22Q75 21 79 28Q85 28 87 34Q74 30 68 36Q57 31 51 38Q39 33 32 42Q21 38 16 46Z",
-    "#75b44b",
-  );
-  shape(
-    ctx,
-    "M28 34Q31 30 37 30Q40 23 50 25Q58 20 65 23Q56 25 52 30Q44 27 39 34Z",
-    "#a9d26a",
-  );
-  line(
-    ctx,
-    "M15 48Q23 45 28 47M38 53Q45 48 52 51M60 45Q71 39 78 42M72 57Q82 50 88 52",
-    "#579a47",
-    1.7,
-  );
-  line(ctx, copa, foliage, 2.2);
-  for (const [x, y] of [
-    [19, 42],
-    [34, 38],
-    [49, 35],
-    [62, 27],
-    [75, 38],
-    [32, 56],
-    [58, 58],
-    [84, 49],
+  // Folhas compridas em leques sobrepostos e mangas pendentes em pares.
+  for (const [x, y, size] of [
+    [48, 43, 1.62],
+    [24, 48, 1.13],
+    [76, 45, 1.08],
+    [35, 32, 1.28],
+    [67, 32, 1.13],
+    [50, 24, 1.14],
+    [48, 45, 1.04],
   ]) {
-    folha(ctx, x - 2.4, y - 1.5, -0.42, "#8ec45a");
-    folha(ctx, x + 2.2, y - 1.8, -0.72, "#a6d26a");
-    folha(ctx, x + 0.9, y + 2, -0.29, "#6faf50");
+    mangoLeaves(ctx, x, y, size);
   }
   estacao(ctx, [
-    [52, 21, 50],
-    [78, 31, 27],
-    [21, 39, 32],
-    [62, 43, 29],
-    [39, 54, 17],
+    [49, 17, 34],
+    [29, 27, 24],
+    [71, 26, 26],
+    [20, 42, 24],
+    [49, 39, 26],
+    [79, 39, 22],
   ]);
-  const frutos: readonly Ponto[] = [
-    [22, 52],
-    [44, 46],
-    [62, 55],
-    [80, 44],
-  ];
-  if (pronto) {
-    for (const [x, y] of frutos) manga(ctx, x, y);
+  if (!ready) return;
+  for (const [x, y] of [
+    [20, 59],
+    [42, 42],
+    [58, 56],
+    [80, 53],
+  ]) {
+    ctx.save();
+    ctx.translate(x, y);
+    line(ctx, "M0-12L-3-3M0-12L4-6", "#604521", 1.3);
+    manga(ctx, 3.8, -2);
+    manga(ctx, -3, 1);
+    ctx.restore();
   }
 });
 

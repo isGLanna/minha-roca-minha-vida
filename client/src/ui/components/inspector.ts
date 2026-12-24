@@ -2,7 +2,11 @@ import { requiredElement } from "@platform/components/index";
 import type { EntitySelection, Tool } from "../../engine/scene/types.ts";
 import { isBuilding } from "../../entities/buildings.ts";
 import type { Plot, PublicFarm, WorldObject } from "../../entities/model.ts";
-import { harvestCoins, objectNames } from "../../entities/model.ts";
+import {
+  harvestCoins,
+  harvestUnits,
+  objectNames,
+} from "../../entities/model.ts";
 import { renderWorldItem } from "../../rendering/camera/world.ts";
 import { animalArt } from "../../rendering/characters/animals.ts";
 import { renderSeed } from "../../rendering/environment/crops.ts";
@@ -12,7 +16,10 @@ import {
   harvestCountdown,
   stage,
 } from "../../systems/farming/crops.ts";
-import { interaction } from "../../systems/interaction/interaction.ts";
+import {
+  interaction,
+  producerReady,
+} from "../../systems/interaction/interaction.ts";
 import type { gamePanels } from "./panels.ts";
 
 type EntityValue = Plot | WorldObject;
@@ -25,10 +32,11 @@ const phases = {
   seed: "Semente",
   growing1: "Broto",
   growing2: "Planta jovem",
+  early: "Colheita precoce",
   ready: "Pronto para colher",
   rotten: "Plantação apodrecida",
 };
-const fertileSoil = "Terra escura · Adubada (+25% em moedas)";
+const fertileSoil = "Terra escura · Adubada (13 unidades)";
 const animals = new Set(Object.keys(animalArt));
 class Entity<T extends EntityValue> {
   readonly value: T;
@@ -48,6 +56,13 @@ class Entity<T extends EntityValue> {
     return [
       this.category + (quantity > 1 ? ` · ${quantity} unidades` : ""),
       `Coluna ${col} · Linha ${row}`,
+      ...("wide" in this.value && this.value.wide
+        ? [
+            this.value.kind === "curral"
+              ? "Ocupa quatro quadrados (2 × 2)."
+              : "Ocupa dois quadrados vizinhos.",
+          ]
+        : []),
       ...("growAt" in this.value && this.value.growAt
         ? [
             "Cresce até " +
@@ -62,7 +77,8 @@ class Entity<T extends EntityValue> {
     ];
   }
   draw(canvas: HTMLCanvasElement, _now: number) {
-    if ("kind" in this.value) renderWorldItem(canvas, this.value.kind);
+    if ("kind" in this.value)
+      renderWorldItem(canvas, this.value.kind, true, this.value.rotation);
     else canvas.hidden = true;
   }
 }
@@ -85,9 +101,7 @@ class Soil extends Entity<Plot> {
       );
     else if (this.value.fertilized) lines.push(fertileSoil);
     else if (!visiting)
-      lines.push(
-        "Use 1 saco de adubo antes da maturação para receber 25% a mais em moedas.",
-      );
+      lines.push("Use 1 dose antes de plantar para colher 13 unidades (+30%).");
     return lines;
   }
 }
@@ -107,11 +121,18 @@ class Plant extends Entity<PlantedPlot> {
     if (phase === "rotten")
       return [phases.rotten, "Recompensa · 0 moedas · 0 XP"];
     const coins = harvestCoins(crop.payout, plot.fertilized);
+    if (phase === "early" && !visiting)
+      return [
+        `Colheita precoce · ${Math.floor(coins / 2)} moedas (50%) · ${crop.xp} XP`,
+        `Em ${harvestCountdown(Date.parse(plot.readyAt) - now)} · ${harvestUnits(plot.fertilized)} × ${crop.payout} = ${coins} moedas`,
+        "Colher agora encerra a safra.",
+      ];
     const reward = visiting
       ? `Recompensa · ${coins} moedas para o dono · ${crop.xp} XP cada`
       : `Recompensa · ${coins} moedas · ${crop.xp} XP`;
     const lines = [
       `Colheita em ${harvestCountdown(Date.parse(plot.readyAt) - now)}`,
+      `${harvestUnits(plot.fertilized)} unidades · ${crop.payout} moedas por unidade`,
       reward,
     ];
     if (phase === "ready" && plot.rotAt)
@@ -147,8 +168,8 @@ class ProducingObject extends Entity<WorldObject> {
     const ready = phase === "ready";
     lines.push(
       ready
-        ? phases.ready
-        : `${p.label} em produção · Colheita em ${duration(Math.ceil((Date.parse(p.readyAt) - now) / 1000))}`,
+        ? `${p.label} disponível para recolher`
+        : `${p.label} em produção · Coleta em ${duration(Math.ceil((Date.parse(p.readyAt) - now) / 1000))}`,
     );
     lines.push(
       `${p.label} × ${p.quantity} · Ciclo de ${duration(p.cooldownSeconds)}`,
@@ -172,7 +193,7 @@ class ProducingObject extends Entity<WorldObject> {
               " no inventário em até " +
               days +
               (days === 1 ? " dia" : " dias")
-          : baby + " a caminho. Confira o inventário após a próxima ação.",
+          : `${baby} a caminho. Confira o inventário após a próxima ação.`,
       );
     }
     if (visiting)
@@ -180,11 +201,18 @@ class ProducingObject extends Entity<WorldObject> {
         `Você e o dono ganham ${p.xp} XP cada. O dono recebe os produtos e as moedas.`,
       );
     if (ready)
-      lines.push("Clique com o botão direito ou mantenha o toque para colher.");
+      lines.push(
+        "Clique com o botão direito ou mantenha o toque para recolher.",
+      );
     return lines;
   }
   draw(canvas: HTMLCanvasElement, now: number) {
-    renderWorldItem(canvas, this.value.kind, this.phase(now) === "ready");
+    renderWorldItem(
+      canvas,
+      this.value.kind,
+      this.phase(now) === "ready",
+      this.value.rotation,
+    );
   }
 }
 
@@ -214,7 +242,7 @@ function removal(
   remove: Remove,
 ) {
   const [type, value] = selection;
-  if (type === "plot" && value.crop) return;
+
   const area = document.createElement("div");
   area.className = "entity-removal";
   const note = document.createElement("p");
@@ -224,7 +252,34 @@ function removal(
   button.dataset.remove = type;
   const submit = () => remove(...selection);
   button.onclick = submit;
-  if (type === "plot") {
+  function ask(message: string, label: string) {
+    note.textContent = message;
+    note.setAttribute("role", "alert");
+    const cancel = document.createElement("button");
+    const confirm = document.createElement("button");
+    cancel.type = confirm.type = "button";
+    cancel.className = "button";
+    confirm.className = "button primary";
+    cancel.textContent = "Cancelar";
+    confirm.textContent = label;
+    cancel.onclick = () => {
+      note.textContent = "";
+      area.replaceChildren(note, button);
+      button.focus();
+    };
+    confirm.onclick = submit;
+    area.replaceChildren(note, cancel, confirm);
+    cancel.focus();
+  }
+  if (type === "plot" && value.crop) {
+    button.textContent = "Remover canteiro";
+    button.onclick = () =>
+      ask(
+        "A plantação será descartada sem colheita, moedas ou XP." +
+          (value.fertilized ? " O adubo volta ao inventário." : ""),
+        "Descartar e remover",
+      );
+  } else if (type === "plot") {
     button.textContent = "Remover canteiro";
     if (value.fertilized) note.textContent = "O adubo volta ao inventário.";
   } else {
@@ -238,48 +293,49 @@ function removal(
         "Depois, clique em outras construções para guardá-las também.";
     }
     if (value.production || value.kind === "boi") {
-      button.onclick = () => {
-        note.textContent =
+      button.onclick = () =>
+        ask(
           value.kind === "boi" || value.kind === "cavalo"
             ? "Guardar o último macho reinicia o prazo das crias."
             : value.birthAt
               ? "Guardar reinicia a produção e o prazo da cria."
-              : "A produção atual será perdida. Ao recolocar, começa um novo ciclo.";
-        note.setAttribute("role", "alert");
-        const cancel = document.createElement("button");
-        cancel.type = "button";
-        cancel.className = "button";
-        cancel.textContent = "Cancelar";
-        cancel.onclick = () => {
-          note.textContent = "";
-          area.replaceChildren(note, button);
-          button.focus();
-        };
-        const confirm = document.createElement("button");
-        confirm.type = "button";
-        confirm.className = "button primary";
-        confirm.textContent = "Confirmar";
-        confirm.onclick = submit;
-        area.replaceChildren(note, cancel, confirm);
-        cancel.focus();
-      };
+              : "A produção atual será perdida. Ao recolocar, começa um novo ciclo.",
+          "Confirmar",
+        );
     }
   }
   area.append(note, button);
   body.append(area);
 }
 
+const shelters = {
+  curral: {
+    label: "Bovinos",
+    kinds: ["vaca", "boi", "bezerro", "holandesa", "nelore"],
+    action: "Recolher leite",
+  },
+  estabulo: {
+    label: "Equinos",
+    kinds: ["cavalo", "egua", "potro"],
+    action: "Recolher fretes",
+  },
+};
 export function inspector(
   panels: ReturnType<typeof gamePanels>,
   seeds: (id: number) => void,
   act: (tool: Tool, id: number) => void,
   remove: Remove,
+  herd: () => readonly WorldObject[],
+  collect: (animals: WorldObject[]) => Promise<void>,
+  earlyHarvest: (id: number, crop: string) => void,
+  edit: (object: WorldObject, mode: "move" | "rotate") => void,
 ) {
   let selected: {
     value: EntityValue;
     lines: HTMLElement;
     item: ReturnType<typeof entity>;
     phase?: string;
+    refreshHerd?: (now: number) => void;
     visiting: boolean;
   } | null;
   function inspect(selection: EntitySelection, now: number, visiting: boolean) {
@@ -308,6 +364,11 @@ export function inspector(
         controls.append(button);
         return button;
       };
+      if (phase === "early" && value.crop) {
+        const crop = value.crop;
+        option("Colher agora (50%)", () => earlyHarvest(value.id, crop));
+        option("Esperar amadurecer", () => panels.close());
+      }
       if (phase === "empty") option("Escolher semente", () => seeds(value.id));
       const plow = interaction(value, undefined, "plow", visiting, now).left;
       if (plow)
@@ -315,7 +376,7 @@ export function inspector(
           act("plow", value.id),
         );
       else if (interaction(value, undefined, "fertilize", visiting, now).left) {
-        const label = "Adubar · 1 saco";
+        const label = "Adubar · 1 dose";
         const button = option("", () => act("fertilize", value.id));
         button.classList.add("fertilize-plot");
         button.title = label;
@@ -327,13 +388,73 @@ export function inspector(
       }
       if (controls.childElementCount) body.append(controls);
     }
+    let refreshHerd: ((now: number) => void) | undefined;
+    if (
+      type === "object" &&
+      (value.kind === "curral" || value.kind === "estabulo")
+    ) {
+      const group = shelters[value.kind];
+      const summary = document.createElement("p");
+      const button = document.createElement("button");
+      button.className = "button primary";
+      button.type = "button";
+      body.append(summary);
+      if (!visiting) body.append(button);
+      refreshHerd = (time) => {
+        const members = herd().filter((o) => group.kinds.includes(o.kind));
+        const ready = members.filter((o) => producerReady(o, time));
+        const next = Math.min(
+          ...members.map((o) =>
+            o.production ? Date.parse(o.production.readyAt) : Infinity,
+          ),
+        );
+        const births = members.filter((o) => o.birthAt).length;
+        const growing = members.filter((o) => o.growAt).length;
+        const count = members.reduce((total, o) => total + o.quantity, 0);
+        summary.textContent =
+          group.label +
+          " na fazenda: " +
+          count +
+          (growing ? ` · Em crescimento: ${growing}` : "") +
+          (births ? ` · Nascimentos previstos: ${births}` : "") +
+          (ready.length
+            ? " · " + ready.length + " coletas disponíveis"
+            : Number.isFinite(next)
+              ? " · Próxima coleta em " +
+                duration(Math.ceil((next - time) / 1000))
+              : "");
+        button.textContent = ready.length
+          ? `${group.action} (${ready.length})`
+          : group.action;
+        button.disabled = !ready.length;
+        button.onclick = () => {
+          button.disabled = true;
+          void collect(ready);
+        };
+      };
+    }
+    if (type === "object" && !visiting) {
+      const controls = document.createElement("div");
+      controls.className = "entity-actions";
+      for (const mode of ["move", "rotate"] as const) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "button";
+        button.textContent = mode === "move" ? "Mover" : "Girar";
+        button.dataset.edit = mode;
+        button.onclick = () => edit(value, mode);
+        controls.append(button);
+      }
+      body.append(controls);
+    }
     if (!visiting) removal(body, selection, remove);
     item.draw(canvas, now);
-    selected = { value, lines, item, phase, visiting };
+    selected = { value, lines, item, phase, visiting, refreshHerd };
     describe(now, visiting);
   }
   function describe(now: number, visiting: boolean) {
     if (!selected) return;
+    selected.refreshHerd?.(now);
     const { lines, item } = selected;
     const details = item.info(now, visiting);
     details.forEach((detail, index) => {

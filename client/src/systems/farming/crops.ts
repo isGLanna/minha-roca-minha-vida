@@ -9,6 +9,7 @@ export type CropStage =
   | "ready"
   | "seed"
   | "growing1"
+  | "early"
   | "growing2";
 interface Crop {
   name: string;
@@ -26,7 +27,18 @@ interface Crop {
 export const crops: Record<string, Crop> = {};
 export let initialWorld: CropResponse["world"] | undefined;
 const names: Readonly<Record<string, string>> = {
+  couve: "Couve",
+  quiabo: "Quiabo",
+  "batata-doce": "Batata-doce",
+  mandioca: "Mandioca",
+  maxixe: "Maxixe",
+  chuchu: "Chuchu",
+  jilo: "Jiló",
+  "pimenta-malagueta": "Pimenta-malagueta",
+  inhame: "Inhame",
+  taioba: "Taioba",
   milho: "Milho",
+  trigo: "Trigo",
   mutante: "Semente mutante",
   mirtilo: "Mirtilo",
   pitaya: "Pitaya",
@@ -123,6 +135,7 @@ export function stage(plot: Plot, now: number): CropStage {
   if (now >= ready) return "ready";
   const elapsed = (now - planted) / (ready - planted);
   if (elapsed < 1 / 3) return "seed";
+  if (elapsed >= 0.8) return "early";
   return elapsed < 2 / 3 ? "growing1" : "growing2";
 }
 const sampleFractions: Record<number, number> = { 1: 0.75, 4: 0.4, 6: 0.04 };

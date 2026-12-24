@@ -7,6 +7,7 @@ import type {
   Target,
 } from "../../engine/scene/types.ts";
 import { updateSeason, weatherLayer } from "../../engine/seasons.ts";
+import { extraCells } from "../../entities/buildings.ts";
 import { fits, footprint } from "../../entities/footprint.ts";
 import { stage } from "../../systems/farming/crops.ts";
 import {
@@ -16,6 +17,7 @@ import {
 } from "../../systems/farming/mechanization.ts";
 import {
   actionMs,
+  collectionFor,
   producerReady,
 } from "../../systems/interaction/interaction.ts";
 import type { expansionControls } from "../../ui/components/expansion.ts";
@@ -60,8 +62,8 @@ function sceneCanvas(scene: HTMLElement, selector: string) {
   return canvas;
 }
 
-function outline(slot?: number, kind?: string) {
-  const { width, height } = footprint(slot, kind);
+function outline(slot?: number, kind?: string, rotation = 0) {
+  const { width, height } = footprint(slot, kind, rotation);
   const path = new Path2D();
   for (const [u, v] of [
     [-1, -1],
@@ -112,10 +114,25 @@ export function createRenderer(
         : source.type === "object"
           ? source.value.kind
           : undefined;
-    const [x, y] = cellPoint({ ...cell, kind });
+    const rotation =
+      typeof source !== "string" && source.type === "object"
+        ? source.value.rotation
+        : 0;
+    const wide =
+      typeof source !== "string" &&
+      source.type === "object" &&
+      source.value.wide
+        ? source.value
+        : undefined;
+    const [x, y] = cellPoint({
+      ...cell,
+      kind,
+      wide: wide?.wide,
+      rotation,
+    });
     ctx.save();
     ctx.translate(x, y);
-    const tile = outline(cell.slot, kind);
+    const tile = outline(cell.slot, kind, rotation);
     if (cell.slot !== undefined) {
       ctx.lineWidth = 1.5 / camera.scale;
       ctx.strokeStyle = "#fff6ce";
@@ -130,7 +147,15 @@ export function createRenderer(
       }
     }
     ctx.fillStyle = valid ? "#aafa75bb" : "#ff635dcc";
-    ctx.fill(tile);
+    if (wide) {
+      for (const point of [cell, ...extraCells(cell, wide)]) {
+        const [px, py] = project(point.col, point.row);
+        ctx.save();
+        ctx.translate(px - x, py - y);
+        ctx.fill(tile);
+        ctx.restore();
+      }
+    } else ctx.fill(tile);
     ctx.globalAlpha = valid ? 0.84 : 0.44;
     if (typeof source === "string")
       drawObject(ctx, {
@@ -262,7 +287,7 @@ export function createRenderer(
       .filter((o) => producerReady(o, now))
       .map((o) => o.id)
       .join("/");
-    const targetsNow = `${tool}/${backgroundKey}/${structure}/${Math.floor(now / 1000)}/${producers}`;
+    const targetsNow = `${motion}/${tool}/${backgroundKey}/${structure}/${Math.floor(now / 1000)}/${producers}`;
     if (targetKey !== targetsNow) {
       targetKey = targetsNow;
       targets.update(entries, w, h, { camera, tool, now, byObject });
@@ -275,7 +300,8 @@ export function createRenderer(
     const owner = state.owner;
     const nextFrame = [
       JSON.stringify(owner),
-      offer?.cost,
+      offer?.south?.greenCoins,
+      offer?.east?.greenCoins,
       producers,
       visiting,
       backgroundKey,
@@ -320,21 +346,28 @@ export function createRenderer(
         ? cellKey(cursor)
         : null);
     const placing = tool.startsWith("animal:") ? tool.split(":")[2] : undefined;
-    if (active && !preview && !placing) {
+    if (active && !preview && !placing && !state.moveSource) {
       const [col, row, slot] = active.split(",").map(Number),
         kind = slot === undefined ? undefined : byObject.get(active)?.kind,
-        [x, y] = cellPoint({ col, row, slot, kind });
+        rotation = byObject.get(active)?.rotation,
+        [x, y] = cellPoint({ col, row, slot, kind, rotation });
       ctx.save();
       ctx.translate(x, y);
       ctx.fillStyle = "#fff2b832";
       ctx.strokeStyle = "#efe19b";
       ctx.lineWidth = 2;
-      const diamond = outline(slot, kind);
+      const diamond = outline(slot, kind, rotation);
       ctx.fill(diamond);
       ctx.stroke(diamond);
       ctx.restore();
     }
     const [x, y] = project(player.col, player.row);
+    const work =
+      workTimer && pendingAction
+        ? pendingAction.type === "object" && pendingAction.intent === "harvest"
+          ? collectionFor(byObject.get(pendingAction.key))
+          : pendingAction.intent
+        : null;
     const layers: Layer[] = entries;
     if (playerVisible) layers.push({ player: true, x, y });
     let ownerPoint: [number, number] | undefined;
@@ -379,23 +412,37 @@ export function createRenderer(
       if (moving && entry.value && moving.key === cellKey(entry.value))
         ctx.globalAlpha = 0.28;
       if (entry.player && entry.owner && owner) {
-        drawFarmer(ctx, owner.avatar, owner.facing, owner.cycle);
+        drawFarmer(
+          ctx,
+          owner.avatar,
+          owner.facing,
+          owner.cycle,
+          null,
+          0,
+          motion ? performance.now() : 0,
+        );
       } else if (entry.player) {
-        const working = workTimer && motion && pendingAction;
+        const working = motion && work;
         drawFarmer(
           ctx,
           avatar,
           facing,
           route.length ? (renderTime - walkStart) / 500 : 0,
-          working ? working.intent : null,
+          working || null,
           working ? Math.min(1, (performance.now() - workStart) / actionMs) : 0,
+          motion ? performance.now() : 0,
+          state.greeting,
         );
       } else if (entry.object)
         drawObject(
           ctx,
           entry.value,
           producerReady(entry.value, now),
-          motion ? performance.now() : 0,
+          !motion
+            ? 0
+            : entry.value.kind === "moinho"
+              ? performance.now()
+              : state.animalTime(entry.value.id, performance.now()),
           tiles,
         );
       else
@@ -405,6 +452,12 @@ export function createRenderer(
           now,
           cellKey(entry.value) === active,
           tiles,
+          Boolean(
+            selected &&
+              entry.y > selected[1] &&
+              entry.y - selected[1] <= 65 &&
+              Math.abs(entry.x - selected[0]) < 60,
+          ),
         );
       ctx.restore();
     }
@@ -416,13 +469,7 @@ export function createRenderer(
       scene.dataset.targets = String(area.filter((cell) => cell.valid).length);
     } else delete scene.dataset.targets;
     if (orders.length) drawQueue(ctx, orders, camera.scale);
-    meter(
-      workTimer ? (pendingAction?.intent ?? null) : null,
-      workStart,
-      camera,
-      x,
-      y,
-    );
+    meter(work, workStart, camera, x, y);
     if (moving && gesture?.destination)
       drawMoving(
         moving,
@@ -431,7 +478,17 @@ export function createRenderer(
         now,
         dropAvailable(moving, gesture.destination),
       );
-    else if (placing && active && !preview && !gesture?.dragged) {
+    else if (state.moveSource && active && !preview && !gesture?.dragged) {
+      const [col, row, slot] = active.split(",").map(Number);
+      const cell = { col, row, slot };
+      drawMoving(
+        state.moveSource,
+        cell,
+        camera,
+        now,
+        dropAvailable(state.moveSource, cell),
+      );
+    } else if (placing && active && !preview && !gesture?.dragged) {
       const [col, row, slot] = active.split(",").map(Number);
       const cell = { col, row, slot };
       if (slot !== undefined)

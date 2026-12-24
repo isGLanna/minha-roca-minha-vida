@@ -1,10 +1,16 @@
 import { season } from "../../engine/seasons.ts";
-import { footprint, slotAt } from "../../entities/footprint.ts";
+import { extension } from "../../entities/buildings.ts";
+import { footprint, isLongAnimal, slotAt } from "../../entities/footprint.ts";
 import type { Bounds, Cell, WorldObject } from "../../entities/model.ts";
-import { animalArt } from "../characters/animals.ts";
-import { buildings } from "../environment/buildings.ts";
+import { animalArt, rearAnimalArt } from "../characters/animals.ts";
+import {
+  buildings,
+  millRotor,
+  millTower,
+  rearBuildings,
+} from "../environment/buildings.ts";
 import { drawCreek, drawCurrent } from "../environment/creek.ts";
-import { decorations } from "../environment/decorations.ts";
+import { decorations, rearPen } from "../environment/decorations.ts";
 import { drawDetails, drawStones } from "../environment/landscape.ts";
 import { renderMachine } from "../environment/machines.ts";
 import { orchard } from "../environment/orchard.ts";
@@ -22,7 +28,7 @@ export function project(col: number, row: number): Point {
   return [(col - row) * tile.x, (col + row) * tile.y];
 }
 
-type Position = Cell & { kind?: string };
+type Position = Cell & { kind?: string; wide?: boolean; rotation?: number };
 
 export function usesQuarter(obj?: Position | { kind: string }) {
   return (
@@ -36,21 +42,30 @@ export function treeSlot(pos: Position) {
 
 // A posição visual fica no centro da área ocupada, inclusive nos retângulos.
 export function cellPoint(pos: Position): Point {
+  if (pos.wide && pos.kind === "curral")
+    return project(pos.col + 0.5, pos.row + 0.5);
+  if (pos.wide) {
+    const end = extension(pos, pos.rotation);
+    return project((pos.col + end.col) / 2, (pos.row + end.row) / 2);
+  }
   const slot = treeSlot(pos);
   if (slot === undefined) return project(pos.col, pos.row);
-  const { x, y, width, height } = footprint(slot, pos.kind);
+  const { x, y, width, height } = footprint(slot, pos.kind, pos.rotation);
   return project(
     pos.col + (x + width / 2 - 3) / 6,
     pos.row + (y + height / 2 - 3) / 6,
   );
 }
 
-export function treeCellAt(x: number, y: number, kind = "") {
+export function treeCellAt(x: number, y: number, kind = "", rotation = 0) {
   const cell = cellAt(x, y);
   const [cx, cy] = project(cell.col, cell.row);
   const u = (x - cx) / tile.x,
     v = (y - cy) / tile.y;
-  return { ...cell, slot: slotAt(kind, (u + v + 1) / 2, (v - u + 1) / 2) };
+  return {
+    ...cell,
+    slot: slotAt(kind, (u + v + 1) / 2, (v - u + 1) / 2, rotation),
+  };
 }
 
 export function cellAt(x: number, y: number) {
@@ -418,17 +433,21 @@ const drawings: Record<string, (ctx: Context, ready: boolean) => void> = {
 };
 const sprites = new Map<string, HTMLCanvasElement>();
 // Cada estação reutiliza seus próprios desenhos durante a caminhada.
-function model(id: string, ready: boolean) {
+function model(id: string, ready: boolean, rear = false, tower = false) {
   if (!animals.has(id) && !Object.hasOwn(drawings, id)) return;
-  const key = `${season()}/${id}${Object.hasOwn(orchard, id) && ready ? "-frutos" : ""}`;
+  const key = `${season()}/${rear}/${tower}/${id}${Object.hasOwn(orchard, id) && ready ? "-frutos" : ""}`;
   let canvas = sprites.get(key);
   if (!canvas) {
     canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 256;
+    canvas.width = canvas.height = id === "curral" ? 768 : 256;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    ctx.scale(2.56, 2.56);
-    if (animals.has(id)) animalArt[id as keyof typeof animalArt](ctx);
+    ctx.scale(canvas.width / 100, canvas.height / 100);
+    if (tower) millTower(ctx, rear);
+    else if (animals.has(id))
+      (rear ? rearAnimalArt : animalArt)[id as keyof typeof animalArt](ctx);
+    else if (rear && id === "curral") rearPen(ctx);
+    else if (rear && Object.hasOwn(rearBuildings, id)) rearBuildings[id](ctx);
     else drawings[id](ctx, ready);
     if (!Object.hasOwn(orchard, id)) drawDetails(ctx, id, animals.has(id));
     sprites.set(key, canvas);
@@ -436,7 +455,7 @@ function model(id: string, ready: boolean) {
   return canvas;
 }
 const widths: Record<string, number> = {
-  curral: 112,
+  curral: 154,
   estabulo: 122,
   moinho: 111,
   celeiro: 112,
@@ -501,6 +520,8 @@ function landmark(
   seed: number,
   ready: boolean,
   time = 0,
+  rear = false,
+  wide = false,
 ) {
   if (kind === "caminho") return paving(c, seed);
   if (time && animals.has(kind)) {
@@ -509,21 +530,38 @@ function landmark(
     c.save();
     c.scale(size / 100, size / 100);
     c.translate(-50, -89.5);
-    animalArt[kind as keyof typeof animalArt](c, time);
+    (rear ? rearAnimalArt : animalArt)[kind as keyof typeof animalArt](c, time);
     drawDetails(c, kind, true);
     c.restore();
     return;
   }
-  const img = model(kind, ready);
+  const mill = kind === "moinho";
+  const img = model(kind, ready, rear, mill);
   if (!img) return;
+  if (kind === "curral") {
+    const span = tile.x * (wide ? 4 : 2);
+    c.drawImage(img, -span / 2, -span * 0.55, span, span);
+    return;
+  }
   const width = widths[kind] ?? 98;
   const base =
     Object.hasOwn(orchard, kind) || animals.has(kind)
       ? 0.895
-      : kind === "curral" || kind === "cerca" || kind === "lagoa"
+      : kind === "cerca" || kind === "lagoa"
         ? 0.7
         : 0.795;
   shadow(c, width * 0.42);
+  if (mill) {
+    c.save();
+    c.scale(width / 100, width / 100);
+    c.translate(-50, -100 * base);
+    const angle = ((time % 12000) * Math.PI) / 6000;
+    if (rear) millRotor(c, angle, true);
+    c.drawImage(img, 0, 0, 100, 100);
+    if (!rear) millRotor(c, angle);
+    c.restore();
+    return;
+  }
   c.drawImage(img, -width / 2, -width * base, width, width);
 }
 function annotation(c: Context, count: number) {
@@ -552,6 +590,15 @@ export function drawWorld(
   ground(c, camera, w, h, bounds);
   c.restore();
 }
+function mirrored(kind: string, rotation: number) {
+  // O eixo das colunas desce para a direita e o das linhas para a esquerda.
+  if (isLongAnimal(kind)) return rotation === 0 || rotation === 3;
+  const fourViews =
+    animals.has(kind) ||
+    Object.hasOwn(rearBuildings, kind) ||
+    kind === "curral";
+  return fourViews ? rotation === 1 || rotation === 2 : rotation % 2 === 1;
+}
 export function drawObject(
   c: Context,
   object: WorldObject,
@@ -564,23 +611,25 @@ export function drawObject(
   c.save();
   c.save();
   const scale =
-    object.kind === "caminho" ? 1 : animal ? (hen ? 1.05 : 0.84) : 1.22;
+    object.kind === "caminho" || object.kind === "curral"
+      ? 1
+      : animal
+        ? hen
+          ? 1.05
+          : 0.84
+        : 1.22;
   c.scale(scale, scale);
   const seed = Math.abs(
     Math.round((object.col + 9) * 83 + (object.row + 9) * 37),
   );
+  const rotation = object.rotation ?? 0;
+  c.save();
+  if (object.wide && object.kind !== "curral") c.scale(1.38, 1.17);
+  if (mirrored(object.kind, rotation)) c.scale(-1, 1);
   if (tiles && object.kind === "caminho")
     tiles.draw(c, `path/${seed}`, (brush) => paving(brush, seed));
-  else
-    landmark(
-      c,
-      object.kind,
-      seed,
-      ready,
-      animal && time
-        ? time + object.col * 983 + object.row * 1559 + (object.slot ?? 0) * 707
-        : 0,
-    );
+  else landmark(c, object.kind, seed, ready, time, rotation >= 2, object.wide);
+  c.restore();
   if (object.quantity > 1) annotation(c, object.quantity);
   c.restore();
   if (ready && animal) {
@@ -604,6 +653,7 @@ export function renderWorldItem(
   canvas: HTMLCanvasElement,
   id: string,
   ready = true,
+  rotation = 0,
 ): void {
   if (/^(arador|colheitadeira|fertilizador)(-4)?$/.test(id)) {
     renderMachine(canvas, id);
@@ -614,12 +664,17 @@ export function renderWorldItem(
   const size = 144;
   canvas.width = canvas.height = size;
   canvas.dataset.sprite = id;
+  canvas.dataset.rotation = String(rotation);
+  if (mirrored(id, rotation)) {
+    c.translate(size, 0);
+    c.scale(-1, 1);
+  }
   if (id === "caminho") {
     c.translate(size / 2, size / 2);
     c.scale(0.85, 0.85);
     paving(c, 538);
   } else {
-    const icon = model(id, ready);
+    const icon = model(id, ready, rotation >= 2);
     if (icon) c.drawImage(icon, 0, 0, size, size);
   }
 }

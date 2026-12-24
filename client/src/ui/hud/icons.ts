@@ -1,3 +1,5 @@
+import { itemSvg } from "../../rendering/characters/work-items.ts";
+
 function quadro(desenho: string) {
   return `<svg class="hud-picture" viewBox="0 0 56 56" aria-hidden="true"
     xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#55341f"
@@ -5,6 +7,26 @@ function quadro(desenho: string) {
 }
 
 export const pictograms = {
+  chest: quadro(`
+    <path fill="#a9592d" d="M5 23Q5 9 14 9h28q9 0 9 14v20l-4 4H9l-4-4Z"/>
+    <path fill="#ed9950" stroke="none" d="M8 23Q8 12 15 12h26q7 0 7 11ZM9 31h38v5H9Z"/>
+    <path stroke="#763d21" stroke-width="2" d="M8 18h40M9 38h38"/>
+    <path fill="#f5bc47" d="M11 46V22q0-7 4-13h6q-4 7-4 13v24Zm28 0V22q0-7-4-13h6q4 7 4 13v24Z"/>
+    <path fill="#754321" d="M4 23h48v6H4Z"/>
+    <path fill="#ffd764" d="M22 22h12v11l-6 3-6-3Z"/>
+    <path stroke="#fff2a2" d="m13 19 2-6m9 12h5"/>
+    <path stroke-width="3" d="M28 28v3"/>
+  `),
+  gift: quadro(`
+    <path fill="#e64843" d="M28 18C4 20 9-8 28 13 47-8 52 20 28 18Z"/>
+    <path stroke="#8d2823" d="m19 10 8 7 10-7"/>
+    <path stroke="#ffac7a" d="M14 11q1-5 7-3m14 0q6-3 7 2"/>
+    <path fill="#fff6d9" d="M8 23h40v25H8Z"/>
+    <path fill="#dbc898" stroke="none" d="M10 25h36v21h-4V32H10Z"/>
+    <path fill="#fffbe9" d="M5 17h46v11H5Z"/>
+    <path fill="#db3438" d="M23 28h10v20H23Zm-1-11h12v11H22Z"/>
+    <path stroke="#ff9483" d="M25 20v5m1 6v13"/>
+  `),
   boot: quadro(`
     <path fill="#b96d3f" d="M10 8q9-3 22-2l-2 21q0 5 7 6l6 1q8 2 8 9l-2 4q-7 4-17 2l-13-3-2 2-11-2q-2-7 1-15l3-9z"/>
     <path fill="#8b4e34" stroke="none" d="m26 11 4-1-2 17q-1 7 9 9l8 2q4 1 4 5-12 3-24-2l-8-4q7-1 7-7z"/>
@@ -26,6 +48,12 @@ export const pictograms = {
     <circle cx="28" cy="30" r="2.4" fill="#ffdd75" stroke-width="1.5"/>
     <path stroke="#ffe99b" d="M12 23q4-8 12-10"/>
   `),
+  viewport: quadro(
+    '<rect x="5" y="9" width="46" height="38" rx="5" fill="#fff2b9" stroke="#533720" stroke-width="4"/><path d="M6 19h44M15 14h2m5 0h2M16 33h24m-18-6-6 6 6 6m12-12 6 6-6 6" fill="none" stroke="#533720" stroke-width="3.5"/>',
+  ),
+  fullscreen: quadro(
+    `<path d="M21 8H8V21M35 8H48V21M8 35V48H21M35 48H48V35" fill="none" stroke="#533720" stroke-width="10"/><path d="M21 8H8V21M35 8H48V21M8 35V48H21M35 48H48V35" fill="none" stroke="#fff2b9" stroke-width="5"/>`,
+  ),
   map: quadro(`
     <path fill="#eccc83" d="m6 13 14-6 15 5 13-6 4 36-15 7-15-5-17 6z"/>
     <path fill="#fff1b9" stroke="none" d="m7 14 12-5 2 34-14 6z"/>
@@ -75,15 +103,7 @@ export const pictograms = {
     <circle cx="28" cy="28" r="11.6" fill="none" stroke="#667f7a" stroke-width="2"/>
     <path stroke="#e1e6d2" stroke-width="2.6" d="m25 8 5-1m-17 8 3-3m-1 12q2-7 9-10"/>
   `),
-  shovel: quadro(`
-    <path fill="#cc8e4c" d="m20 35 18-23 5 4-19 24z"/>
-    <path stroke="#ffe0a0" stroke-width="1.7" d="m26 29 10-12"/>
-    <path fill="#bf7540" fill-rule="evenodd" d="m38 4 12 8q2 1 0 4-4 7-10 6l-6-5q-3-5 1-12 1-2 3-1zm0 5q-3 5 0 7l3 2q3 1 6-4z"/>
-    <path stroke="#f8b66e" stroke-width="1.8" d="m38 6 7 5"/>
-    <path fill="#88aaa9" d="m17 26 14 11q-2 13-23 15-3-2-2-8 2-12 11-18z"/>
-    <path fill="#5e8588" stroke="none" d="m28 36 2 2q-2 9-18 12l-3 1q11-6 19-15z"/>
-    <path fill="#accebf" stroke-width="1.8" d="m20 26 5 4-5 7q-2 2-5 0-1-1 0-4z"/>
-    <path stroke="#dcebd1" stroke-width="2" d="m9 44 2-7"/>
-    <path stroke="#628787" stroke-width="1.6" d="m17 39-5 7"/>
-  `),
+  shovel: quadro(
+    `<g transform="translate(2 2) scale(1.44)">${itemSvg("till")}</g>`,
+  ),
 };

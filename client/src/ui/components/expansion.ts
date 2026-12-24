@@ -1,10 +1,40 @@
-import type { RenderState } from "../../engine/scene/types.ts";
+import type { RenderState, SceneActions } from "../../engine/scene/types.ts";
 import type { Bounds, ExpansionDirection } from "../../entities/model.ts";
 import { type Camera, project } from "../../rendering/camera/world.ts";
 import { initialWorld } from "../../systems/farming/crops.ts";
+import type { OpenPanel } from "./panels.ts";
 import "./expansion.css";
 
-import { expansionStep } from "../../systems/construction/expansion.ts";
+import {
+  coinsPerCell,
+  expansionStep,
+} from "../../systems/construction/expansion.ts";
+
+const amount = new Intl.NumberFormat("pt-BR");
+
+export function chooseExpansion(
+  open: OpenPanel,
+): SceneActions["chooseExpansion"] {
+  return (name, price, buy) => {
+    const body = open(
+      "expansion",
+      `Expandir para ${name.toLowerCase()}`,
+      `<p><b>+${price.cells} quadrados</b> · ${coinsPerCell} moedas por quadrado.</p>
+       <p>Escolha como pagar pela faixa inteira.</p>`,
+    );
+    for (const currency of ["coins", "greenCoins"] as const) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = currency === "coins" ? "button" : "button primary";
+      button.dataset.currency = currency;
+      const unit = currency === "coins" ? "moedas" : "notas";
+      button.disabled = !price.affordable[currency];
+      button.textContent = `Pagar ${amount.format(price[currency])} ${unit}${button.disabled ? " · Saldo insuficiente" : ""}`;
+      button.onclick = () => buy(currency);
+      body.append(button);
+    }
+  };
+}
 
 const directions = [
   ["south", "inferior esquerda", "Sul"],
@@ -104,7 +134,7 @@ export function expansionControls(
   hint.hidden = true;
   layer.append(hint);
   scene.append(layer);
-  let selection = "",
+  let selection: ExpansionDirection | "" = "",
     touch = "";
   function highlight(dir: ExpansionDirection | "") {
     if (selection === dir) return;
@@ -176,21 +206,23 @@ export function expansionControls(
       !offer ||
       (width + expansionStep > initialWorld.maxWidth &&
         height + expansionStep > initialWorld.maxHeight);
-    if (layer.hidden || !initialWorld || !offer) {
+    if (layer.hidden || (selection && !offer?.[selection])) {
       selection = touch = "";
       layer.dataset.preview = "";
       hint.hidden = true;
-      return;
     }
-    const requirement = `Nível ${offer.requiredLevel} · ${offer.cost} notas`;
+    if (layer.hidden || !initialWorld || !offer) return;
     const end = project(maxCol + 0.5, maxRow + 0.5);
     const { scale } = camera;
     for (const { dir, target, label } of edges) {
       const south = dir === "south";
       const w = width + (south ? 0 : expansionStep),
         h = height + (south ? expansionStep : 0);
-      target.hidden = w > initialWorld.maxWidth || h > initialWorld.maxHeight;
-      if (target.hidden) continue;
+      const price = offer[dir];
+      target.hidden =
+        !price || w > initialWorld.maxWidth || h > initialWorld.maxHeight;
+      if (!price || target.hidden) continue;
+      const requirement = `Nível ${price.requiredLevel} · ${amount.format(price.coins)} moedas ou ${price.greenCoins} notas`;
       const active = selection === dir;
       const start = south
         ? project(minCol - 0.5, maxRow + 0.5)

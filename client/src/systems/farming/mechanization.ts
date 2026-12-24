@@ -31,10 +31,7 @@ export function machineArea(
         valid: Boolean(
           plot &&
             (tool.startsWith("fertilizador")
-              ? !plot.fertilized &&
-                ["empty", "seed", "growing1", "growing2"].includes(
-                  stage(plot, now),
-                )
+              ? !plot.fertilized && stage(plot, now) === "empty"
               : stage(plot, now) === expected),
         ),
       });
@@ -82,7 +79,7 @@ export function drawPass(
   ctx.font = "bold 13px sans-serif";
   ctx.textAlign = "center";
   const label = ready
-    ? `${count} canteiros · 1 galão${tool.startsWith("fertilizador") ? ` · ${count} adubos` : ""}`
+    ? `${count} canteiros · 1 galão${tool.startsWith("fertilizador") ? ` · ${count} doses` : ""}`
     : `${count} de ${minimumTargets} necessários`;
   const width = ctx.measureText(label).width + 22;
   ctx.fillStyle = ready ? "#335619" : "#783921";

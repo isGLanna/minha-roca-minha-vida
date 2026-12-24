@@ -1,3 +1,5 @@
+import { createMusic } from "./music.ts";
+
 const key = "terreiro.som";
 const silence = 0.0001;
 const masterVolume = 0.58;
@@ -12,16 +14,18 @@ const effects = {
   ativar: {
     duration: 0.27,
     play({ stringTone }, t) {
-      stringTone(t, 392, 0.095, 0.12);
-      stringTone(t + 0.076, 587.33, 0.19, 0.12);
+      stringTone(t, 293.66, 0.095, 0.12);
+      stringTone(t + 0.076, 440, 0.19, 0.12);
     },
   },
   plantar: {
-    duration: 0.22,
-    play({ noise, tone }, t) {
+    duration: 0.32,
+    play({ noise, tone, stringTone }, t) {
       noise(t, 0.099, 0.13, 1950, 750);
       noise(t + 0.059, 0.064, 0.072, 2540, 1400);
-      tone(t + 0.07, 0.125, 0.12, 258, 196);
+      tone(t + 0.05, 0.125, 0.12, 220, 146.83);
+      stringTone(t + 0.085, 185, 0.14, 0.071);
+      stringTone(t + 0.15, 220, 0.17, 0.076);
     },
   },
   arar: {
@@ -33,11 +37,13 @@ const effects = {
     },
   },
   colher: {
-    duration: 0.32,
+    duration: 0.43,
     play({ stringTone, noise }, t) {
       noise(t, 0.127, 0.18, 3150, 1100);
-      stringTone(t + 0.046, 329.63, 0.15, 0.12);
-      stringTone(t + 0.124, 493.88, 0.19, 0.12);
+      // Fá sustenido, lá e si retomam o início do assobio.
+      stringTone(t + 0.034, 369.99, 0.17, 0.104);
+      stringTone(t + 0.106, 440, 0.18, 0.108);
+      stringTone(t + 0.192, 493.88, 0.235, 0.093);
     },
   },
   adubar: {
@@ -89,11 +95,11 @@ const effects = {
     },
   },
   pronto: {
-    duration: 0.36,
+    duration: 0.45,
     play({ stringTone, tone }, t) {
-      tone(t, 0.091, 0.1, 1030, 1390);
-      tone(t + 0.114, 0.122, 0.095, 1475, 1138);
-      stringTone(t + 0.138, 523.25, 0.2, 0.074);
+      tone(t, 0.125, 0.061, 1175, 1568, 0.032);
+      tone(t + 0.135, 0.145, 0.052, 1568, 1318, 0.04);
+      stringTone(t + 0.19, 587.33, 0.25, 0.079);
     },
   },
 } satisfies Record<string, Effect>;
@@ -278,6 +284,7 @@ export async function renderSamples(rate: number) {
 }
 
 export function createSounds() {
+  const music = createMusic();
   let enabled = readPreference();
   let engine: Engine | undefined;
   let disposed = false;
@@ -293,12 +300,13 @@ export function createSounds() {
           webkitAudioContext?: typeof AudioContext;
         }
       ).webkitAudioContext;
-    if (!enabled || disposed || !Audio) return false;
+    if ((!enabled && !music.enabled()) || disposed || !Audio) return false;
 
     try {
       engine ??= createEngine(new Audio());
       const context = engine.context;
       if (context.state !== "running") await context.resume();
+      if (!disposed && context.state === "running") await music.start(context);
       return enabled && !disposed && context.state === "running";
     } catch {
       return false;
@@ -341,11 +349,12 @@ export function createSounds() {
   function dispose() {
     disposed = true;
     enabled = false;
+    music.dispose();
     engine?.dispose();
     engine = undefined;
     lastPlayed.clear();
     playing = [];
   }
 
-  return { start, toggle, play, enabled: () => enabled, dispose };
+  return { music, start, toggle, play, enabled: () => enabled, dispose };
 }

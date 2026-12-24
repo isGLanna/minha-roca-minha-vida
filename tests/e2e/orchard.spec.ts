@@ -56,7 +56,7 @@ test("quatro árvores dividem um quadrado e mantêm fichas e colheitas independe
     await expect(page.locator("#connection")).toHaveText("Sincronizado");
     await page.locator("#whole-view").click();
   };
-  await page.goto(base);
+  await page.goto(`${base}/#fazenda`);
   await sync();
   await page.locator("#shop").click();
   await page.locator("[data-category=arvores]").click();

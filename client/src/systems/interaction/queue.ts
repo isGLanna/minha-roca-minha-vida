@@ -11,10 +11,14 @@ export function queuedPlot(
     case "harvest":
     case "clear":
     case "till":
+    case "fertilize":
       return {
         ...next,
         crop: null,
-        fertilized: false,
+        plantedAt: null,
+        readyAt: null,
+        rotAt: null,
+        fertilized: order.intent === "fertilize",
         needsTilling: order.intent === "harvest",
       };
     case "plant":
@@ -25,8 +29,6 @@ export function queuedPlot(
         readyAt: null,
         rotAt: null,
       };
-    case "fertilize":
-      return { ...next, fertilized: true };
     default:
       return plot;
   }

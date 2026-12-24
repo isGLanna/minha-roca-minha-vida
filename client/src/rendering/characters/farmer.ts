@@ -1,278 +1,395 @@
-import type { Facing, Intent } from "../../engine/scene/types.ts";
+import type { Greeting } from "../../engine/scene/greetings.ts";
+import type { Facing, WorkAction } from "../../engine/scene/types.ts";
 import type { Avatar } from "../../entities/model.ts";
-import { avatarPalettes, hairStyle } from "./avatar.ts";
+import { line, oval, path, shape } from "../environment/shapes.ts";
+import { avatarColor, drawHeadPose } from "./avatar.ts";
+import { drawWorkItem } from "./work-items.ts";
 
-const paths = new Map<string, Path2D>();
-const outline = "#503d2c";
-function shape(
-  c: CanvasRenderingContext2D,
-  d: string,
-  color: string,
-  width = 1,
-) {
-  let path = paths.get(d);
-  if (!path) {
-    path = new Path2D(d);
-    paths.set(d, path);
-  }
-  c.fillStyle = color;
-  c.fill(path);
-  if (width) {
-    c.lineWidth = width;
-    c.strokeStyle = outline;
-    c.stroke(path);
-  }
-}
-function oval(
-  c: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  rx: number,
-  ry: number,
-  color: string,
-) {
-  c.beginPath();
-  c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-  c.fillStyle = color;
-  c.fill();
+type Brush = CanvasRenderingContext2D;
+const ink = "#3e2928";
+
+function paint(c: Brush, d: string, color: string, width = 0.78) {
+  shape(c, d, color);
+  line(c, d, ink, width);
 }
 
+// A perna tem um contorno contínuo entre quadril, joelho e tornozelo.
+// No apoio o pé desliza para trás em relação ao quadril e a sola fica plana.
 function leg(
-  c: CanvasRenderingContext2D,
+  c: Brush,
   x: number,
-  swing: number,
+  stride: number,
   lift: number,
   back: boolean,
+  far: boolean,
+  turn: number,
+  drop: number,
 ) {
   c.save();
-  c.translate(x, -14);
-  c.rotate(swing * 0.36);
-  c.translate(0, -lift * 3.2);
-  shape(c, "M-4-1Q0-3 4 0L3.4 11H-3.4Z", "#27476a");
-  shape(c, "M-3 0L1 1L.5 9L-3 9Z", "#427db2", 0);
-  shape(c, "M-4 8L4 8L4 11Q8 13 5 15H-3Q-5 14-4 8Z", "#754021");
-  shape(c, "M-4 13Q1 14 5 13L5 15H-4Z", "#422718", 0.5);
-  oval(c, back ? -1 : 2, 11.5, 2.4, 1, "#dc9146");
+  c.translate(x, -19 + drop);
+  const ankle = 8.4 * stride - lift * 1.6 * turn;
+  const bottom = 16 - drop - lift * 4.2;
+  const knee = ankle * 0.49 + turn * (lift * 4.5 + Math.max(drop, 0) * 0.86);
+  const denim = c.createLinearGradient(-3, 0, 4, 1);
+  denim.addColorStop(0, far ? "#345275" : "#456f95");
+  denim.addColorStop(0.38, far ? "#416486" : "#5285ab");
+  denim.addColorStop(1, far ? "#253952" : "#254767");
+  c.beginPath();
+  c.moveTo(-3.65, -2);
+  c.quadraticCurveTo(knee - 3.5, 7, ankle - 3.05, bottom);
+  c.lineTo(ankle + 3.15, bottom);
+  c.quadraticCurveTo(knee + 3.8, 8, 3.65, -2);
+  c.fillStyle = denim;
+  c.fill();
+  c.lineWidth = 0.76;
+  c.strokeStyle = ink;
+  c.stroke();
+  c.translate(ankle, bottom);
+  c.rotate(lift * 0.36 * turn);
+  if (!far && turn === 0) c.scale(-1, 1);
+  paint(c, "M-3.55-4.7Q0-3.8 3.4-4.7L3.6-2Q0-1-3.6-2Z", "#75a2bb", 0.52);
+  paint(
+    c,
+    back
+      ? "M-3-2H3L3.3 2.8Q1 4-3.4 3Z"
+      : "M-3-2H3L3.4-.1C6.3.1 7.2 1.3 6.4 3Q1 4-3.3 3Z",
+    "#8f4b29",
+  );
+  line(c, back ? "M-3 3H3" : "M-3 3Q1 4 6.4 3", "#362529", 1.3);
+  if (!back) {
+    shape(c, "M2 .6Q5 .5 5.3 2L2 1.8Z", "#e8aa65");
+    line(c, "M-.4-1L2-.8M.2.1L2.7.3", "#ffcb80", 0.44);
+  }
   c.restore();
 }
 
-function tool(c: CanvasRenderingContext2D, intent: Intent | null) {
-  if (intent === "harvest") {
-    shape(c, "M0-2L13-3L13 0L0 2Z", "#b37632");
-    shape(c, "M10-3Q27-12 20-20Q36-9 14 1L10 1Z", "#a4c7d3");
-    shape(c, "M12-2Q27-10 21-18Q32-10 13 0Z", "#fcffff", 0);
-  } else if (intent === "till" || intent === "clear") {
-    shape(c, "M-4-1L17-2L18 1L-4 2Z", "#da9449");
-    shape(c, "M14-5L22-5Q30 0 22 5H14Z", "#7c9cab");
-    shape(c, "M16-4H22L25 0L16-1Z", "#e4fbff", 0);
+function hand(c: Brush, skin: string, grip: boolean) {
+  // A borda aberta no pulso mantém a continuidade com o antebraço.
+  const d = grip
+    ? "M-1.8-1.7L.2-2.7Q2.6-3.2 3-1.7L3.2.5Q3.5 1.4 2.4 1.8Q2.2 2.8 1 2.5Q.2 3.1-.7 2.5L-2.1 1"
+    : "M-1.65-1.3Q-2.2.5-1.5 2.5L-.5 4Q.2 4.6.7 3.9Q1.6 4.1 1.8 3L1.7 1Q3.5 2.5 3 .6L1.5-1.5";
+  shape(c, d, skin);
+  line(c, d, ink, 0.62);
+  if (grip) {
+    line(c, "M1.1-.9L3-.5M1.3.4L3 .8M1 1.6L2.3 1.9", "#51261ba8", 0.4);
+    paint(
+      c,
+      "M-1.5-.6Q-.3-2.8 1.8-2Q2.4-1.5 1.5-.9L.4-.6Q-.1.8-1 .7",
+      skin,
+      0.5,
+    );
+  } else {
+    line(c, "M.5 3.8L.2 2M1.6 1L1.2.2", "#52201b99", 0.4);
+    shape(c, "M-1.6-.5L-.8 2L.4 3.7L-.3 3.6L-1.5 2Z", "#5a1c2440");
   }
 }
 
 function arm(
-  c: CanvasRenderingContext2D,
+  c: Brush,
   x: number,
+  side: number,
   swing: number,
   reach: number,
-  shirt: string,
   skin: string,
-  intent: Intent | null = null,
+  shirt: string,
+  lean: number,
+  action: WorkAction | null,
+  pose?: ReturnType<typeof idlePose>,
 ) {
+  const carrying = action && action !== "plant" && action !== "fertilize";
+  const up = action === "fruit";
+  const wave = pose?.wave ?? 0,
+    heart = pose?.heart ?? 0;
+  const angle =
+    -0.19 * side -
+    side * (pose?.raise ?? 0) +
+    wave -
+    heart * 0.92 -
+    swing * 0.65 -
+    reach * (up ? 1.6 : 0.74);
+  const elbow =
+    0.17 * side +
+    -side * (pose?.curl ?? 0) +
+    wave * 0.33 -
+    heart * 2.04 -
+    0.29 * Math.abs(swing) -
+    reach * (up ? 0.98 : 0.5);
   c.save();
-  c.translate(x, -26);
-  c.rotate(0.53 * swing + reach * 1.15);
-  shape(c, "M-2-2Q0-4 3-1L3 9Q0 11-2 8Z", skin);
-  shape(c, "M-3-2Q0-6 3-2L4 3L-3 4Z", shirt);
-  shape(c, "M-3 2L4 1L4 3L-3 4Z", "#fff1b6", 0.5);
-  c.translate(0, 9);
-  if (intent) {
-    c.rotate(-1.02 + reach * 0.85);
-    tool(c, intent);
+  c.translate(x, -33);
+  c.rotate(angle);
+  paint(c, "M-3.1 1C-3.7-4 3.1-4 3.35.3L2.4 7L-2.6 7Z", shirt);
+  shape(c, "M-3 1Q-1.5-2 1-1.7L-1 5H-2.6Z", "#fff2c049");
+  shape(c, "M3 0L2.4 6H-1L2 4Z", "#3c193441");
+  c.translate(0, 7);
+  c.rotate(elbow);
+  paint(c, "M-2.45-1Q-3 1-1.7 6.6L1.5 6.6Q3 1 2.25-1Z", skin);
+  shape(c, "M2-.4Q2.6 1 1.4 6.4L.4 6.4L.6 2L-2 0Z", "#59213445");
+  paint(c, "M-3-2.5Q0-1.6 3-2.5L2.9-.1Q0 .9-3-.1Z", "#ffe1a7", 0.57);
+  c.translate(0, 7.5);
+  if (action) {
+    c.rotate(-angle - elbow - lean);
+    drawWorkItem(c, action, reach);
+    if (!carrying) c.rotate(-1.26 * reach);
   }
-  oval(c, 0, 0, 3.6, 3.6, outline);
-  oval(c, 0, -0.4, 2.9, 2.8, skin);
-  oval(c, -1, -1.2, 1.3, 0.9, "#fff0ca70");
+  if (wave) c.rotate(wave * 0.15);
+  if (pose?.flower) {
+    c.save();
+    c.rotate(-angle - elbow - lean);
+    c.scale(pose.flower, pose.flower);
+    line(c, "M0 3Q-2-2 0-8", "#376a30", 0.95);
+    shape(c, "M-1-3Q-6-3-5-6Q-1-6-1-3Z", "#79b53a");
+    c.translate(0, -9);
+    for (let i = 0; i < 6; i++) {
+      c.rotate(Math.PI / 3);
+      oval(c, 0, -2.4, 1.42, 2, 0, "#bd4662");
+      oval(c, 0, -2.4, 1.12, 1.65, 0, "#ffbbd9");
+    }
+    oval(c, 0, 0, 1.8, 1.8, 0, "#ffcd42");
+    c.restore();
+  }
+  if (!action && side > 0) c.scale(-1, 1);
+  hand(c, skin, !!carrying || !!pose?.grip);
   c.restore();
 }
 
-function hat(c: CanvasRenderingContext2D, kind: string) {
-  if (kind === "palha") {
-    shape(
-      c,
-      "M-19-45Q-12-51 0-50Q16-50 19-45Q21-40 2-40Q-17-39-19-45Z",
-      "#b47224",
-      1.3,
-    );
-    shape(c, "M-18-45Q-2-54 18-45Q11-40-8-42Q-14-42-18-45Z", "#ffce57", 0);
-    shape(
-      c,
-      "M-11-47L-9-55Q-7-60-2-57Q1-55 6-58Q10-58 12-46Q4-42-11-47Z",
-      "#ed9a30",
-    );
-    shape(c, "M-10-49L-8-55Q-7-58-2-56Q1-54 6-57L9-49Z", "#ffd765", 0);
-    shape(c, "M-10-51Q-1-48 11-51L12-47Q3-43-11-47Z", "#c94229", 0.7);
-    shape(c, "M-9-50Q-3-48 5-49L4-47L-10-48Z", "#ff7650", 0);
-    oval(c, -6, -54, 2.1, 1.2, "#ffef9e");
-    oval(c, -13, -44.7, 3.8, 0.85, "#fff3ac");
-    shape(c, "M6-47Q5-53 11-55Q11-50 6-47Z", "#80bf3f", 0.6);
-  } else if (kind === "pano") {
-    shape(c, "M-11-42Q-12-56 0-56Q10-56 12-44Q3-49-11-42Z", "#c94335");
-    shape(c, "M-9-48Q-4-58 6-53Q1-53-9-48Z", "#ff9273", 0);
-    shape(c, "M-10-45Q-19-44-16-37L-12-40L-13-34Q-7-36-10-45Z", "#e45238");
-    for (const x of [-6, 0, 6]) oval(c, x, -49, 1, 1, "#ffebbf");
-  }
-}
-function head(
-  c: CanvasRenderingContext2D,
+function torso(
+  c: Brush,
+  shirt: string,
   skin: string,
-  side: number,
   back: boolean,
-  profile: boolean,
-  kind: string,
-  face: string | undefined,
-  avatar: Partial<Avatar>,
+  turn: number,
+  sway: number,
 ) {
-  const [fringe, hair] = hairStyle(avatar);
-  const braids = avatar?.sexo === "feminino" && (avatar.cabelo || "1") === "1";
-  shape(
-    c,
-    "M-11-42Q-12-54 0-54Q12-54 12-42L12-36Q10-29 1-29Q-10-29-11-38Z",
-    back ? hair : skin,
-    1.25,
-  );
-  oval(c, -10, -37, 3.2, 3.7, outline);
-  oval(c, -10, -37, 2.6, 3.1, skin);
   c.save();
-  c.translate(-24, -60);
-  c.scale(0.5, 0.48);
-  shape(c, fringe, hair, 2);
+  c.translate(-4, -34);
+  c.rotate(sway * 1.6);
+  paint(c, "M2 0Q-5-2-9 2L-6 2L-7 5Q-3 2 1 3Z", "#d0462e", 0.55);
+  line(c, "M-6 1L-2 .4", "#ffab57", 0.58);
   c.restore();
-  if (back) {
-    oval(c, 0, -41, 11, 10, hair);
-    oval(c, -3, -45, 6, 2, "#ffffff20");
-  } else {
-    shape(
-      c,
-      "M-10-42Q-8-52 3-53Q10-52 11-43L10-36Q8-32 4-32Q-4-31-7-35Z",
-      "#ffdb9f40",
-      0,
-    );
-    const eye = (x: number, wink = false) => {
-      if (face === "alegre" || (face === "piscada" && wink)) {
-        c.save();
-        c.translate(x, -38);
-        c.strokeStyle = skin === "#191721" ? "#fff5df" : "#351c19";
-        c.lineWidth = 1.35;
-        c.stroke(new Path2D("M-2 1Q0-3 2 1"));
-        c.restore();
-        return;
-      }
-      if (face === "oculos") {
-        oval(c, x, -38, 4.15, 4.15, outline);
-        oval(c, x, -38, 3.25, 3.25, "#b8e3dc");
-      }
-      oval(c, x, -38, 1.95, 2.9, "#fff5df");
-      oval(c, x + 0.3, -38, 1.6, 2.65, "#301c1c");
-      oval(c, x - 0.1, -39.1, 0.65, 0.9, "white");
-      oval(c, x - 1.3, -34.7, 2.4, 1.2, "#ee694981");
-    };
-    if (!profile) eye(side ? 1 : -4);
-    eye(profile ? 7 : side ? 8 : 5, true);
-    if (face === "oculos" && !profile) {
-      c.fillStyle = outline;
-      c.fillRect(side ? 3 : -1, -39, 4, 1.5);
-    }
-    c.save();
-    c.translate(profile ? 8 : side ? 4.7 : 0.3, 0);
-    shape(c, "M-2.6-33.9Q0-33 2.5-34.2Q.3-29.8-2.6-33.9Z", "#7c3326", 0.55);
-    oval(c, 0, -32.9, 1, 0.4, "#ffa07b");
-    c.restore();
+  const body =
+    "M-8-32Q-8-36-3-37L4-37Q9-36 8-30L6.6-21L7-17Q0-14-7-17L-6.5-21Z";
+  paint(c, body, shirt);
+  shape(c, "M2-35Q10-33 5-22L6-18H-6L-1-21Z", "#33193342");
+  paint(c, "M-3-41H3L3.7-35Q0-30-3.7-35Z", skin);
+  c.save();
+  c.translate(turn * 1.6, 0);
+  c.scale(1 - turn * 0.22, 1);
+  const bib = back
+    ? "M-7-35L-5-36L0-30L5-36L7-35L2-28L7-21V-17Q0-15-7-17V-21L-2-28Z"
+    : "M-7-35L-5-36L-3-29H4L5-36L7-35L6-23L7-17Q0-15-7-17L-5-25Z";
+  paint(c, bib, "#38658b");
+  c.save();
+  c.clip(path(bib));
+  shape(c, "M-8-28Q-2-24 6-30L2-20L-7-17Z", "#89bdd435");
+  shape(c, "M7-33L3-21L-6-17L7-15Z", "#14274545");
+  c.restore();
+  shape(c, "M-6-34L-4-28L4-28L5-26L-5-26Z", "#79b4c2");
+  if (!back) {
+    paint(c, "M-3-26H4L3-22L0-21L-3-22Z", "#5083a2", 0.5);
+    line(c, "M-2-25L-1-23L1-22L3-24", "#ffd490", 0.38);
+    for (const x of [-4, 5]) oval(c, x, -28.6, 0.83, 0.83, 0, "#ffda76");
   }
-  if (braids) {
-    for (const x of back ? [-9, 9] : profile || side ? [-10] : [-10, 10]) {
-      c.save();
-      c.translate(x, -37);
-      shape(
-        c,
-        "M-2-5Q-5 0-2 3Q-5 6-2 8Q-4 12 0 14Q4 11 2 8Q4 6 2 3Q4-1 2-5Z",
-        hair,
-      );
-      oval(c, -0.6, 4, 1.5, 1.1, "#ae6835");
-      oval(c, -0.6, 8, 1.5, 1.1, "#ae6835");
-      shape(c, "M0 12L-4 10L-3 15L0 14L3 15L4 10Z", "#ff5542", 0.6);
-      c.restore();
-    }
-  }
-  hat(c, kind);
+  line(c, "M-6-19Q0-18 6-19", "#223d5b", 1.3);
+  c.restore();
+  paint(
+    c,
+    back ? "M-6-36Q0-34 6-36L1-31Z" : "M-6-36Q0-32 6-36L2-32L4-29L0-31Z",
+    "#d94b31",
+    0.65,
+  );
+}
+
+// A pausa entre gestos não exige redesenhar a fazenda.
+export const idlePeriod = 7200;
+export const gestureDuration = 2200;
+
+export function idlePose(
+  face: string | undefined,
+  time: number,
+  greeting: Greeting | null = null,
+) {
+  const phase =
+    greeting?.progress ?? Math.min(1, (time % idlePeriod) / gestureDuration);
+  const breath = Math.sin(Math.PI * phase) ** 2;
+  const accent = Math.sin(phase * Math.PI * 4) * breath;
+  const outgoing = face === "alegre" || face === "piscada";
+  const lift =
+    Math.sin((Math.PI * Math.min(1, phase * 2.8, (1 - phase) * 2.8)) / 2) ** 2;
+  const kind = greeting?.kind;
+  const shy = kind === "shy",
+    flex = kind === "flex",
+    flower = kind === "flower";
+  // Os ângulos partem do ombro. O antebraço gira a partir do cotovelo.
+  const [raise, curl] = shy
+    ? [1.72, 2.02]
+    : flower
+      ? [0.86, 1.79]
+      : flex
+        ? [1.34 + 0.13 * accent, 1.55]
+        : kind === "salute"
+          ? [2.15, 1.32]
+          : kind === "twirl"
+            ? [1.09, 0.08]
+            : kind === "hop"
+              ? [1.9, 0.28]
+              : [0, 0];
+  const jump = Math.max(0, 1 - ((phase - 0.5) / 0.18) ** 2);
+  return {
+    raise: raise * lift,
+    curl: curl * lift,
+    flower: flower ? lift : 0,
+    both: shy || flex || kind === "hop" || kind === "twirl",
+    grip: (flex || flower) && lift > 0.28,
+    jump: kind === "hop" ? jump : 0,
+    blink: (phase > 0.24 && phase < 0.31) || (shy && lift > 0.76),
+    bob: breath * (outgoing ? 1.35 : 0.86),
+    tilt:
+      breath * (shy || flower ? -0.24 : face === "oculos" ? -0.115 : 0.105) +
+      accent * (shy ? 0.14 : 0.04),
+    wave:
+      greeting?.kind === "wave"
+        ? lift * (1.82 + 0.23 * Math.sin(phase * Math.PI * 10))
+        : 0,
+    heart: greeting?.kind === "heart" ? lift : 0,
+    sway: accent * 0.12,
+  };
 }
 
 export function drawFarmer(
-  c: CanvasRenderingContext2D,
-  avatar: Partial<Avatar>,
+  c: Brush,
+  a: Partial<Avatar>,
   direction: Facing,
   cycle = 0,
-  intent: Intent | null = null,
+  intent: WorkAction | null = null,
   t = 0,
+  time = 0,
+  greeting: Greeting | null = null,
 ) {
-  const skin =
-    avatarPalettes.pele[avatar?.pele ?? ""] ?? avatarPalettes.pele.media;
-  const shirt =
-    avatarPalettes.roupa[avatar?.roupa ?? ""] ?? avatarPalettes.roupa.verde;
-  const side = Math.abs(direction.horizontal),
-    back = direction.depth < 0,
-    profile = side !== 0 && direction.depth === 0;
+  if (cycle || intent) greeting = null;
+  if (greeting) direction = { horizontal: 0, depth: 1 };
+  if (greeting?.kind === "twirl") {
+    const spin = greeting.progress * Math.PI * 2;
+    direction = {
+      horizontal: Math.round(Math.sin(spin)),
+      depth: Math.round(Math.cos(spin)),
+    };
+  }
+  const skin = avatarColor("pele", a.pele),
+    shirt = avatarColor("roupa", a.roupa);
+  const back = direction.depth < 0,
+    side = Math.abs(direction.horizontal);
+  const profile = side > 0 && direction.depth === 0;
+  const turn = profile ? 1 : side * 0.58;
   const phase = cycle * Math.PI * 2,
     swing = Math.sin(phase),
     lift = cycle ? Math.cos(phase) : 0;
-  const reach = Math.sin(Math.PI * t),
-    bend = reach * reach;
+  const reach = Math.sin(Math.PI * t);
+  const bend =
+    reach *
+    reach *
+    (intent === "fruit"
+      ? -0.18
+      : intent === "freight" || intent === "wool"
+        ? 0.24
+        : 1);
+  const idle = idlePose(a.rosto, cycle || intent ? 0 : time, greeting);
+  const sway = idle.sway + lift * 0.135 + swing * 0.05 + reach * 0.1;
+  const lean =
+    0.036 * swing + 0.39 * bend + idle.tilt * 0.38 + (cycle ? turn * 0.065 : 0);
+  const crouch =
+    greeting?.kind === "hop"
+      ? Math.max(
+          0,
+          1 - ((Math.abs(greeting.progress - 0.5) - 0.22) / 0.075) ** 2,
+        )
+      : 0;
+  const drop =
+    2.5 * bend + 2.4 * crouch + (cycle ? 1.24 * swing * swing - 0.44 : 0);
+  const spread = 4 - turn * 2.8,
+    stride = swing * (0.18 + 0.82 * turn);
   c.save();
-  c.lineJoin = "round";
-  c.lineCap = "round";
-  c.scale(1.12, 1.12);
-  oval(c, 0, 1, 16, 4.8, "#17382538");
-  oval(c, 0, 1, 10, 3, "#17382544");
+  c.lineJoin = c.lineCap = "round";
+  oval(c, 0, 0, 14 - 3 * idle.jump, 4 - idle.jump, 0, "#14342848");
+  c.translate(0, -9 * idle.jump);
   if (direction.horizontal < 0) c.scale(-1, 1);
-  const spread = profile ? 2.3 : 4.2;
-  leg(c, spread, swing * Math.max(side, 0.22), Math.max(0, lift), back);
-  leg(c, -spread, -swing * Math.max(side, 0.22), Math.max(0, -lift), back);
-  c.translate(0, -14 - 1.8 * swing * swing + 3 * bend);
-  c.rotate(0.055 * swing + side * 0.36 * bend);
-  c.translate(0, 14);
-  arm(c, 7, -swing, reach, shirt, skin);
-  shape(c, "M-8-28Q-1-34 8-28Q10-21 7-14Q1-11-8-14Z", shirt);
-  shape(c, "M-7-27L-4-28L-2-22H3L5-28L8-27L7-13Q0-11-7-13Z", "#336b9b");
-  shape(c, "M-6-25L-5-26L-3-21H5L5-19H-6Z", "#68bada", 0);
-  if (!back) {
-    shape(c, "M-3-19H4L3-15Q0-13-3-15Z", "#5597c4", 0.6);
-    for (const x of [-3, 4]) oval(c, x, -22, 1.2, 1.2, "#ffd553");
-  }
-  shape(c, "M-7-30L7-30L2-25Z", "#ff5941", 0.75);
-  c.save();
-  c.translate(side * 1.8, -30 + 2 * bend);
-  c.rotate(-0.045 * swing + 0.14 * bend);
-  c.translate(0, 30);
-  head(
+  leg(
     c,
-    skin,
-    side,
+    spread,
+    stride,
+    Math.max(0, lift) + idle.jump * 0.85,
     back,
-    profile,
-    avatar?.chapeu ?? "palha",
-    avatar?.rosto,
-    avatar,
+    true,
+    turn,
+    drop,
   );
+  leg(
+    c,
+    -spread,
+    -stride,
+    Math.max(0, -lift) + idle.jump * 0.32,
+    back,
+    false,
+    turn,
+    drop,
+  );
+  c.translate(idle.tilt * 6, -19 + drop);
+  c.scale(1, 1 + idle.bob * 0.036);
+  c.rotate(lean);
+  c.translate(0, 19);
+  const shoulder = 7 - turn * 4.8;
+  if (!idle.both || side)
+    arm(
+      c,
+      shoulder,
+      1,
+      -swing,
+      reach * 0.58,
+      skin,
+      shirt,
+      lean,
+      null,
+      idle.both ? idle : undefined,
+    );
+  torso(c, shirt, skin, back, turn, sway);
+  c.save();
+  c.translate(turn * 1.1, -37.7 - idle.bob * 0.34);
+  c.rotate(-lean * 0.48 + 0.055 * bend + idle.tilt + sway * 0.2);
+  const view = back ? "back" : profile ? "profile" : side ? "angled" : "front";
+  c.scale(0.39, 0.39);
+  c.translate(-48, -71);
+  drawHeadPose(c, a, view, idle.blink, sway);
   c.restore();
-  arm(c, -7 + reach * 11, swing, reach, shirt, skin, intent);
+  if (idle.both && !side)
+    arm(c, shoulder, 1, -swing, 0, skin, shirt, lean, null, idle);
+  arm(c, -shoulder, -1, swing, reach, skin, shirt, lean, intent, idle);
+  if (greeting?.kind === "heart" && greeting.progress > 0.38) {
+    const rise = (greeting.progress - 0.38) / 0.62;
+    const size =
+      Math.min(1, rise * 5) * (1 + 0.13 * Math.sin(4 * Math.PI * rise));
+    c.save();
+    c.translate(-3 - 23 * Math.sqrt(rise), -33 - 26 * rise);
+    c.scale(size, size);
+    c.globalAlpha *= Math.min(1, (1 - rise) * 4);
+    paint(
+      c,
+      "M0 5C-2 3-8-1-5-4Q-2-7 0-3Q3-7 5-4C8-1 2 3 0 5Z",
+      "#f45158",
+      0.85,
+    );
+    line(c, "M-4-2Q-3-4-2-3", "#ffe6d5", 1.1);
+    c.restore();
+  }
   if (intent === "plant" || intent === "fertilize") {
     for (let i = 0; i < 4; i++) {
       const drop = t * 1.7 - i * 0.17;
       if (drop > 0 && drop < 1)
         oval(
           c,
-          13 + drop * 14,
-          -23 + 21 * drop * drop,
-          1.5,
-          1.5,
+          10 + drop * 14,
+          -21 + 21 * drop * drop,
+          1.35,
+          1,
+          drop,
           intent === "plant" ? "#ffe275" : "#8d5020",
         );
     }

@@ -12,6 +12,7 @@ const phases = [
   ["seed", "Semente"],
   ["growing1", "Broto"],
   ["growing2", "Planta jovem"],
+  ["early", "Colheita precoce"],
   ["ready", "Pronta para colher"],
   ["rotten", "Apodrecida"],
 ];
@@ -24,10 +25,10 @@ export function openGuide(open: OpenPanel) {
     <li><b>Filhotes</b> · Junte vaca e boi, égua e cavalo, duas galinhas, dois porcos ou dois carneiros. Em 7 a 14 dias, confira o inventário. A cria cresce em 2 a 7 dias, mesmo guardada. Sem espaço no terreno, o adulto vai para o inventário. Filhotes não são vendidos.</li>
     <li><b>Caminhar</b> · Clique com o botão direito no destino. No toque, mantenha o dedo no destino. No teclado, use as setas ou WASD com o terreno em foco.</li>
     <li><b>Consultar</b> · Com as mãos livres, clique com o botão esquerdo ou toque em um objeto ou canteiro para ver sua ficha. Use × para guardar a ferramenta sem cancelar a fila.</li>
-    <li><b>Guardar e remover</b> · Na ficha, escolha Guardar no inventário. Use Colocar no caderno para devolver a peça ao mapa. Árvores e animais recomeçam a produção ao voltar. Para manter o ciclo, arraste a peça. Na loja, selecione o animal e clique nos espaços livres. Cada colocação cobra uma unidade. Cada quadrado comporta nove aves ou filhotes. Bovinos e equinos adultos ocupam dois espaços vizinhos. Porcos, carneiros e árvores usam um quarto. O prisma rosa indica que já dá para colher. Clique com o botão direito no animal. Em canteiros sem plantação, escolha Remover canteiro para recuperar o adubo aplicado.</li>
-    <li><b>Mover objetos</b> · Na sua fazenda, arraste um objeto ou canteiro e solte em um espaço livre. A produção continua no novo lugar.</li>
+    <li><b>Guardar e remover</b> · Na ficha, escolha Guardar no inventário. Use Colocar no caderno para devolver a peça ao mapa. Árvores e animais recomeçam a produção ao voltar. Use Mover ou arraste a peça para manter o ciclo. Girar muda a direção no mesmo lugar. Na loja, selecione o animal e clique nos espaços livres. Cada colocação cobra uma unidade. Cada quadrado comporta nove aves ou filhotes. Bovinos e equinos adultos ocupam dois espaços vizinhos. Porcos, carneiros e árvores usam um quarto. O prisma rosa indica que a produção está pronta. Passe o ponteiro sobre o animal para ver o produto e clique com o botão direito para recolher. Remover canteiro devolve o adubo aplicado. Se houver plantação, confirme o descarte sem colheita.</li>
+    <li><b>Mover objetos</b> · Arraste animais e árvores até um espaço livre. Para mudar uma construção ou decoração de lugar, abra a ficha e escolha Mover. Canteiros ficam fixos.</li>
     <li><b>Mover a câmera</b> · Arraste o chão livre ou segure o botão central do mouse e arraste. A roda ajusta o zoom e o botão do mapa enquadra o terreno inteiro.</li>
-    <li><b>Expandir</b> · Passe o mouse sobre a borda inferior esquerda ou inferior direita para ver a prévia. A cada cinco níveis, você pode comprar duas fileiras desse lado. A primeira expansão custa 5 notas e cada nova expansão custa 2 notas a mais. As bordas aparecem quando você alcança o nível exigido e tem notas suficientes. No celular, toque uma vez para ver e outra para confirmar.</li>
+    <li><b>Expandir</b> · A cada cinco níveis, compre duas fileiras por 500 moedas por quadrado novo ou pague em notas. A primeira faixa custa 5 notas e as seguintes custam 2 notas a mais a cada compra. Passe o mouse sobre uma borda inferior para ver a prévia e clique para escolher o pagamento. No celular, toque uma vez para ver e outra para escolher.</li>
     <li><b>Arar</b> · Use a pá no chão livre para criar um canteiro. Após a colheita, o solo fica esgotado. Use a pá de novo ou clique com o botão direito no canteiro para arar.</li>
     <li><b>Plantar</b> · Escolha uma semente na loja ou em Plantar. Clique em canteiros livres para enfileirar o plantio. Cada semente avulsa é cobrada ao plantar.</li>
     <li><b>Fila de tarefas</b> · Um novo destino substitui a caminhada anterior e mantém os trabalhos na fila. Trocar de ferramenta mantém as tarefas anteriores. Pressione Esc para limpar a fila e soltar a ferramenta.</li>
@@ -36,9 +37,11 @@ export function openGuide(open: OpenPanel) {
     <li><b>Presentear amigos</b> · Na tábua de amigos, toque em Presentear para enviar uma semente surpresa gratuita ao caderno de cada amigo. O prazo de 24 horas é individual.</li>
     <li><b>Presentes</b> · Cada nível premiado pela primeira vez rende notas verdes e um presente sorteado entre as categorias Comum, Raro e Épico. Veja as chances e os desbloqueios em Níveis e os resultados em Histórico no caderno. Você já pode usar os presentes antes de atingir o nível de compra.</li>
     <li><b>Inventário</b> · No caderno, plante sementes, coloque presentes no mapa ou venda uma unidade por ouro. A venda usa o estoque antes de retirar itens do mapa.</li>
-    <li><b>Máquinas</b> · Compre a gasolina na loja, em Máquinas. Selecione Usar e clique no canto superior da área 2 × 2 ou no centro da área 3 × 3. Cada passada exige pelo menos quatro canteiros válidos e consome um galão. O fertilizador também usa um saco de adubo por canteiro. Nas visitas, colha à mão.</li>
-    <li><b>Adubar</b> · Compre adubo em Insumos na loja. Selecione o saco no caderno. Aplique uma vez por safra no canteiro arado vazio ou na planta em crescimento. Cada aplicação consome um saco. A terra escurece e a colheita rende 25% a mais em ouro, com arredondamento para cima. O XP continua igual.</li>
+    <li><b>Máquinas</b> · Compre a gasolina na loja, em Máquinas. Selecione Usar e clique no canto superior da área 2 × 2 ou no centro da área 3 × 3. Cada passada exige pelo menos quatro canteiros válidos e consome um galão. O fertilizador também usa uma dose de adubo por canteiro vazio. Nas visitas, colha à mão.</li>
+    <li><b>Adubar</b> · Compre adubo em Insumos na loja. Selecione o saco no caderno. Aplique uma vez por safra no canteiro arado vazio antes de plantar. Cada saco rende 9 doses. Cada dose aumenta a colheita de 10 para 13 unidades (+30%). O XP continua igual.</li>
+    <li><b>Trepadeiras</b> · Uva, maracujá, kiwi e feijão já vêm com estacas e fios. A muda de uva começa amarrada e cresce pelo suporte.</li>
     <li><b>Pomar</b> · Compre mudas em Loja → Árvores. Cada quadrado comporta até quatro árvores. Arraste cada uma até o quarto verde que deseja ocupar. Cada espécie leva de 2 a 6 dias para produzir. A goiaba agora cresce na goiabeira. Se você já tinha goiabas plantadas em canteiros, ainda pode colher essa safra.</li>
+    <li><b>Colheita precoce</b> · Aos 80% do ciclo, use a foice ou abra a ficha da planta para colher por metade das moedas e o mesmo XP. A fração de moeda é descartada. Máquinas e visitantes só colhem plantas maduras.</li>
     <li><b>Colher</b> · Clique com o botão direito na planta, árvore ou animal com produção pronta. No celular, mantenha o dedo sobre o alvo. No teclado, use Shift + Enter. Ao chegar, o personagem leva ${actionMs} ms para colher.</li>
     <li><b>Ajudar</b> · Abra Amigos, convide pelo e-mail da conta e aguarde o aceite. Na visita, a produção e o dinheiro ficam com o dono. Cada um recebe o XP da colheita.</li>
     <li><b>Decorar</b> · Escolha Caminho de pedras em Decorações na loja e clique no chão livre. A cobrança ocorre ao posicionar a peça.</li>
@@ -47,13 +50,13 @@ export function openGuide(open: OpenPanel) {
   <p>Depois de amadurecer, a planta fica disponível por metade do tempo de cultivo, com um mínimo de 3 horas. Use a pá para limpar um canteiro apodrecido.</p>
   <details><summary>Rendimento de cada cultura</summary>
   <p>Valores recebidos por colheita, antes de descontar o custo das sementes e do adubo.</p>
-  <table class="crop-yields"><thead><tr><th>Cultura</th><th>Tempo</th><th>Moedas</th><th>Com adubo</th><th>XP</th></tr></thead><tbody>${Object.values(
+  <table class="crop-yields"><thead><tr><th>Cultura</th><th>Tempo</th><th>Por unidade</th><th>10 un.</th><th>13 un. com adubo</th><th>XP</th></tr></thead><tbody>${Object.values(
     crops,
   )
     .filter((c) => !c.retired)
     .map(
       (c) =>
-        `<tr><td>${c.name}</td><td>${duration(c.seconds)}</td><td>${c.payout}</td><td>${harvestCoins(c.payout, true)}</td><td>${c.xp}</td></tr>`,
+        `<tr><td>${c.name}</td><td>${duration(c.seconds)}</td><td>${c.payout}</td><td>${harvestCoins(c.payout)}</td><td>${harvestCoins(c.payout, true)}</td><td>${c.xp}</td></tr>`,
     )
     .join("")}</tbody></table></details>`,
   );

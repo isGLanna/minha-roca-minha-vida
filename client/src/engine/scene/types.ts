@@ -6,8 +6,14 @@ import type {
   Farm,
   MachineTool,
   Plot,
+  Wallet,
   WorldObject,
 } from "../../entities/model.ts";
+import type {
+  ExpansionOffer,
+  ExpansionPrice,
+} from "../../systems/construction/expansion.ts";
+import type { Greeting } from "./greetings.ts";
 
 export type { Cell, ExpansionDirection };
 export type Tool =
@@ -18,6 +24,7 @@ export type Tool =
   | "select"
   | "fertilize"
   | "storeBuildings"
+  | `relocate:${string}`
   | MachineTool;
 export type Intent =
   | "walk"
@@ -32,7 +39,16 @@ export type Intent =
   | "choose"
   | "place"
   | MachineTool;
+export type Collection =
+  | "milk"
+  | "eggs"
+  | "truffle"
+  | "wool"
+  | "freight"
+  | "fruit";
+export type WorkAction = Intent | Collection;
 export type Cursor =
+  | Collection
   | ""
   | "inspect"
   | "harvest"
@@ -60,6 +76,7 @@ export interface Order extends ActionTarget {
   worked?: boolean;
   sent?: boolean;
   direction?: ExpansionDirection;
+  currency?: Wallet;
   name?: string;
   price?: number;
   source?: Target;
@@ -69,7 +86,7 @@ export interface Order extends ActionTarget {
 }
 export type OrderDetails = Pick<
   Order,
-  "direction" | "name" | "price" | "source" | "sourceID"
+  "direction" | "currency" | "name" | "price" | "source" | "sourceID"
 >;
 export type SeedChoice = { crop: string; giftOnly: boolean };
 export type Result = boolean | undefined | Promise<boolean | undefined>;
@@ -87,6 +104,7 @@ export interface SceneActions {
   ownerAvatar(): Avatar | undefined;
   onBlocked(message: string): void;
   onWalk?(): void;
+  endMove(): void;
   onApproach?(): void;
   onMachine(tool: MachineTool, cell: Cell): Result;
   onRemove(...args: EntityID): Result;
@@ -95,12 +113,22 @@ export interface SceneActions {
   onInspect?(...args: EntitySelection): void;
   onObject(object: WorldObject): Result;
   onCell(cell: Cell, intent: Intent, tool: Tool): Result;
-  expand(direction: ExpansionDirection, name: string): Result;
+  chooseExpansion(
+    name: string,
+    price: ExpansionPrice,
+    buy: (currency: Wallet) => void,
+  ): void;
+  expand(
+    direction: ExpansionDirection,
+    name: string,
+    currency: Wallet,
+    expectedPrice: number,
+  ): Result;
   reserveFertilizer(count: number): boolean;
   prepareSeed(orders: readonly Order[]): SeedChoice | undefined;
 }
 export type FarmView = Pick<Farm, "bounds" | "plots" | "objects"> &
-  Partial<Pick<Farm, "xp" | "greenCoins" | "avatar">>;
+  Partial<Pick<Farm, "xp" | "greenCoins" | "coins" | "avatar">>;
 export interface Gesture {
   id: number;
   source: Target | null;
@@ -119,11 +147,14 @@ export type ObjectIndex = ReadonlyMap<string, WorldObject>;
 export type SceneEntry =
   | { value: Plot; object: false; x: number; y: number }
   | { value: WorldObject; object: true; x: number; y: number };
+
 export interface RenderState {
+  greeting: Greeting | null;
+  moveSource: Target | null;
   gesture: Gesture | null;
   hover: string | null;
   orders: readonly Order[];
-  availableExpansion: { cost: number; requiredLevel: number } | null;
+  availableExpansion: ExpansionOffer;
   pendingAction: Order | null;
   route: readonly Cell[];
   bounds: Bounds;
@@ -131,6 +162,7 @@ export interface RenderState {
   cursor: Cell;
   now: number;
   motion: boolean;
+  animalTime(id: string, now: number): number;
   plots: readonly Plot[];
   objects: readonly WorldObject[];
   tool: Tool;

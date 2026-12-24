@@ -1,6 +1,8 @@
 import { season } from "../../engine/seasons.ts";
 import type { Plot } from "../../entities/model.ts";
 
+import { itemSvg } from "../characters/work-items.ts";
+
 const earth = new Path2D("M-74 0L0-31L74 0L0 31Z");
 const cracks = new Path2D(
   "M-64-6L-42-3 -29 6 -14 4 -8 10 9 15 16 26 M-29 6L-31 20 M-14 4L-17-4 -8-9 -13-17 -4-30 M-17-4L-32-9 -31-17 M-8-9L7-5 25-10 27-23 M7-5L4 1 15 6 9 15 M15 6L34 4 40-3 61-7 M34 4L44 14",
@@ -137,34 +139,25 @@ function cursor(body: string, x: number, y: number, fallback = "pointer") {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${x} ${y}, ${fallback}`;
 }
 
-const shovel = `
-  <path fill="#e08c32" d="M11 22L23 10Q20 4 26 2L34 10Q32 16 26 13L14 25Z"/>
-  <path fill="#ffec97" stroke="none" d="M25 6L30 11Q25 12 25 6"/>
-  <path fill="#9cc5df" d="M2 34Q0 21 11 15L21 25Q13 36 2 34Z"/>
-  <path fill="#f5ffff" stroke="none" d="M4 32Q3 22 11 18L13 20Z"/>
-  <path d="M14 22L10 26" stroke="#586775"/>`;
 const sprout = `
   <path fill="#94e736" d="M16 22Q13 7 31 3Q33 17 16 22ZM15 21Q3 20 2 8Q14 7 15 21Z"/>
   <path d="M15 29Q14 19 23 11M15 22L9 15" fill="none" stroke="#42671b"/>`;
 
 const cursors: Record<string, string> = {
-  harvest: cursor(
-    `
-    <path fill="#e58724" d="M15 18L19 14L34 29Q35 35 29 34Z"/>
-    <path fill="#c3e9f6" d="M20 20Q33 4 15 2Q7 2 2 12Q15 1 18 12L14 17Z"/>
-    <path d="M12 5Q23 1 23 10" fill="none" stroke="white"/>
-    <path fill="#ffcc40" d="M13 18L19 13L23 17L17 23Z"/>
-    <path d="M23 21L31 29" stroke="#ffcb5b"/>`,
-    2,
-    12,
-  ),
-  till: cursor(shovel, 2, 34),
+  harvest: cursor(itemSvg("harvest"), 2, 12),
+  milk: cursor(itemSvg("milk"), 17, 3),
+  eggs: cursor(itemSvg("eggs"), 18, 3),
+  wool: cursor(itemSvg("wool"), 10, 5),
+  freight: cursor(itemSvg("freight"), 2, 11),
+  truffle: cursor(itemSvg("truffle"), 18, 3),
+  fruit: cursor(itemSvg("fruit"), 18, 3),
+  till: cursor(itemSvg("till"), 2, 34),
   clear: cursor(
-    `${shovel}
+    `${itemSvg("clear")}
     <circle fill="#e34736" cx="27" cy="27" r="8"/>
     <path d="M24 24L30 30M24 30L30 24" stroke="#fff"/>`,
-    2,
-    34,
+    1,
+    24,
   ),
   seed: cursor(
     `

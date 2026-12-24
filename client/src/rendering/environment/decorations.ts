@@ -87,7 +87,6 @@ function mourao(c: Context, x: number, y: number) {
   oval(c, 0, -19, 1.35, 1.35, 0, tinta);
   oval(c, 0, -8, 1.35, 1.35, 0, tinta);
   if (season() === "winter") snowPile(c, 0, -28, 0.55);
-  foliage(c, 0, 2, 0.67);
   c.restore();
 }
 
@@ -133,22 +132,129 @@ const cerca = icone((c) => {
   const vao = 74 / escala;
   travessas(c, 0, 0, vao / 2, 1);
   travessas(c, vao / 2, (vao / 2) * inclinacao, vao / 2, 1);
-  for (const x of [0, vao / 2, vao]) mourao(c, x, x * inclinacao);
+  for (const x of [0, vao / 2, vao]) {
+    mourao(c, x, x * inclinacao);
+    foliage(c, x, x * inclinacao + 2, 0.67);
+  }
 });
 
-const curral = icone((c) => {
-  const lado = 39;
-  const meio = 86 - lado * inclinacao;
-  const fundo = meio - lado * inclinacao;
-  travessas(c, 11, meio, lado, -1);
-  travessas(c, 50, fundo, lado, 1);
-  mourao(c, 50, fundo);
-  travessas(c, 11, meio, lado, 1, true);
-  travessas(c, 50, 86, lado, -1);
-  mourao(c, 11, meio);
-  mourao(c, 89, meio);
-  mourao(c, 50, 86);
-});
+// Cada lado tem quatro vãos. A porteira ocupa os dois vãos centrais.
+function railSide(
+  c: Context,
+  x: number,
+  y: number,
+  direction: 1 | -1,
+  gate: boolean,
+) {
+  const step = 36;
+  const rise = step * inclinacao * direction;
+  for (let i = 0; i < 4; i++) {
+    if (gate && (i === 1 || i === 2)) continue;
+    travessas(c, x + i * step, y + i * rise, step, direction);
+  }
+  if (gate) {
+    c.save();
+    c.transform(1, direction * inclinacao, 0, 1, x + step, y + rise);
+    for (const h of [-25, -16, -7]) {
+      c.save();
+      c.translate(0, h);
+      peca(c, "M4 0H68V5H4Z", "#dea05a", 1.7);
+      line(c, "M6 1H66", "#ffdf91", 1.3);
+      c.restore();
+    }
+    peca(c, "M8-6L62-25 65-21 11-2Z", "#ffcd79", 1.6);
+    for (const shift of [4, 62]) {
+      c.save();
+      c.translate(shift, 0);
+      peca(c, "M0-27H6V0H0Z", "#c78247", 1.6);
+      line(c, "M1-25V-3", "#f7bb72", 1.2);
+      c.restore();
+    }
+    for (const h of [-22, -5]) {
+      c.save();
+      c.translate(0, h);
+      peca(c, "M1-2H16L18 0L16 2H1Z", "#586269", 1.2);
+      oval(c, 14, 0, 1, 1, 0, "#ced6cb");
+      c.restore();
+    }
+    peca(c, "M58-17H72V-13H58Z", "#49535c", 1.3);
+    line(c, "M61-16H69", "#d3dbd7", 1);
+    c.restore();
+  }
+  for (const i of [1, 2, 3]) {
+    if (gate && i === 2) continue;
+    mourao(c, x + i * step, y + i * rise);
+  }
+}
+
+function trough(c: Context) {
+  c.save();
+  c.translate(52, -18);
+  oval(c, 0, 4, 32, 8, -0.36, "#58291844");
+  peca(c, "M-30-5L9-21L29-13L25-1L-8 13L-26 6Z", "#79533a", 1.8);
+  shape(c, "M-9 3L28-12L25-1L-8 12Z", "#a56d40");
+  line(c, "M-6 5L24-7M-5 9L22-2", "#dca869", 1.6);
+  peca(c, "M-30-5L9-21L29-13L-10 3Z", "#ebbe81", 1.6);
+  shape(c, "M-24-5L9-18L23-13L-10 0Z", "#285162");
+  shape(c, "M-20-4L13-17L23-13L-10 0Z", "#56bcce");
+  line(c, "M-11-5L-3-8M5-10L14-14", "#d9fffa", 1.8);
+  line(c, "M-3 2V9M20-8L18-1", "#4f4542", 3);
+  c.restore();
+}
+
+function pen(c: Context, rear: boolean) {
+  // A base do desenho coincide com o centro dos quatro quadrados do mapa.
+  c.translate(50, 55);
+  c.scale(100 / 308, 100 / 308);
+  const depth = 144 * inclinacao;
+  shape(c, "M-147 1L0-61L147 1L0 63Z", "#866238");
+  const ground = c.createLinearGradient(0, -60, 0, 60);
+  ground.addColorStop(0, "#ba844d");
+  ground.addColorStop(0.55, "#e5b86c");
+  ground.addColorStop(1, "#bc8349");
+  shape(c, "M-144 0L0-60L144 0L0 60Z", ground);
+  shape(
+    c,
+    "M-115 0Q-38-37 18-35L86-8Q111-1 62 14L7 38Q-9 40-53 24Z",
+    "#edc47c",
+  );
+  for (let i = 0; i < 96; i++) {
+    const x = ((i * 73) % 245) - 122;
+    const y = (((i * 31) % 89) / 89 - 0.5) * (132 - Math.abs(x)) * 0.78;
+    oval(
+      c,
+      x,
+      y,
+      1 + (i % 5),
+      0.6 + (i % 2) * 0.45,
+      i % 2 ? 0.38 : -0.38,
+      i % 3 ? "#93603955" : "#fff0a7b0",
+    );
+  }
+  shape(c, "M-144 0L0-60L144 0L128 6L0-48L-131 6Z", "#52281044");
+  railSide(c, -144, 0, -1, rear);
+  railSide(c, 0, -depth, 1, false);
+  mourao(c, 0, -depth);
+  trough(c);
+  c.save();
+  c.translate(-62, -47);
+  c.scale(0.49, 0.49);
+  feno(c);
+  c.restore();
+  for (let i = 0; i < 18; i++)
+    oval(c, -65 + ((i * 19) % 43), -5 + (i % 8), 4, 0.9, i * 0.7, "#e3a62c");
+  for (const x of [-120, -91, 108, 126])
+    foliage(c, x, (144 - Math.abs(x)) * inclinacao - 2, 0.8);
+  railSide(c, -144, 0, 1, !rear);
+  railSide(c, 0, depth, -1, false);
+  mourao(c, -144, 0);
+  mourao(c, 144, 0);
+  mourao(c, 0, depth);
+  for (const x of [-142, -109, -12, 7, 72, 141])
+    foliage(c, x, (144 - Math.abs(x)) * inclinacao + 1, 0.56);
+}
+const curral = icone((c) => pen(c, false));
+export const rearPen = icone((c) => pen(c, true));
 
 function pedra(c: Context, x: number, y: number, escala: number) {
   c.save();

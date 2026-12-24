@@ -1,7 +1,17 @@
-import type { Cursor, Intent, Tool } from "../../engine/scene/types.ts";
+import type {
+  Collection,
+  Cursor,
+  Intent,
+  Tool,
+} from "../../engine/scene/types.ts";
 import type { Plot, WorldObject } from "../../entities/model.ts";
 
-export type Interaction = { cursor: Cursor; left?: Intent; right?: Intent };
+export type Interaction = {
+  earlyHarvest?: boolean;
+  cursor: Cursor;
+  left?: Intent;
+  right?: Intent;
+};
 
 import { stage } from "../farming/crops.ts";
 
@@ -9,6 +19,24 @@ export function producerReady(object: WorldObject | undefined, now: number) {
   return Boolean(
     object?.production && Date.parse(object.production.readyAt) <= now,
   );
+}
+
+// A coleta usa o produto informado pelo servidor, inclusive nas visitas.
+export function collectionFor(object: WorldObject | undefined): Collection {
+  switch (object?.production?.product) {
+    case "leite":
+      return "milk";
+    case "ovo":
+      return "eggs";
+    case "la":
+      return "wool";
+    case "trufa":
+      return "truffle";
+    case "frete":
+      return "freight";
+    default:
+      return "fruit";
+  }
 }
 
 // A dica do ponteiro e a ação contextual precisam consultar o mesmo estágio.
@@ -22,7 +50,7 @@ export function interaction(
   const inspect: Interaction = { cursor: "inspect" };
   if (object) {
     if (producerReady(object, now))
-      return { cursor: "harvest", right: "harvest" };
+      return { cursor: collectionFor(object), right: "harvest" };
     return object.production ? { cursor: "grow" } : inspect;
   }
   if (!plot) {
@@ -35,6 +63,8 @@ export function interaction(
   if (phase === "ready") return { cursor: "harvest", right: "harvest" };
   if (visiting)
     return plot.crop && phase !== "rotten" ? { cursor: "grow" } : inspect;
+  if (phase === "early")
+    return { cursor: "harvest", right: "harvest", earlyHarvest: true };
   if (phase === "depleted" || phase === "rotten") {
     const action = phase === "depleted" ? "till" : "clear";
     return {
@@ -43,7 +73,7 @@ export function interaction(
       right: action,
     };
   }
-  if (tool === "fertilize" && !plot.fertilized)
+  if (tool === "fertilize" && !plot.fertilized && phase === "empty")
     return { cursor: "fertilize", left: "fertilize" };
   if (phase === "empty")
     return {

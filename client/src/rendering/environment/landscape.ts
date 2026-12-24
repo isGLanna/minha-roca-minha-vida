@@ -139,9 +139,6 @@ export function drawDetails(c: Context, id: string, animal: boolean) {
   } else if (
     ["celeiro", "cabana", "moinho", "poco", "estabulo", "oficina"].includes(id)
   ) {
-    const x = id === "moinho" || id === "poco" ? 26 : 14;
-    foliage(c, x, 79, 1.04);
-    foliage(c, 100 - x, 78, 0.8);
     if (season() === "winter") snowPile(c, 48, 91, 1.1);
   }
   c.restore();

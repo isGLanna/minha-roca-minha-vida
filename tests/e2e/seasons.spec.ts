@@ -16,7 +16,7 @@ test("o cenário muda com a aba aberta e o chão não exibe coordenadas", async 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.clock.setFixedTime(new Date("2026-12-31T23:59:59-03:00"));
-  await page.goto(testUrl());
+  await page.goto(`${testUrl()}/#fazenda`);
   const scene = page.locator(".scene");
   await expect(scene).toHaveAttribute("data-season", "summer");
   const snapshots = new Set();

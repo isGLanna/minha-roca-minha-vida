@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/navigation.unit.ts tests/tile-cache.unit.ts ../tests/integration/catalog.test.ts ../tests/performance/navigation.test.ts",
+    "test": "node --test tests/navigation.unit.ts tests/tile-cache.unit.ts tests/animals.unit.ts tests/greetings.unit.ts tests/crops.unit.ts tests/collection.unit.ts ../tests/integration/catalog.test.ts ../tests/performance/navigation.test.ts",
     "benchmark": "node ../tests/performance/harvest.ts",
     "test:navigation": "node --test tests/navigation.unit.ts"
   }

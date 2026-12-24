@@ -21,6 +21,7 @@ interface InputControls {
     player: Cell;
     cursor: Cell;
     bounds: Bounds;
+    moveRotation: number;
   };
   setCursor(cell: Cell): void;
   paint(force?: boolean): void;
@@ -98,6 +99,20 @@ export function bindSceneInput(
   }: InputControls,
 ) {
   let hover: string | null = null;
+  const warning = document.createElement("span");
+  warning.className = "early-harvest-warning";
+  warning.textContent = "Colher agora rende só 50% das moedas.";
+  warning.hidden = true;
+  overlay.append(warning);
+  signal.addEventListener("abort", () => warning.remove(), { once: true });
+  let pointerX = 0,
+    pointerY = 0;
+  function positionWarning() {
+    const rect = overlay.getBoundingClientRect();
+    warning.style.setProperty("--pointer-x", pointerX - rect.left + "px");
+    const y = pointerY - rect.top;
+    warning.style.top = (y < 78 ? y + 88 : y) + "px";
+  }
   let gesture: Gesture | null = null;
   let ignoreClick = false;
   let lastPointer = "";
@@ -109,7 +124,8 @@ export function bindSceneInput(
   }
   function eventCell(event: MouseEvent | KeyboardEvent) {
     if (
-      read().tool.startsWith("animal:") &&
+      (read().tool.startsWith("animal:") ||
+        read().tool.startsWith("relocate:")) &&
       event instanceof MouseEvent &&
       (event.button === 0 || event.type === "pointermove") &&
       (event.type !== "click" || event.detail !== 0)
@@ -117,7 +133,10 @@ export function bindSceneInput(
       return cameraController.pointerCell(
         event,
         overlay,
-        read().tool.split(":")[2],
+        read().tool.startsWith("relocate:")
+          ? read().tool.slice(9) || undefined
+          : read().tool.split(":")[2],
+        read().moveRotation,
       );
     const btn = targetButton(event.target);
     if (btn) return buttonCell(btn);
@@ -174,18 +193,23 @@ export function bindSceneInput(
       source?.type === "object" && usesQuarter(source.value)
         ? source.value.kind
         : undefined,
+      source?.type === "object" ? source.value.rotation : 0,
     );
   }
   function updatePointer() {
     const { tool } = read();
     const moving = gesture?.dragged && gesture.source;
+    const target =
+      hover && !gesture?.dragged ? interactionAt(hover) : undefined;
+    if (target?.earlyHarvest && warning.hidden) {
+      positionWarning();
+      warning.hidden = false;
+    } else if (!target?.earlyHarvest && !warning.hidden) warning.hidden = true;
     const action = gesture?.dragged
       ? moving
         ? "move"
         : "pan"
-      : hover
-        ? interactionAt(hover).cursor
-        : "";
+      : (target?.cursor ?? "");
     if (overlay.dataset.cursor !== action) {
       overlay.dataset.cursor = action;
       overlay.style.cursor =
@@ -223,16 +247,19 @@ export function bindSceneInput(
     if (event.isTrusted && event.target instanceof Element)
       event.target.setPointerCapture(event.pointerId);
     const cell = eventCell(event);
+    const target = cell && targetAt(cell);
     gesture = {
       id: event.pointerId,
       source:
         event.button === 0 &&
         !tool.startsWith("animal:") &&
+        !tool.startsWith("relocate:") &&
         !isMachine(tool) &&
         tool !== "storeBuildings" &&
-        cell &&
+        target?.type === "object" &&
+        usesQuarter(target.value) &&
         actions.canMove()
-          ? targetAt(cell)
+          ? target
           : null,
       destination: null,
       startX: event.clientX,
@@ -249,7 +276,8 @@ export function bindSceneInput(
         if (!gesture || gesture.dragged) return;
         gesture.longPressed = true;
         ignoreClick = true;
-        moveCommand(cell);
+        if (!target || gesture.source || interactionAt(target.key).right)
+          moveCommand(cell);
       }, 530);
   });
   listen("pointerup", (event) => {
@@ -345,6 +373,9 @@ export function bindSceneInput(
     if (event.pointerType === "touch") return;
     const cell = eventCell(event),
       key = cell && inside(cell, read().bounds) ? cellKey(cell) : null;
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+    if (!warning.hidden) positionWarning();
     if (hover === key) return;
     hover = key;
     paint(true);
@@ -390,8 +421,13 @@ export function bindSceneInput(
     if (direction) {
       event.preventDefault();
       const source = tool === "walk" ? (orders.at(-1)?.cell ?? player) : cursor;
-      const next = tool.startsWith("animal:")
-        ? stepSlot(source, tool.split(":")[2], ...direction)
+      const kind = tool.startsWith("animal:")
+        ? tool.split(":")[2]
+        : tool.startsWith("relocate:")
+          ? tool.slice(9)
+          : "";
+      const next = kind
+        ? stepSlot(source, kind, ...direction, read().moveRotation)
         : {
             col: source.col + direction[0],
             row: source.row + direction[1],

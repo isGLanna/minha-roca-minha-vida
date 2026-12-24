@@ -1,0 +1,254 @@
+{
+  "version": 1,
+  "label": "v1-horta-20261222",
+  "chrome": "159.0.8154.113",
+  "date": "2026-12-22T19:40:55.001Z",
+  "score": 1319,
+  "total": 1516,
+  "medians": {
+    "load": 237,
+    "idle": 60,
+    "walk": 298,
+    "zoom": 220,
+    "cards": 123,
+    "shop": 325,
+    "work": 253
+  },
+  "runs": [
+    {
+      "bytes": 605126,
+      "results": {
+        "load": {
+          "active": 718,
+          "elapsed": 2263,
+          "script": 76,
+          "layout": 56
+        },
+        "idle": {
+          "active": 54,
+          "elapsed": 3056,
+          "script": 11,
+          "layout": 13
+        },
+        "walk": {
+          "active": 300,
+          "elapsed": 2682,
+          "script": 158,
+          "layout": 45
+        },
+        "zoom": {
+          "active": 222,
+          "elapsed": 2210,
+          "script": 119,
+          "layout": 31
+        },
+        "cards": {
+          "active": 144,
+          "elapsed": 721,
+          "script": 25,
+          "layout": 32
+        },
+        "shop": {
+          "active": 357,
+          "elapsed": 868,
+          "script": 28,
+          "layout": 130
+        },
+        "work": {
+          "active": 265,
+          "elapsed": 2234,
+          "script": 100,
+          "layout": 47
+        }
+      }
+    },
+    {
+      "bytes": 605126,
+      "results": {
+        "load": {
+          "active": 237,
+          "elapsed": 1672,
+          "script": 74,
+          "layout": 63
+        },
+        "idle": {
+          "active": 73,
+          "elapsed": 3058,
+          "script": 16,
+          "layout": 19
+        },
+        "walk": {
+          "active": 307,
+          "elapsed": 2672,
+          "script": 161,
+          "layout": 46
+        },
+        "zoom": {
+          "active": 233,
+          "elapsed": 2201,
+          "script": 126,
+          "layout": 33
+        },
+        "cards": {
+          "active": 123,
+          "elapsed": 522,
+          "script": 21,
+          "layout": 30
+        },
+        "shop": {
+          "active": 325,
+          "elapsed": 637,
+          "script": 25,
+          "layout": 124
+        },
+        "work": {
+          "active": 253,
+          "elapsed": 2225,
+          "script": 100,
+          "layout": 49
+        }
+      }
+    },
+    {
+      "bytes": 605126,
+      "results": {
+        "load": {
+          "active": 229,
+          "elapsed": 1645,
+          "script": 68,
+          "layout": 61
+        },
+        "idle": {
+          "active": 60,
+          "elapsed": 3053,
+          "script": 17,
+          "layout": 13
+        },
+        "walk": {
+          "active": 284,
+          "elapsed": 2678,
+          "script": 148,
+          "layout": 41
+        },
+        "zoom": {
+          "active": 207,
+          "elapsed": 2243,
+          "script": 114,
+          "layout": 29
+        },
+        "cards": {
+          "active": 121,
+          "elapsed": 521,
+          "script": 21,
+          "layout": 29
+        },
+        "shop": {
+          "active": 325,
+          "elapsed": 759,
+          "script": 24,
+          "layout": 123
+        },
+        "work": {
+          "active": 239,
+          "elapsed": 2220,
+          "script": 96,
+          "layout": 44
+        }
+      }
+    },
+    {
+      "bytes": 605126,
+      "results": {
+        "load": {
+          "active": 281,
+          "elapsed": 1281,
+          "script": 85,
+          "layout": 74
+        },
+        "idle": {
+          "active": 69,
+          "elapsed": 3065,
+          "script": 21,
+          "layout": 16
+        },
+        "walk": {
+          "active": 298,
+          "elapsed": 2698,
+          "script": 153,
+          "layout": 44
+        },
+        "zoom": {
+          "active": 217,
+          "elapsed": 2221,
+          "script": 121,
+          "layout": 29
+        },
+        "cards": {
+          "active": 116,
+          "elapsed": 537,
+          "script": 22,
+          "layout": 26
+        },
+        "shop": {
+          "active": 322,
+          "elapsed": 717,
+          "script": 26,
+          "layout": 122
+        },
+        "work": {
+          "active": 239,
+          "elapsed": 1990,
+          "script": 92,
+          "layout": 45
+        }
+      }
+    },
+    {
+      "bytes": 605126,
+      "results": {
+        "load": {
+          "active": 232,
+          "elapsed": 1639,
+          "script": 71,
+          "layout": 62
+        },
+        "idle": {
+          "active": 55,
+          "elapsed": 3054,
+          "script": 16,
+          "layout": 12
+        },
+        "walk": {
+          "active": 249,
+          "elapsed": 2679,
+          "script": 133,
+          "layout": 37
+        },
+        "zoom": {
+          "active": 220,
+          "elapsed": 2229,
+          "script": 118,
+          "layout": 32
+        },
+        "cards": {
+          "active": 156,
+          "elapsed": 552,
+          "script": 26,
+          "layout": 37
+        },
+        "shop": {
+          "active": 482,
+          "elapsed": 817,
+          "script": 33,
+          "layout": 185
+        },
+        "work": {
+          "active": 267,
+          "elapsed": 2229,
+          "script": 104,
+          "layout": 51
+        }
+      }
+    }
+  ]
+}

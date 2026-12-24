@@ -122,6 +122,8 @@ export function buildHUD(main: HTMLElement): void {
         <button class="hud-wallet green" id="wallet-green" type="button" aria-describedby="green-coins" aria-label="Notas verdes e pacotes">${currencyIcon("greenCoins")}<b id="green-coins">—</b></button>
       </div>
       <div class="hud-library" role="group" aria-label="Visão e painéis da fazenda">
+        ${control({ id: "viewport", label: "Expandir no navegador", face: "viewport", tone: "aqua" })}
+        ${control({ id: "fullscreen", label: "Tela cheia", face: "fullscreen", tone: "aqua" })}
         ${control({ id: "whole-view", label: "Visão inteira do terreno", face: "map", tone: "gold", style: "map-toggle", tool: true })}
         ${control({ id: "book", label: "Caderno", face: "notebook", tone: "gold" })}
         ${control({ id: "guide", label: "Guia de cultivo", face: "compass", tone: "aqua" })}
@@ -130,16 +132,16 @@ export function buildHUD(main: HTMLElement): void {
       <div class="hud-social">
         ${control({ id: "friends", label: "Amigos", caption: "Amigos", face: neighbors, tone: "aqua", style: "hud-main-action" })}
       </div>
-      <div class="hud-market">
-        ${control({ id: "shop", label: "Loja", caption: "Loja", face: "market", tone: "ruby", style: "hud-main-action" })}
-      </div>
       <div class="hud-visit">
         <b id="visit-name" role="status"></b>
         <button type="button" id="return-home" aria-label="Voltar à minha fazenda">↩ Minha fazenda</button>
       </div>
-      <div class="hud-tools" role="group" aria-label="Ferramentas">
-        ${control({ id: "tool-till", label: "Arar ou limpar a terra com a pá", caption: "Pá", face: "shovel", tone: "gold", tool: true })}
+      <div class="hud-market" role="group" aria-label="Ações da fazenda">
+        ${control({ id: "tool-till", label: "Cavar ou limpar a terra com a pá", caption: "Cavar", face: "shovel", tone: "gold", tool: true })}
         ${control({ id: "seed-picker", label: "Abrir sementeira", caption: "Plantar", face: "seedling", tone: "leaf", tool: true })}
+        ${control({ id: "inventory", label: "Inventário", caption: "Baú", face: "chest", tone: "aqua" })}
+        ${control({ id: "gifts", label: "Presentes", caption: "Presentes", face: "gift", tone: "gold" })}
+        ${control({ id: "shop", label: "Loja", caption: "Loja", face: "market", tone: "ruby", style: "hud-main-action" })}
         <button type="button" id="release-tool" aria-label="Guardar ferramenta" hidden>×</button>
       </div>
       <span id="tool-hint" class="hud-hint"></span>

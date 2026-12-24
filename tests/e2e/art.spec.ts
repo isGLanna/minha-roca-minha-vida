@@ -64,13 +64,29 @@ test("dicas da avó acompanham a colheita, o preparo e o plantio. O som é opcio
   await page.locator("#settings").click();
   await expect(audio).toBeChecked();
   await audio.uncheck();
+  const music = page.locator("#game-music");
+  await expect(music).toHaveAccessibleName("Música · Canto do Pomar");
+  await expect(music).not.toBeChecked();
+  const track = page.waitForResponse((response) =>
+    /\/orchard(?:-[\w-]+)?\.ogg$/.test(response.url()),
+  );
+  await music.check();
+  expect((await track).ok()).toBeTruthy();
+  await page.locator("#music-volume").fill("23");
+  await page.reload();
+  await expect(page.locator("#connection")).toHaveText("Sincronizado");
+  await page.locator("#settings").click();
+  await expect(audio).not.toBeChecked();
+  await expect(music).toBeChecked();
+  await expect(page.locator("#music-volume")).toHaveValue("23");
+  await music.uncheck();
   await page.keyboard.press("Escape");
   await page.locator("#guide").click();
   await page.getByRole("button", { name: "Rever dicas no campo" }).click();
   await expect(card).toBeVisible();
 });
 
-test("a feira exibe arte nas 63 ofertas e filtra as 26 sementes sem repetição", async ({
+test("a feira exibe arte nas 73 ofertas e filtra as 36 sementes sem repetição", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -90,7 +106,7 @@ test("a feira exibe arte nas 63 ofertas e filtra as 26 sementes sem repetição"
   await snap("roca-zefa");
   await page.locator("#shop").click();
   const cards = page.locator(".ware");
-  await expect(cards).toHaveCount(63);
+  await expect(cards).toHaveCount(73);
   // A loja desenha cada item quando o cartão entra na área visível.
   await cards.evaluateAll(async (nodes) => {
     for (const node of nodes) {
@@ -165,8 +181,8 @@ test("a feira exibe arte nas 63 ofertas e filtra as 26 sementes sem repetição"
         .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-buy")))),
     );
   }
-  expect(ids).toHaveLength(26);
-  expect(new Set(ids).size).toBe(26);
+  expect(ids).toHaveLength(36);
+  expect(new Set(ids).size).toBe(36);
   expect(ids).not.toContain("goiaba");
   await page.locator("[data-category=arvores]").click();
   await expect(page.locator(".ware:visible")).toHaveCount(8);

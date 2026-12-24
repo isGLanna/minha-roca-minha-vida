@@ -1,3 +1,7 @@
+.game-panel[data-panel="expansion"] .button {
+  width: 100%;
+  margin-top: 8px;
+}
 .expansion-layer {
   position: absolute;
   inset: 0;
