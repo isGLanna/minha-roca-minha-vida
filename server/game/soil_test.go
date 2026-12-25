@@ -69,6 +69,7 @@ func TestSoloEAdubo(t *testing.T) {
 	}
 	f := New(now)
 	f.XP = levelRewards[3].XPRequired
+	f.Coins = crops["milho"].cost + shopByID["adubo"].Price
 	for _, cmd := range []Command{
 		{Type: "buy", Item: "adubo"},
 		{Type: "fertilize", Plot: address(2)},

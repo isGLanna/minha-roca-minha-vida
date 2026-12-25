@@ -8,7 +8,56 @@ O plantio usa primeiro uma unidade do estoque, inclusive uma semente recebida de
 
 Cada safra colhida a tempo paga o ouro por unidade multiplicado por 10 ou 13 e o XP uma única vez. Se um amigo colher durante uma visita, o dono recebe a safra e ambos recebem o mesmo XP. Ajudar pode render um presente de nível ao visitante. Limpar uma planta apodrecida não rende moeda nem XP.
 
-### Valor de colheita
+### Preços e XP em vigor
+
+A [regra de variação](../../server/game/economy/crops.go) usa o identificador de cada cultura com sorteios independentes para preço e XP. O catálogo JSON guarda as referências. A loja e o plantio usam os valores finais calculados pelo servidor. Abaixo de 100, o preço varia até 5 na moeda da oferta. A partir de 100, varia até 7. O ajuste dá um passo em direção ao múltiplo de cinco mais próximo, respeitando a faixa. A pitaya é vendida em pacotes de 15.
+
+O XP varia até 15% por safra, com limite inteiro e piso de 1. O pagamento de venda por unidade é calculado antes da variação de preço. O lucro diário por canteiro considera 10 unidades por safra e replantio imediato, com uma nota equivalente a três moedas para comparação.
+
+| Cultura | Moeda | Compra anterior → atual | XP anterior → atual | XP/dia | Lucro/dia por canteiro |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Mirtilo | Ouro | 15 → 11 | 1 → 1 | 72,00 | 2088,00 |
+| Milho | Ouro | 40 → 39 | 28 → 27 | 20,25 | 1388,25 |
+| Cenoura | Ouro | 20 → 19 | 17 → 19 | 28,50 | 1426,50 |
+| Feijão | Ouro | 80 → 76 | 13 → 12 | 24,00 | 1288,00 |
+| Espinafre | Ouro | 70 → 65 | 9 → 10 | 30,00 | 1275,00 |
+| Amendoim | Ouro | 100 → 95 | 20 → 22 | 26,40 | 1326,00 |
+| Trigo | Ouro | 60 → 65 | 7 → 8 | 32,00 | 1460,00 |
+| Arroz | Ouro | 120 → 125 | 42 → 43 | 25,80 | 1491,00 |
+| Morango | Ouro | 150 → 156 | 25 → 23 | 19,71 | 1323,43 |
+| Abóbora | Ouro | 160 → 161 | 21 → 23 | 30,67 | 1838,67 |
+| Melancia | Ouro | 160 → 154 | 31 → 32 | 21,33 | 1497,33 |
+| Uva | Ouro | 150 → 151 | 19 → 20 | 40,00 | 1758,00 |
+| Pitaya | Notas | 30 → 26 | 135 → 125 | 25,00 | 2384,96 |
+| Abacaxi | Ouro | 180 → 175 | 39 → 37 | 18,50 | 1587,50 |
+| Framboesa | Ouro | 200 → 194 | 50 → 45 | 22,50 | 1643,00 |
+| Semente Mutante | Notas | 40 → 45 | 97 → 93 | 31,00 | 3055,00 |
+| Amora | Ouro | 210 → 211 | 60 → 51 | 20,40 | 1383,60 |
+| Melão | Ouro | 200 → 195 | 26 → 23 | 23,00 | 1735,00 |
+| Maracujá | Ouro | 220 → 221 | 38 → 42 | 28,00 | 1526,00 |
+| Acerola | Ouro | 350 → 356 | 146 → 163 | 27,17 | 1874,00 |
+| Tulipa | Ouro | 400 → 406 | 47 → 48 | 24,00 | 1787,00 |
+| Kiwi | Ouro | 300 → 294 | 105 → 90 | 25,71 | 1573,14 |
+| Abóbora Gigante | Ouro | 1160 → 1165 | 113 → 128 | 32,00 | 1858,75 |
+| Lichia | Ouro | 300 → 295 | 100 → 87 | 29,00 | 1701,67 |
+| Carambola | Ouro | 420 → 416 | 192 → 193 | 27,57 | 1557,71 |
+| Girassol | Ouro | 160 → 156 | 27 → 28 | 28,00 | 1634,00 |
+| Copo de Leite | Ouro | 280 → 285 | 101 → 95 | 31,67 | 1571,67 |
+| Couve | Ouro | 90 → 91 | 5 → 5 | 30,00 | 1554,00 |
+| Quiabo | Ouro | 110 → 116 | 7 → 8 | 32,00 | 1496,00 |
+| Batata-doce | Ouro | 130 → 125 | 22 → 23 | 23,00 | 1555,00 |
+| Mandioca | Ouro | 150 → 144 | 33 → 34 | 20,40 | 1647,60 |
+| Maxixe | Ouro | 160 → 155 | 20 → 17 | 34,00 | 1530,00 |
+| Chuchu | Ouro | 180 → 174 | 25 → 24 | 28,80 | 1567,20 |
+| Jiló | Ouro | 200 → 205 | 22 → 21 | 31,50 | 1687,50 |
+| Pimenta-malagueta | Ouro | 240 → 236 | 32 → 33 | 26,40 | 1779,20 |
+| Inhame | Ouro | 300 → 301 | 101 → 94 | 31,33 | 1693,00 |
+| Taioba | Ouro | 340 → 335 | 76 → 84 | 42,00 | 1887,50 |
+| Rabanete | Ouro | 20 → 25 | 2 → 2 | 48,00 | 1320,00 |
+| Alface | Ouro | 30 → 31 | 3 → 3 | 36,00 | 1548,00 |
+| Beterraba | Ouro | 40 → 35 | 4 → 4 | 32,00 | 1640,00 |
+
+### Referências antes da variação de preço e XP
 
 O lucro de referência é de **150 moedas líquidas por dia por unidade**. Um canteiro rende 10 unidades maduras sem adubo. A tabela usa o custo de uma semente, replantio imediato e a duração completa, inclusive para ciclos de vários dias. Veja também a [distribuição de XP por cultura](xp-plantas.md).
 

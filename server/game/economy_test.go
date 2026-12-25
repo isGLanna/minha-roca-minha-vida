@@ -1,6 +1,7 @@
 package farm
 
 import (
+	"encoding/json"
 	"math"
 	"slices"
 	"testing"
@@ -8,6 +9,7 @@ import (
 
 	"terreno/farm/server/game/economy"
 	"terreno/farm/server/game/progression"
+	"terreno/farm/shared/catalogs"
 )
 
 func TestEconomiaConsistenciaCatalogo(t *testing.T) {
@@ -80,23 +82,23 @@ func TestEconomiaConsistenciaCatalogo(t *testing.T) {
 		}
 		switch item.ID {
 		case "arroz":
-			if item.Tier != 2 || seed.Level != 10 || seed.Cost != 120 || seed.Reward != 261 {
+			if item.Tier != 2 || seed.Level != 10 || seed.Cost != economy.SeedPrice(item.ID, 120) || seed.Reward != 261 {
 				t.Fatal(seed)
 			}
 		case "milho":
-			if seed.Level != 2 || seed.GrowSeconds != 32*3600 || seed.Cost != 40 || seed.Reward != 189 {
+			if seed.Level != 2 || seed.GrowSeconds != 32*3600 || seed.Cost != economy.SeedPrice(item.ID, 40) || seed.Reward != 189 {
 				t.Fatal(seed)
 			}
 		case "cenoura":
-			if seed.GrowSeconds != 16*3600 || seed.Cost != 20 || seed.Reward != 97 {
+			if seed.GrowSeconds != 16*3600 || seed.Cost != economy.SeedPrice(item.ID, 20) || seed.Reward != 97 {
 				t.Fatal(seed)
 			}
 		case "mirtilo":
-			if seed.Level != 1 || seed.GrowSeconds != 20*60 || seed.Cost != 15 || seed.Reward != 4 {
+			if seed.Level != 1 || seed.GrowSeconds != 20*60 || seed.Cost != economy.SeedPrice(item.ID, 15) || seed.Reward != 4 {
 				t.Fatal(seed)
 			}
 		case "espinafre":
-			if seed.Level != 3 || seed.Cost != 70 || seed.Reward != 49 {
+			if seed.Level != 3 || seed.Cost != economy.SeedPrice(item.ID, 70) || seed.Reward != 49 {
 				t.Fatal(seed)
 			}
 		case "abobora-gigante":
@@ -181,22 +183,42 @@ func TestFuelPayment(t *testing.T) {
 	requireRejection(t, &f, c, now, "invalid_currency")
 }
 
+func referenceCrops(t *testing.T) []ShopItem {
+	t.Helper()
+	var reference []ShopItem
+	if err := json.Unmarshal([]byte(catalogs.ItemsJSON()), &reference); err != nil {
+		t.Fatal(err)
+	}
+	return reference
+}
+
 func TestCropXPBalance(t *testing.T) {
 	groups := map[int][]progression.Crop{}
-	for _, item := range ShopCatalog().Items {
+	for _, item := range referenceCrops(t) {
 		if item.Category != "sementes" {
 			continue
 		}
+		offer := shopByID[item.ID]
+		limit := 7
+		if item.Price < 100 {
+			limit = 5
+		}
+		priceChange := offer.Price - item.Price
+		xpLimit := item.XP * 15 / 100
+		if priceChange == 0 || priceChange < -limit || priceChange > limit ||
+			offer.XP < max(1, item.XP-xpLimit) || offer.XP > item.XP+xpLimit {
+			t.Errorf("%s: preço %d → %d, XP %d → %d", item.ID, item.Price, offer.Price, item.XP, offer.XP)
+		}
 		cost := float64(item.costInGold()) / float64(max(1, item.PackSize))
 		groups[item.Tier] = append(groups[item.Tier], progression.Crop{
-			ID: item.ID, Seconds: item.GrowSeconds, Profit: float64(item.Reward*economy.HarvestUnits(false)) - cost,
+			ID: item.ID, Seconds: item.GrowSeconds, Profit: float64(offer.Reward*economy.HarvestUnits(false)) - cost,
 		})
 	}
 	for tier, group := range groups {
 		expected := progression.CropXP(tier, group)
 		for _, c := range group {
-			if xp := shopByID[c.ID].XP; xp != expected[c.ID] {
-				t.Errorf("%s: %d XP, esperado %d", c.ID, xp, expected[c.ID])
+			if xp := shopByID[c.ID].XP; xp != economy.HarvestXP(c.ID, expected[c.ID]) {
+				t.Errorf("%s: %d XP, esperado %d", c.ID, xp, economy.HarvestXP(c.ID, expected[c.ID]))
 			}
 			for _, other := range group {
 				if c.Profit < other.Profit && expected[c.ID]*other.Seconds < expected[other.ID]*c.Seconds {
@@ -227,7 +249,7 @@ func TestBrazilianCropUnlocks(t *testing.T) {
 		t.Run(tc.id, func(t *testing.T) {
 			f := New(now)
 			clear(f.Inventory)
-			f.Coins = 10 * tc.price
+			f.Coins = economy.SeedPrice(tc.id, 10*tc.price)
 			f.XP = levelRewards[tc.level-1].XPRequired - 1
 			plant := Command{Type: "plant", Crop: tc.id, Plot: address(2)}
 			requireRejection(t, &f, plant, now, "level_locked")
@@ -237,7 +259,7 @@ func TestBrazilianCropUnlocks(t *testing.T) {
 			if err := f.Apply(plant, now); err != nil || f.Coins != 0 || !f.Plots[2].ReadyAt.Equal(ready) {
 				t.Fatal(err, f.Coins, f.Plots[2])
 			}
-			if err := f.Apply(Command{Type: "harvest", Plot: address(2)}, ready); err != nil || f.Coins != 10*tc.reward || f.XP != xp+tc.xp {
+			if err := f.Apply(Command{Type: "harvest", Plot: address(2)}, ready); err != nil || f.Coins != 10*tc.reward || f.XP != xp+economy.HarvestXP(tc.id, tc.xp) {
 				t.Fatal(err, f.Coins, f.XP)
 			}
 		})
@@ -315,8 +337,12 @@ func TestFaixasDeCultivo(t *testing.T) {
 		3: {25, 45, 2 * 1440, 7 * 1440},
 		4: {18, 33, 3 * 1440, 5 * 1440},
 	}
-	for id, rule := range crops {
-		s := shopByID[id]
+	for _, s := range referenceCrops(t) {
+		if s.Category != "sementes" {
+			continue
+		}
+		id := s.ID
+		rule := crops[id]
 		base := economy.BaseProfit(id, s.Tier, cropPercentile(id, s.Tier))
 		limit, ok := limits[s.Tier]
 		if !ok || s.Level < limit.minLevel || s.Level > limit.maxLevel ||
@@ -345,6 +371,7 @@ func TestMoedasEFrutas(t *testing.T) {
 		f := New(now)
 		f.Inventory[id] = 1
 		f.XP = levelRewards[shopByID[id].Level-1].XPRequired
+		price = economy.SeedPrice(id, price)
 		f.GreenCoins, f.Coins = 0, price
 		for i := 2; i <= 3; i++ {
 			if err := f.Apply(Command{Type: "plant", Crop: id, Plot: address(i)}, now); err != nil || f.Coins != price*(3-i) {

@@ -21,3 +21,23 @@ func TestDailyUnitProfit(t *testing.T) {
 		t.Fatal("o custo do pacote deve ser dividido entre as sementes")
 	}
 }
+
+func TestStableSeedVariation(t *testing.T) {
+	for _, tc := range []struct {
+		id          string
+		price, want int
+	}{
+		{"mirtilo", 15, 11}, {"espinafre", 70, 65}, {"amendoim", 100, 95}, {"morango", 150, 156}, {"pitaya", 30, 26},
+	} {
+		if got := SeedPrice(tc.id, tc.price); got != tc.want {
+			t.Fatalf("%s: %d, esperado %d", tc.id, got, tc.want)
+		}
+	}
+	for base := 1; base <= 200; base++ {
+		limit := base * 15 / 100
+		xp := HarvestXP("milho", base)
+		if xp < 1 || xp < base-limit || xp > base+limit || xp != HarvestXP("milho", base) {
+			t.Fatal(base, xp)
+		}
+	}
+}

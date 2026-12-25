@@ -25,8 +25,8 @@ func TestCornUnlock(t *testing.T) {
 	f.XP = levelRewards[1].XPRequired - 1
 	requireRejection(t, &f, cmd, now, "level_locked")
 	f.XP++
-	coins := f.Coins
-	if err := f.Apply(cmd, now); err != nil || f.Coins != coins-40 {
+	f.Coins = crops["milho"].cost
+	if err := f.Apply(cmd, now); err != nil || f.Coins != 0 {
 		t.Fatal(err, f.Coins)
 	}
 }

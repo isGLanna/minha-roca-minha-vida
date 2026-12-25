@@ -1,12 +1,14 @@
 # XP por canteiro
 
-## Cultivo com 40 opções
+Consulte os [valores atuais das 40 culturas](economia.md#preços-e-xp-em-vigor). A variação final de até 15% é aplicada sobre o XP de referência abaixo.
+
+## Referência de cultivo com 40 opções
 
 O XP é concedido uma vez por safra, inclusive com adubo. A referência diária é 20 XP no tier 1, 22 no tier 2 e 24 no tier 3 e nas raras. O [cálculo](../../server/game/progression/crops.go) ordena as culturas por lucro líquido do canteiro e aplica a compensação de até 45% com variação estável de ±15%. O fator de frequência passou da raiz cúbica para a potência 0,18 do número de safras diárias, com mínimo de 1. O multiplicador combinado tem teto de 3,6. O catálogo mantém os valores inteiros validados por TestCropXPBalance.
 
 A comparação usa safras completas e replantio imediato. Para culturas de vários dias, XP/dia é uma média. O mirtilo permanece em 1 XP por safra, o mínimo inteiro positivo. As 37 culturas anteriores tiveram redução entre 32,26% e 61,54%. A colheita precoce aos 80% do ciclo conserva o XP.
 
-| Cultura | Tier | Ciclo | XP antes | XP agora | Redução | XP/dia antes | XP/dia agora |
+| Cultura | Tier | Ciclo | XP antes | XP de referência | Redução | XP/dia antes | XP/dia de referência |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Mirtilo | 1 | 20 min | 2 | 1 | 50% | 144 | 72 |
 | Rabanete | 1 | 1 h | Nova | 2 | — | — | 48 |

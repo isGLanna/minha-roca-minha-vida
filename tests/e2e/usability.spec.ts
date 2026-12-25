@@ -103,3 +103,32 @@ test("guia em 320 px compara culturas sem misturar moedas e XP", async ({
   await page.keyboard.press("Escape");
   await expect(page.locator("#guide")).toBeFocused();
 });
+
+test("tela cheia pelo botão e pelo teclado, inclusive sem suporte nativo", async ({
+  page,
+}) => {
+  const button = page.locator("#fullscreen");
+  const board = page.locator(".game-board");
+  await button.click();
+  await expect(button).toHaveAccessibleName("Sair da tela cheia");
+  if (await page.evaluate(() => document.fullscreenEnabled)) {
+    await expect(page.locator(".game-board:fullscreen")).toHaveCount(1);
+  }
+  await page.keyboard.press("f");
+  await expect(button).toHaveAccessibleName("Tela cheia");
+  await page.evaluate(() =>
+    Object.defineProperty(document, "fullscreenEnabled", {
+      value: false,
+      configurable: true,
+    }),
+  );
+  await page.keyboard.press("f");
+  await expect(board).toHaveClass(/is-expanded/);
+  await expect(button).toBeVisible();
+  await expect(page.locator("#viewport")).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(board).not.toHaveClass(/is-expanded/);
+  await page.locator("#shop").click();
+  await page.locator(".market-search input").pressSequentially("feijao");
+  await expect(board).not.toHaveClass(/is-expanded/);
+});

@@ -137,7 +137,7 @@ export function buildHUD(main: HTMLElement): void {
       </div>
       <div class="hud-library" role="group" aria-label="Visão e painéis da fazenda">
         ${control({ id: "viewport", label: "Expandir no navegador", face: "viewport", tone: "aqua" })}
-        ${control({ id: "fullscreen", label: "Tela cheia", face: "fullscreen", tone: "aqua" })}
+        ${control({ id: "fullscreen", label: "Tela cheia", caption: "Tela cheia", face: "fullscreen", tone: "aqua" })}
         ${control({ id: "whole-view", label: "Visão inteira do terreno", face: "map", tone: "gold", style: "map-toggle", tool: true })}
         ${control({ id: "book", label: "Caderno", face: "notebook", tone: "gold" })}
         ${control({ id: "guide", label: "Guia de cultivo", face: "compass", tone: "aqua" })}

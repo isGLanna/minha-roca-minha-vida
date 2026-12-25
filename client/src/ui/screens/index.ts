@@ -618,18 +618,40 @@ export function mountFarm(
   };
   el("seed-picker").onclick = () => seeds();
   const viewport = el("viewport");
+  const fullscreen = el("fullscreen");
+  let fallback = false;
   function setExpanded(expanded: boolean) {
+    if (!expanded) fallback = false;
     board.classList.toggle("is-expanded", expanded);
     const label = expanded ? "Restaurar tamanho" : "Expandir no navegador";
     viewport.setAttribute("aria-pressed", String(expanded));
     viewport.setAttribute("aria-label", label);
     requiredElement(viewport, ".hud-caption").textContent = label;
+    syncFullscreen();
   }
   viewport.onclick = () =>
     setExpanded(!board.classList.contains("is-expanded"));
   setExpanded(false);
   function releaseHand(event: KeyboardEvent) {
-    if (event.key !== "Escape" || board.querySelector("dialog[open]")) return;
+    if (board.querySelector("dialog[open]")) return;
+    if (
+      event.key.toLowerCase() === "f" &&
+      !event.repeat &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !event.defaultPrevented &&
+      !(
+        event.target instanceof HTMLElement &&
+        (event.target.isContentEditable ||
+          event.target.closest("input,select,textarea"))
+      )
+    ) {
+      event.preventDefault();
+      fullscreen.click();
+      return;
+    }
+    if (event.key !== "Escape") return;
     if (
       !document.fullscreenElement &&
       board.classList.contains("is-expanded") &&
@@ -642,26 +664,43 @@ export function mountFarm(
     if (tool !== "walk") setTool("walk");
   }
   document.addEventListener("keydown", releaseHand, true);
-  const fullscreen = el("fullscreen");
   function syncFullscreen() {
-    const active = document.fullscreenElement === board;
+    const active = document.fullscreenElement === board || fallback;
     const label = active ? "Sair da tela cheia" : "Tela cheia";
-    viewport.hidden = active;
+    viewport.hidden = active || !document.fullscreenEnabled;
     fullscreen.setAttribute("aria-pressed", String(active));
     fullscreen.setAttribute("aria-label", label);
-    requiredElement(fullscreen, ".hud-caption").textContent = label;
+    fullscreen.setAttribute("aria-keyshortcuts", "F");
+    fullscreen.title = label + " (F)";
+    requiredElement(fullscreen, ".hud-caption").textContent = active
+      ? "Sair"
+      : label;
+    requestAnimationFrame(() => {
+      if (board.isConnected) render.fit();
+    });
   }
-  fullscreen.hidden = !document.fullscreenEnabled;
   fullscreen.onclick = async () => {
-    try {
-      if (document.fullscreenElement === board) await document.exitFullscreen();
-      else await board.requestFullscreen();
-    } catch {
-      notify("O navegador não permitiu a tela cheia.");
+    if (fallback) return setExpanded(false);
+    if (document.fullscreenElement === board) {
+      try {
+        await document.exitFullscreen();
+      } catch {
+        notify("Use Esc para sair da tela cheia.");
+      }
+      return;
     }
+    if (document.fullscreenEnabled) {
+      try {
+        await board.requestFullscreen();
+        return;
+      } catch {
+        notify("Tela cheia bloqueada. Ampliamos a fazenda na janela.");
+      }
+    }
+    fallback = true;
+    setExpanded(true);
   };
   document.addEventListener("fullscreenchange", syncFullscreen);
-  syncFullscreen();
   const map = requiredElement(main, ".map-toggle");
   function markView(wide: boolean) {
     whole = wide;

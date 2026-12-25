@@ -36,3 +36,39 @@ func CropReward(base float64, level, seconds, packCost, packSize int) int {
 	cost := float64(packCost) / float64(max(1, packSize)*HarvestUnits(false))
 	return int(math.Round(margin + cost))
 }
+
+// O mesmo catálogo vale para todos os jogadores, inclusive após reiniciar o servidor.
+func cropOffset(key string, limit int) int {
+	if limit == 0 {
+		return 0
+	}
+	h := fnv.New32a()
+	h.Write([]byte(key))
+	n := int(h.Sum32() % uint32(2*limit))
+	if n < limit {
+		return n - limit
+	}
+	return n - limit + 1
+}
+
+func SeedPrice(id string, base int) int {
+	limit := 7
+	if base < 100 {
+		limit = 5
+	}
+	offset := cropOffset("price:"+id, limit-1)
+	// Reserve um passo para aproximar o preço de um múltiplo de cinco.
+	if offset < 0 {
+		offset--
+	} else {
+		offset++
+	}
+	price := max(1, base+offset)
+	step := [...]int{0, -1, -1, 1, 1}[price%5]
+	return max(1, min(base+limit, max(base-limit, price+step)))
+}
+
+func HarvestXP(id string, base int) int {
+	// O limite inteiro impede que o arredondamento ultrapasse 15% em ciclos curtos.
+	return max(1, base+cropOffset("harvest:"+id, base*15/100))
+}

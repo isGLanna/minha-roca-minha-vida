@@ -42,6 +42,9 @@ func (s *ShopItem) setProduction() {
 		}
 		base := economy.BaseProfit(s.ID, s.Tier, cropPercentile(s.ID, s.Tier))
 		s.Reward = economy.CropReward(base, s.Level, s.GrowSeconds, s.costInGold(), s.PackSize)
+		// O pagamento unitário usa o custo de referência, antes do ajuste de compra.
+		s.Price = economy.SeedPrice(s.ID, s.Price)
+		s.XP = economy.HarvestXP(s.ID, s.XP)
 		crops[s.ID] = cropRule{s.Price, s.Reward, s.XP, time.Duration(s.GrowSeconds) * time.Second}
 	} else if rule, ok := producers[s.ID]; ok {
 		if s.Category == "arvores" {
