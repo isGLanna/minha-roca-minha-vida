@@ -118,7 +118,8 @@ export function createScene(
   function syncPlayer() {
     position = segmentOrigin = player;
     otherEnd = undefined;
-    cameraController.follow(player);
+    // O terreno fica parado sob o ponteiro enquanto o jogador escolhe canteiros.
+    if (!input.gesture?.stroke) cameraController.follow(player);
   }
   function stopWalking() {
     if (route.length && position !== player) {
@@ -395,6 +396,7 @@ export function createScene(
     actionAt,
     sameAction,
     requestOrder,
+    requestBatch,
     skipOrder,
     finishOrder,
     walkTo,
@@ -429,6 +431,7 @@ export function createScene(
       targetAt,
       dropAvailable,
       requestOrder,
+      requestBatch,
       stop,
       actions,
       expansion,
@@ -709,7 +712,7 @@ export function createScene(
     }
   };
   render.cancelAction = () => {
-    input.releaseGesture();
+    input.cancelGesture();
     stop();
     paint(true);
   };

@@ -1,4 +1,4 @@
-import type { Order, WorkAction } from "../../engine/scene/types.ts";
+import type { Cell, Order, WorkAction } from "../../engine/scene/types.ts";
 import { actionMs } from "../../systems/interaction/interaction.ts";
 import type { Camera } from "../camera/world.ts";
 import { cellPoint } from "../camera/world.ts";
@@ -23,6 +23,28 @@ export function seedCursor(crop: string) {
   ctx.fill(pointer);
   ctx.stroke(pointer);
   return `url("${canvas.toDataURL()}") 2 2, crosshair`;
+}
+
+// Os losangos ficam por cima das plantas para mostrar o alcance da passada.
+export function drawSelection(
+  ctx: CanvasRenderingContext2D,
+  cells: Iterable<Cell>,
+  tile: Path2D,
+  scale: number,
+) {
+  ctx.save();
+  ctx.fillStyle = "#d8ff8a66";
+  ctx.strokeStyle = "#f6ffd0";
+  ctx.lineWidth = 3 / scale;
+  for (const cell of cells) {
+    const [x, y] = cellPoint(cell);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fill(tile);
+    ctx.stroke(tile);
+    ctx.restore();
+  }
+  ctx.restore();
 }
 
 export function drawQueue(

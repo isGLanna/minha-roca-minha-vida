@@ -56,7 +56,7 @@ Nove agentes de três modelos trabalharam em lotes separados. A integração cen
 | Adornos | GPT-6.3 Astra | [7 desenhos de cenário e insumos](../../client/src/rendering/environment/decorations.ts) |
 | Ícones | GPT-6.2 Astra | [8 pictogramas](../../client/src/ui/hud/icons.ts) |
 | Botânica | GPT-6.3 Astra | [6 motivos originais e um lírio acrescentado na revisão](../../client/src/rendering/environment/botany.ts) |
-| Sons | GPT-6.2 Sol | [10 efeitos por síntese](../../client/src/audio/sound.ts) |
+| Sons | GPT-6.2 Sol | [11 efeitos por síntese](../../client/src/audio/sound.ts) |
 
 ## Música e controles
 
@@ -78,7 +78,7 @@ ffmpeg -i "$env:TEMP/roca-orchard.wav" -c:a libmp3lame -b:a 160k -metadata "titl
 
 ## Produção e reprodução
 
-O áudio é opcional e começa desligado. A integração Web Audio usa um gesto do jogador para iniciar. Limita a sobreposição e associa efeitos de trabalho à confirmação da ação. A palha e a terra usam ruído filtrado, a colheita usa cordas curtas e a passagem de nível inclui fole. As amostras podem variar um pouco entre exportações devido ao ruído.
+O áudio é opcional e começa desligado. A integração Web Audio usa um gesto do jogador para iniciar. Limita a sobreposição e associa efeitos de trabalho à confirmação da ação. A seleção por arraste toca uma nota por canteiro em ré maior pentatônico, que sobe e desce conforme a passada cresce. Esse efeito entra no ZIP na próxima exportação. A palha e a terra usam ruído filtrado, a colheita usa cordas curtas e a passagem de nível inclui fole. As amostras podem variar um pouco entre exportações devido ao ruído.
 
 Em `Terreno Games/apps/frontend/`, com as dependências instaladas e o Chrome disponível, execute `node "../../../Minha Roça, Minha Vida/tools/exporters/export-art.ts"`. O [exportador](../../tools/exporters/export-art.ts) usa o Vite local e Chrome sem janela para chamar os módulos do jogo, validar pixels e amplitudes e exportar os arquivos soltos. Os retângulos do anexo são verificados contra o SHA-256 do arquivo fornecido e exportados à parte. Para refazer as capturas e a prancha com Docker, use as variáveis de ambiente `ROCA_PRANCHAS=1`, `ROCA_BROWSER_CHANNEL=chrome` e execute `npm run test:e2e -- art.spec.ts`. A galeria usa os caminhos relativos do repositório.
 

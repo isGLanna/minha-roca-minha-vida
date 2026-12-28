@@ -36,7 +36,7 @@ import { drawFarmer } from "../characters/farmer.ts";
 import type { Gain } from "../effects/gains.ts";
 import { floatingGains } from "../effects/gains.ts";
 import { waterLayer } from "../effects/water.ts";
-import { drawQueue, workMeter } from "../effects/work.ts";
+import { drawQueue, drawSelection, workMeter } from "../effects/work.ts";
 import { paintPlot } from "../environment/plot.ts";
 import { TileCache } from "./tile-cache.ts";
 
@@ -221,6 +221,8 @@ export function createRenderer(
           : "blocked"
         : "",
     );
+    const selection = gesture?.dragged && gesture.stroke?.cells;
+    attribute("selection", selection ? String(selection.size) : "");
     const offer = orders.some((o) => o.intent === "expand")
       ? null
       : availableExpansion;
@@ -470,6 +472,8 @@ export function createRenderer(
       drawPass(ctx, tool, center, area, camera.scale);
       scene.dataset.targets = String(area.filter((cell) => cell.valid).length);
     } else delete scene.dataset.targets;
+    if (selection)
+      drawSelection(ctx, selection.values(), outline(), camera.scale);
     if (orders.length) drawQueue(ctx, orders, camera.scale);
     meter(work, workStart, camera, x, y);
     if (moving && gesture?.destination)

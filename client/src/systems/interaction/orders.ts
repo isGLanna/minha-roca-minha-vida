@@ -324,12 +324,12 @@ export function createOrderQueue(
       else startOrder(orders[0]);
     }
   }
-  function requestOrder(
+  function enqueue(
     cell: Cell,
     order: ActionTarget,
     intent: Intent,
     extra: OrderDetails = {},
-  ) {
+  ): boolean {
     const { tool, byPlot, byObject } = read();
     actions.onApproach?.();
     const key = cellKey(cell);
@@ -338,7 +338,7 @@ export function createOrderQueue(
       const plot = byPlot.get(key);
       if (plot) onPlot(plot, intent);
       else actions.onBlocked("Use Plantar para escolher uma semente.");
-      return;
+      return false;
     }
     if (
       orders.some(
@@ -348,7 +348,7 @@ export function createOrderQueue(
           o.direction === extra.direction,
       )
     )
-      return;
+      return false;
     const target: Order = { ...order, tool, intent, key, ...extra };
     if (intent === "move") {
       const destination = byObject.get(tileKey(cell));
@@ -365,7 +365,7 @@ export function createOrderQueue(
         orders.filter((o) => o.intent === "fertilize").length,
       )
     )
-      return;
+      return false;
     if (
       intent === "place" &&
       !actions.reservePiece(
@@ -373,10 +373,10 @@ export function createOrderQueue(
         orders.filter((o) => o.intent === "place" && o.tool === tool).length,
       )
     )
-      return;
+      return false;
     if (intent === "plant") {
       const seed = actions.prepareSeed(orders);
-      if (!seed) return;
+      if (!seed) return false;
       Object.assign(target, seed);
     }
     if (intent === "harvest") {
@@ -387,6 +387,30 @@ export function createOrderQueue(
       target.after = after;
     orders.push(target);
     if (orders.length === 1) startOrder(target);
+    return true;
+  }
+  function requestOrder(
+    cell: Cell,
+    order: ActionTarget,
+    intent: Intent,
+    extra?: OrderDetails,
+  ) {
+    if (enqueue(cell, order, intent, extra)) paint(true);
+  }
+  // Reserva os alvos na ordem do gesto e para quando faltar semente, adubo ou
+  // saldo, para mostrar um único aviso.
+  function requestBatch(targets: readonly { cell: Cell; intent: Intent }[]) {
+    let queued = false;
+    for (const { cell, intent } of targets) {
+      if (!enqueue(cell, actionAt(cell), intent)) break;
+      queued = true;
+    }
+    if (queued)
+      announce(
+        orders.length === 1
+          ? "Fila com 1 tarefa."
+          : `Fila com ${orders.length} tarefas.`,
+      );
     paint(true);
   }
   function walkTo(cell: Cell | null) {
@@ -409,6 +433,7 @@ export function createOrderQueue(
     actionAt,
     sameAction,
     requestOrder,
+    requestBatch,
     skipOrder,
     finishOrder,
     walkTo,

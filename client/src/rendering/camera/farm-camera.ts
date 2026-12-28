@@ -63,7 +63,7 @@ export class FarmCamera {
   }
 
   pointerCell(
-    event: MouseEvent,
+    event: Pick<MouseEvent, "clientX" | "clientY">,
     overlay: HTMLElement,
     kind?: string,
     rotation = 0,

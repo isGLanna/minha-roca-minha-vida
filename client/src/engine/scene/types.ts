@@ -13,6 +13,7 @@ import type {
   ExpansionOffer,
   ExpansionPrice,
 } from "../../systems/construction/expansion.ts";
+import type { Stroke } from "../../systems/interaction/stroke.ts";
 import type { Greeting } from "./greetings.ts";
 
 export type { Cell, ExpansionDirection };
@@ -105,6 +106,7 @@ export interface SceneActions {
   ownerAvatar(): Avatar | undefined;
   onBlocked(message: string): void;
   onWalk?(): void;
+  onSelect?(count: number): void;
   endMove(): void;
   onApproach?(): void;
   onMachine(tool: MachineTool, cell: Cell, crop?: string): Result;
@@ -134,6 +136,7 @@ export type FarmView = Pick<Farm, "bounds" | "plots" | "objects"> &
 export interface Gesture {
   id: number;
   source: Target | null;
+  stroke: Stroke | null;
   destination: Cell | null;
   startX: number;
   startY: number;

@@ -4,6 +4,7 @@ import { stepSlot } from "../../entities/footprint.ts";
 import type { Bounds, Cell } from "../../entities/model.ts";
 import type { FarmCamera } from "../../rendering/camera/farm-camera.ts";
 import type { Interaction } from "../../systems/interaction/interaction.ts";
+import type { Side, StrokeTarget } from "../../systems/interaction/stroke.ts";
 import type {
   ActionTarget,
   Gesture,
@@ -41,6 +42,7 @@ interface InputControls {
     intent: Intent,
     details: OrderDetails,
   ): void;
+  requestBatch(targets: readonly StrokeTarget[]): void;
   stop(): void;
   actions: SceneActions;
   expansion: { close(): void };
@@ -51,6 +53,11 @@ import { seedCursor } from "../../rendering/effects/work.ts";
 import { machineCursor } from "../../rendering/environment/machines.ts";
 import { cursorFor } from "../../rendering/environment/soil.ts";
 import { isMachine } from "../../systems/farming/mechanization.ts";
+import {
+  beginStroke,
+  extendStroke,
+  strokeAction,
+} from "../../systems/interaction/stroke.ts";
 import { isInside as inside } from "../../systems/navigation/navigation.ts";
 import { buttonCell, cellKey } from "./cells.ts";
 
@@ -94,6 +101,7 @@ export function bindSceneInput(
     targetAt,
     dropAvailable,
     requestOrder,
+    requestBatch,
     stop,
     actions,
     expansion,
@@ -116,6 +124,7 @@ export function bindSceneInput(
   }
   let gesture: Gesture | null = null;
   let ignoreClick = false;
+  let ignoreMenu = false;
   let lastPointer = "";
   let handCursor = "";
   function zoomAt(factor: number, x: number, y: number) {
@@ -244,7 +253,7 @@ export function bindSceneInput(
     const action = gesture?.dragged
       ? moving
         ? "move"
-        : "pan"
+        : (gesture.stroke?.cursor ?? "pan")
       : (target?.cursor ?? "");
     if (overlay.dataset.cursor !== action) {
       overlay.dataset.cursor = action;
@@ -260,6 +269,53 @@ export function bindSceneInput(
             : cursorFor(action);
     }
   }
+  function strokeTarget(cell: Cell | null, side: Side): StrokeTarget | null {
+    const { bounds, orders } = read();
+    if (
+      !cell ||
+      !inside(cell, bounds) ||
+      !(actions.canMove() || actions.visiting())
+    )
+      return null;
+    const target = targetAt(cell);
+    if (target?.type === "object") return null;
+    const key = cellKey(cell);
+    const action = interactionAt(key);
+    const work = strokeAction(action, side, target !== null);
+    if (!work || orders.some((o) => o.key === key && o.intent === work.intent))
+      return null;
+    return { ...work, key, cell, cursor: action.cursor };
+  }
+  function strokeAt(cell: Cell | null, side: Side, event: MouseEvent) {
+    const target = strokeTarget(cell, side);
+    return target && beginStroke(target, side, event.clientX, event.clientY);
+  }
+  function sweep(event: PointerEvent) {
+    const stroke = gesture?.stroke;
+    if (!stroke) return;
+    const rect = overlay.getBoundingClientRect();
+    const step = Math.max(3, 10 * (cameraController.view?.scale ?? 1));
+    const added = extendStroke(
+      stroke,
+      event.clientX,
+      event.clientY,
+      step,
+      (clientX, clientY) =>
+        clientX < rect.left ||
+        clientX >= rect.right ||
+        clientY < rect.top ||
+        clientY >= rect.bottom
+          ? null
+          : strokeTarget(
+              cameraController.pointerCell({ clientX, clientY }, overlay),
+              stroke.side,
+            ),
+    );
+    const total = stroke.cells.size;
+    for (let count = total - added + 1; count <= total; count++)
+      actions.onSelect?.(count);
+    if (added) paint(true);
+  }
   function releaseGesture() {
     if (!gesture) return;
     clearTimeout(gesture.timer);
@@ -271,19 +327,20 @@ export function bindSceneInput(
   listen("pointerdown", (event) => {
     const { tool } = read();
     const camera = cameraController.view;
-    if (
-      !camera ||
-      !event.isPrimary ||
-      (event.button !== 0 && event.button !== 1)
-    )
-      return;
+    if (!camera || !event.isPrimary || event.button > 2) return;
     releaseGesture();
-    ignoreClick = false;
+    ignoreClick = ignoreMenu = false;
     lastPointer = event.pointerType;
-    if (event.isTrusted && event.target instanceof Element)
-      event.target.setPointerCapture(event.pointerId);
     const cell = eventCell(event);
     const target = cell && targetAt(cell);
+    // O botão que faz o trabalho no clique também o repete ao arrastar.
+    const stroke =
+      event.button === 1
+        ? null
+        : strokeAt(cell, event.button === 2 ? "right" : "left", event);
+    if (event.button === 2 && !stroke) return;
+    if (event.isTrusted && event.target instanceof Element)
+      event.target.setPointerCapture(event.pointerId);
     gesture = {
       id: event.pointerId,
       source:
@@ -298,6 +355,7 @@ export function bindSceneInput(
         actions.canMove()
           ? target
           : null,
+      stroke,
       destination: null,
       startX: event.clientX,
       startY: event.clientY,
@@ -313,6 +371,7 @@ export function bindSceneInput(
         if (!gesture || gesture.dragged) return;
         gesture.longPressed = true;
         ignoreClick = true;
+        gesture.stroke = strokeAt(cell, "right", event);
         if (!target || gesture.source || interactionAt(target.key).right)
           moveCommand(cell);
       }, 530);
@@ -320,6 +379,20 @@ export function bindSceneInput(
   listen("pointerup", (event) => {
     if (!gesture || gesture.id !== event.pointerId) return;
     ignoreClick = gesture.dragged || gesture.longPressed;
+    ignoreMenu = gesture.dragged;
+    if (gesture.dragged && gesture.stroke) {
+      sweep(event);
+      const { cells, side, kind } = gesture.stroke;
+      releaseGesture();
+      // O primeiro canteiro pode já estar na fila pelo clique direito, e outros
+      // podem ter mudado durante o gesto.
+      const targets = [...cells.values()].flatMap((cell) => {
+        const target = strokeTarget(cell, side);
+        return target?.kind === kind ? [target] : [];
+      });
+      requestBatch(targets);
+      return;
+    }
     if (gesture.dragged && gesture.source) {
       const { source } = gesture;
       const cell = dragTo(event);
@@ -360,10 +433,17 @@ export function bindSceneInput(
   listen("contextmenu", (event) => {
     event.preventDefault();
     if (pointerType(event) === "touch" || gesture?.longPressed) return;
-    const cell =
-      pointerType(event) === "" && !event.clientX && !event.clientY
-        ? read().cursor
-        : eventCell(event);
+    const keyboard =
+      pointerType(event) === "" && !event.clientX && !event.clientY;
+    // No Windows, o menu chega depois de soltar o botão e encerrar a passada.
+    if (ignoreMenu && !keyboard) {
+      ignoreMenu = false;
+      return;
+    }
+    const cell = keyboard ? read().cursor : eventCell(event);
+    // No Mac, Control com o botão esquerdo equivale ao clique direito.
+    if (gesture && !gesture.dragged)
+      gesture.stroke = strokeAt(cell, "right", event);
     overlay.focus({ preventScroll: true });
     moveCommand(cell);
   });
@@ -384,13 +464,20 @@ export function bindSceneInput(
     if (gesture?.id === event.pointerId) {
       const dx = event.clientX - gesture.startX,
         dy = event.clientY - gesture.startY;
-      if (!gesture.dragged && !gesture.longPressed && Math.hypot(dx, dy) > 7) {
+      if (
+        !gesture.dragged &&
+        (!gesture.longPressed || gesture.stroke) &&
+        Math.hypot(dx, dy) > 7
+      ) {
         gesture.dragged = true;
         clearTimeout(gesture.timer);
         if (event.isTrusted) overlay.setPointerCapture(event.pointerId);
         hover = null;
         if (gesture.source) {
           actions.onApproach?.();
+        } else if (gesture.stroke) {
+          actions.onSelect?.(1);
+          paint(true);
         }
         updatePointer();
       }
@@ -405,6 +492,10 @@ export function bindSceneInput(
             gesture.destination = cell;
             paint(true);
           }
+          return;
+        }
+        if (gesture.stroke) {
+          sweep(event);
           return;
         }
         cameraController.panTo(
@@ -447,7 +538,7 @@ export function bindSceneInput(
       return;
     if (event.key === "Escape") {
       if (gesture) {
-        ignoreClick = true;
+        ignoreClick = ignoreMenu = true;
         releaseGesture();
       }
       stop();
@@ -512,7 +603,7 @@ export function bindSceneInput(
     updatePointer,
     cancelGesture() {
       if (!gesture) return;
-      ignoreClick = true;
+      ignoreClick = ignoreMenu = true;
       releaseGesture();
     },
     setTool(tool: Tool, seed?: string) {

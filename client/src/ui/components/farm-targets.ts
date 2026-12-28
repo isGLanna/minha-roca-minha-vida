@@ -78,7 +78,7 @@ export function farmTargets(overlay: HTMLElement) {
   overlay.style.userSelect = "none";
   overlay.setAttribute(
     "aria-label",
-    "Mapa da fazenda. Botão esquerdo consulta. Direito caminha, colhe ou ara o solo esgotado. Arraste um objeto para movê-lo. Arraste o chão ou use o botão do meio para mover a câmera. Use a roda do mouse para ajustar o zoom. Use as setas ou WASD para se mover ou selecionar. Enter inspeciona, Shift+Enter caminha ou colhe e Escape cancela.",
+    "Mapa da fazenda. Botão esquerdo consulta. Direito caminha, colhe ou ara o solo esgotado. Arraste um objeto para movê-lo. Com a pá, a semente ou o adubo, arraste para escolher vários canteiros. Com as mãos livres, arraste com o botão direito para colher ou arar vários. Arraste o chão ou use o botão do meio para mover a câmera. Use a roda do mouse para ajustar o zoom. Use as setas ou WASD para se mover ou selecionar. Enter inspeciona, Shift+Enter caminha ou colhe e Escape cancela.",
   );
   function treeOutline(x: number, y: number, byObject: ObjectIndex) {
     const behind = (dx: number, dy: number) =>

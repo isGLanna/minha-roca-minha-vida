@@ -310,7 +310,7 @@ export function mountFarm(
     el("tool-hint").textContent = isMachine(tool)
       ? machineHint()
       : tool === "plow"
-        ? "Pá · escolha um pedaço de terra"
+        ? "Pá · clique ou arraste sobre a terra"
         : tool === "fertilize"
           ? fertilizerHint()
           : tool === "select"
@@ -384,7 +384,7 @@ export function mountFarm(
     const cost = giftOnly
       ? `${state.farm?.inventory[key] ?? 0} em estoque`
       : `${crop.cost} ${crop.currency === "greenCoins" ? "notas" : "moedas"} por canteiro`;
-    return `${crop.name} · ${cost} · Esc para soltar`;
+    return `${crop.name} · ${cost} · arraste para vários · Esc para soltar`;
   }
   function pickSeed(id: string) {
     if (state.visiting || !crops[id]) return;
@@ -480,6 +480,7 @@ export function mountFarm(
   };
   const sceneActions: SceneActions = {
     onWalk: () => sounds.play("andar"),
+    onSelect: (count) => sounds.play("selecionar", count - 1),
     endMove: () => setTool("walk"),
     onBlocked: notify,
     onMachine(item, { col, row }, crop) {

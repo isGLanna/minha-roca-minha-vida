@@ -7,8 +7,24 @@ const masterVolume = 0.58;
 type Engine = ReturnType<typeof createEngine>;
 type Effect = {
   duration: number;
-  play(instruments: Engine["instruments"], time: number): void;
+  play(instruments: Engine["instruments"], time: number, step?: number): void;
 };
+// Ré maior pentatônico, a mesma tonalidade da trilha.
+const selectionScale = [
+  293.66, 329.63, 369.99, 440, 493.88, 587.33, 659.25, 739.99, 880, 987.77,
+  1174.66,
+];
+// Intervalo entre notas e atraso máximo de uma passada rápida, em segundos.
+const selectionGap = 0.055;
+const selectionDelay = 0.28;
+
+// A melodia sobe a cada canteiro e volta pelo mesmo caminho, sem ficar estridente.
+export function selectionNote(step: number) {
+  const top = selectionScale.length - 1;
+  const turn = step % (2 * top);
+  return selectionScale[turn > top ? 2 * top - turn : turn];
+}
+
 export type SoundName = keyof typeof effects;
 const effects = {
   ativar: {
@@ -100,6 +116,15 @@ const effects = {
       tone(t, 0.125, 0.061, 1175, 1568, 0.032);
       tone(t + 0.135, 0.145, 0.052, 1568, 1318, 0.04);
       stringTone(t + 0.19, 587.33, 0.25, 0.079);
+    },
+  },
+  selecionar: {
+    duration: 0.24,
+    play({ stringTone, noise }, t, step = 0) {
+      const note = selectionNote(step);
+      noise(t, 0.028, 0.055, 2400, 1300);
+      stringTone(t, note, 0.21, 0.092);
+      stringTone(t + 0.012, note * 2, 0.11, 0.02);
     },
   },
 } satisfies Record<string, Effect>;
@@ -290,6 +315,7 @@ export function createSounds() {
   let disposed = false;
   const lastPlayed = new Map<SoundName, number>();
   let playing: number[] = [];
+  let nextSelection = 0;
 
   // Chame a partir de um gesto do jogador, inclusive se a preferência já estiver ligada.
   async function start() {
@@ -327,15 +353,23 @@ export function createSounds() {
     return enabled;
   }
 
-  function play(name: SoundName | undefined) {
+  function play(name: SoundName | undefined, step?: number) {
     if (!enabled || engine?.context.state !== "running" || !name) return;
 
     const now = engine.context.currentTime;
-    const step = name === "andar";
+    if (name === "selecionar") {
+      // Vários canteiros no mesmo quadro soam como um arpejo, não como um acorde.
+      const time = Math.max(now + 0.004, nextSelection);
+      if (time - now > selectionDelay) return;
+      nextSelection = time + selectionGap;
+      effects.selecionar.play(engine.instruments, time, step);
+      return;
+    }
+    const walking = name === "andar";
     playing = playing.filter((end) => end > now);
     if (
-      playing.length >= (step ? 1 : 2) ||
-      now - (lastPlayed.get(name) ?? -Infinity) < (step ? 0.3 : 0.145)
+      playing.length >= (walking ? 1 : 2) ||
+      now - (lastPlayed.get(name) ?? -Infinity) < (walking ? 0.3 : 0.145)
     )
       return;
 

@@ -84,7 +84,8 @@ export function openGuide(open: OpenPanel) {
   <ul class="guide">
     <li><b>Caminhar</b> · Clique com o botão direito no destino. No toque, mantenha o dedo no destino. No teclado, use as setas ou WASD com o terreno em foco.</li>
     <li><b>Consultar</b> · Com as mãos livres, clique com o botão esquerdo ou toque em um objeto ou canteiro para ver sua ficha. Use × para guardar a ferramenta sem cancelar a fila.</li>
-    <li><b>Mover a câmera</b> · Arraste o chão livre ou segure o botão central do mouse e arraste. A roda ajusta o zoom e o botão do mapa enquadra o terreno inteiro.</li>
+    <li><b>Mover a câmera</b> · Com as mãos livres, arraste o terreno. Com uma ferramenta na mão, segure o botão central do mouse e arraste. A roda ajusta o zoom e o botão do mapa enquadra o terreno inteiro.</li>
+    <li><b>Vários canteiros de uma vez</b> · Arraste com o mesmo botão que você usa no clique. Com a pá, a semente ou o adubo na mão, arraste com o esquerdo. Para colher ou arar com as mãos livres, arraste com o direito. No toque, arraste com a ferramenta ou, com as mãos livres, segure o primeiro canteiro e depois arraste. Solte para mandar tudo à fila ou pressione Esc para desistir. A colheita precoce continua uma por vez.</li>
     <li><b>Fila de tarefas</b> · Um novo destino substitui a caminhada anterior e mantém os trabalhos na fila. Trocar de ferramenta mantém as tarefas anteriores. Pressione Esc para limpar a fila e soltar a ferramenta.</li>
   </ul></details>
   <details class="guide-topic"><summary>Plantio e colheita</summary>
